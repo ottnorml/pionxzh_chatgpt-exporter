@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'preact/compat'
 import { KEY_LANGUAGE, KEY_OAI_LOCALE } from './constants'
+import ar from './locales/ar.json'
 import en_US from './locales/en.json'
 import es from './locales/es.json'
 import fr from './locales/fr.json'
@@ -15,6 +16,8 @@ interface Locale {
     name: string
     code: string
     aliases?: string[]
+    /** Text direction of the language. Left to right when not set. */
+    dir?: 'rtl'
     resource: Record<string, string>
 }
 
@@ -22,6 +25,13 @@ const EN_US = {
     name: 'English',
     code: 'en-US',
     resource: en_US,
+}
+
+const AR: Locale = {
+    name: 'العربية',
+    code: 'ar',
+    dir: 'rtl',
+    resource: ar,
 }
 
 const ES = {
@@ -72,8 +82,10 @@ const ZH_Hant = {
     resource: zh_Hant,
 }
 
+// English first, then the rest sorted by code
 export const LOCALES: Locale[] = [
     EN_US,
+    AR,
     ES,
     FR,
     ID_ID,
@@ -88,6 +100,10 @@ export const LOCALES: Locale[] = [
 const LanguageMapping: Record<string, string> = {
     'en': EN_US.code,
     'en-US': EN_US.code,
+
+    'ar': AR.code,
+    'ar-SA': AR.code,
+    'ar-EG': AR.code,
 
     'es': ES.code,
     'es-ES': ES.code,
@@ -198,6 +214,10 @@ const i18n = {
     changeLanguage,
     get language() {
         return language
+    },
+    /** `rtl` or `ltr`, for the `dir` attribute of the UI we render. */
+    get dir() {
+        return LOCALES.find(locale => locale.code === language)?.dir ?? 'ltr'
     },
 }
 

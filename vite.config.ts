@@ -39,19 +39,32 @@ export default defineConfig({
             build: {
                 fileName: 'chatgpt.user.js',
                 externalGlobals: [
+                    // Keep jszip at 3.9.1. From 3.10.0 its setImmediate polyfill
+                    // checks `event.source === self`, which never holds in a
+                    // userscript sandbox, so generateAsync never resolves.
                     ['jszip', cdn.jsdelivr('JSZip', 'dist/jszip.min.js')],
                     // SnapDOM's IIFE exposes its named export as window.snapdom.
                     ['@zumer/snapdom', cdn.jsdelivr('window', 'dist/snapdom.js')],
                 ],
                 // Serialized into the bundle and run in the page, so it must be self-contained.
                 cssSideEffects: (css: string) => {
-                    const o = document.createElement('style')
-                    o.textContent = css
-                    document.head.append(o)
-                    setInterval(() => {
-                        if (o.isConnected) return
-                        document.head.append(o)
-                    }, 300)
+                    const style = document.createElement('style')
+                    style.textContent = css
+                    let head = document.head
+                    head.append(style)
+
+                    // Hydration can drop the style from <head>, or swap <head> itself.
+                    // Only watch those two levels: a subtree observer would run on
+                    // every DOM change while a reply streams in.
+                    const observer = new MutationObserver(() => {
+                        if (document.head && document.head !== head) {
+                            head = document.head
+                            observer.observe(head, { childList: true })
+                        }
+                        if (!style.isConnected) document.head?.append(style)
+                    })
+                    observer.observe(document.documentElement, { childList: true })
+                    observer.observe(head, { childList: true })
                 },
             },
             server: {

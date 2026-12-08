@@ -1,11 +1,12 @@
-import sanitize from 'sanitize-filename'
 import { baseUrl } from '../constants'
 import { useTitle } from '../hooks/useTitle'
 import { LOCALES, useTranslation } from '../i18n'
 import { getChatIdFromUrl } from '../page'
 import { getFileNameWithFormat } from '../utils/download'
+import { sanitizeTitle } from '../utils/filename'
 import { timestamp as _timestamp, dateStr, unixTimestampToISOString } from '../utils/utils'
 import type { FC } from '../type'
+import type { ImageMode } from './SettingContext'
 import { Dialog } from './Dialog'
 import { IconCross, IconTrash } from './Icons'
 import { useSettingContext } from './SettingContext'
@@ -36,6 +37,9 @@ export const SettingDialog: FC<SettingDialogProps> = ({
         exportMetaList, setExportMetaList,
         enableThinking, setEnableThinking,
         enableSources, setEnableSources,
+        enablePromptHeadings, setEnablePromptHeadings,
+        imageMode, setImageMode,
+        enableFiles, setEnableFiles,
         exportAllLimit, setExportAllLimit,
         /* eslint-enable antfu/consistent-list-newline */
     } = useSettingContext()
@@ -43,7 +47,7 @@ export const SettingDialog: FC<SettingDialogProps> = ({
     const _title = useTitle()
     const date = dateStr()
     const timestamp = _timestamp()
-    const title = sanitize(_title).replace(/\s+/g, '_')
+    const title = sanitizeTitle(_title)
     const chatId = getChatIdFromUrl() || 'this-is-a-mock-chat-id'
     const now = Date.now() / 1000
     const createTime = now
@@ -130,6 +134,53 @@ export const SettingDialog: FC<SettingDialogProps> = ({
                         </div>
                         <div className="ce-setting-control">
                             <Toggle label="" checked={enableSources} onCheckedUpdate={setEnableSources} />
+                        </div>
+                    </div>
+                    <div className="ce-setting-card">
+                        <div>
+                            <dt className="ce-setting-title">
+                                {t('Prompt Headings')}
+                            </dt>
+                            <dd className="ce-setting-desc">
+                                {t('Prompt Headings Description')}
+                            </dd>
+                        </div>
+                        <div className="ce-setting-control">
+                            <Toggle label="" checked={enablePromptHeadings} onCheckedUpdate={setEnablePromptHeadings} />
+                        </div>
+                    </div>
+                    <div className="ce-setting-card">
+                        <div>
+                            <dt className="ce-setting-title">
+                                {t('Images')}
+                            </dt>
+                            <dd className="ce-setting-desc">
+                                {t('Images Description')}
+                            </dd>
+                            <dd>
+                                <select
+                                    className="ce-select ce-setting-select"
+                                    value={imageMode}
+                                    onChange={e => setImageMode(e.currentTarget.value as ImageMode)}
+                                >
+                                    <option value="embed">{t('Images Embed')}</option>
+                                    <option value="omit">{t('Images Omit')}</option>
+                                    <option value="files">{t('Images Files')}</option>
+                                </select>
+                            </dd>
+                        </div>
+                    </div>
+                    <div className="ce-setting-card">
+                        <div>
+                            <dt className="ce-setting-title">
+                                {t('Export Files')}
+                            </dt>
+                            <dd className="ce-setting-desc">
+                                {t('Export Files Description')}
+                            </dd>
+                        </div>
+                        <div className="ce-setting-control">
+                            <Toggle label="" checked={enableFiles} onCheckedUpdate={setEnableFiles} />
                         </div>
                     </div>
                     <div className="ce-setting-card">
@@ -233,7 +284,7 @@ export const SettingDialog: FC<SettingDialogProps> = ({
                                         </p>
                                         {exportMetaList.map((meta, i) => (
                                             // Rows have no stable id; keying by index keeps the input focused while typing.
-                                            // eslint-disable-next-line react/no-array-index-key
+                                            // oxlint-disable-next-line react/no-array-index-key
                                             <div className="ce-meta-row" key={i}>
                                                 <input
                                                     className="ce-input"
@@ -256,7 +307,7 @@ export const SettingDialog: FC<SettingDialogProps> = ({
                                                 />
                                                 <button
                                                     className="ce-meta-remove"
-                                                    aria-label="Remove"
+                                                    aria-label={t('Remove')}
                                                     onClick={() => setExportMetaList(exportMetaList.filter((_, j) => j !== i))}
                                                 >
                                                     <IconTrash className="ce-icon" />
@@ -266,7 +317,7 @@ export const SettingDialog: FC<SettingDialogProps> = ({
                                         <div className="ce-meta-add-row">
                                             <button
                                                 className="ce-meta-add"
-                                                aria-label="Add"
+                                                aria-label={t('Add')}
                                                 onClick={() => setExportMetaList([...exportMetaList, { name: '', value: '' }])}
                                             >
                                                 +
@@ -286,7 +337,7 @@ export const SettingDialog: FC<SettingDialogProps> = ({
             <div className="ce-dialog-footer">
                 <button className="ce-button ce-button-green ce-button-strong" onClick={() => onOpenChange(false)}>{t('Save')}</button>
             </div>
-            <button className="ce-icon-button ce-close-button" aria-label="Close" onClick={() => onOpenChange(false)}>
+            <button className="ce-icon-button ce-close-button" aria-label={t('Close')} onClick={() => onOpenChange(false)}>
                 <IconCross />
             </button>
         </Dialog>

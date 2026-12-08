@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { render } from 'preact'
 import { act } from 'preact/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiConversationItem, ApiProjectInfo } from '../src/api'
 
 // Without the GM_* APIs, `ScriptStorage` falls back to localStorage.
@@ -171,6 +171,13 @@ async function checkFirstConversation() {
     await fire(box)
 }
 
+// The first import transforms the dialog's whole module tree, about a second
+// alone and past the 5s test timeout when the suite runs in parallel. Later
+// imports after `resetModules` reuse the transform and take milliseconds.
+beforeAll(async () => {
+    await import('../src/ui/ExportDialog')
+}, 30_000)
+
 beforeEach(() => {
     vi.resetModules()
     localStorage.clear()
@@ -241,6 +248,27 @@ describe('export All conversation-list load', () => {
 
         expect(listError()).toBe('')
         expect(conversationTitles()).toEqual(['p1', 'p2'])
+    })
+
+    it('adds the chats of projects the main list leaves out, such as pinned ones', async () => {
+        const fetchMock = stubApi({
+            list: [page([item('c1'), item('c2')])],
+            projectList: [
+                // Its newest chat is in the main list, so no further page is needed
+                json({ items: [item('c1')], cursor: 'next' }),
+                // Pinned: none of its chats are in the main list
+                json({ items: [item('p1'), item('p2')], cursor: null }),
+            ],
+            projects: [project('proj-shown', 'Shown'), project('proj-pinned', 'Pinned')],
+        })
+
+        await openDialog()
+
+        expect(conversationTitles().sort()).toEqual(['c1', 'c2', 'p1', 'p2'])
+        const projectPages = fetchMock.mock.calls.map(([url]) => String(url)).filter(url => url.includes('/gizmos/proj-'))
+        expect(projectPages).toHaveLength(2)
+        expect(projectPages[0]).toContain('proj-shown')
+        expect(projectPages[1]).toContain('proj-pinned')
     })
 
     it('does not let a superseded load write over the current scope', async () => {

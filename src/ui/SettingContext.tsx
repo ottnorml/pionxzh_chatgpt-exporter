@@ -4,8 +4,11 @@ import type { FC } from 'preact/compat'
 import {
     KEY_EXPORT_ALL_LIMIT,
     KEY_FILENAME_FORMAT,
+    KEY_FILES_ENABLED,
+    KEY_IMAGE_MODE,
     KEY_META_ENABLED,
     KEY_META_LIST,
+    KEY_PROMPT_HEADINGS_ENABLED,
     KEY_SOURCES_ENABLED,
     KEY_THINKING_ENABLED,
     KEY_TIMESTAMP_24H,
@@ -17,6 +20,13 @@ import { useGMStorage } from '../hooks/useGMStorage'
 
 const defaultFormat = 'ChatGPT-{title}'
 const defaultExportAllLimit = 200
+
+/**
+ * How Markdown and JSON (ZIP) exports carry images: inline data uris, left
+ * out, or files in an `assets/` folder next to the export
+ */
+export type ImageMode = 'embed' | 'omit' | 'files'
+export const defaultImageMode: ImageMode = 'embed'
 
 export interface ExportMeta {
     name: string
@@ -49,6 +59,12 @@ const SettingContext = createContext({
     setEnableThinking: (_: boolean) => {},
     enableSources: true,
     setEnableSources: (_: boolean) => {},
+    enablePromptHeadings: false,
+    setEnablePromptHeadings: (_: boolean) => {},
+    imageMode: defaultImageMode as ImageMode,
+    setImageMode: (_: ImageMode) => {},
+    enableFiles: false,
+    setEnableFiles: (_: boolean) => {},
     exportAllLimit: defaultExportAllLimit,
     setExportAllLimit: (_: number) => {},
     resetDefault: () => {},
@@ -67,6 +83,9 @@ export const SettingProvider: FC = ({ children }) => {
     const [exportMetaList, setExportMetaList] = useGMStorage(KEY_META_LIST, defaultExportMetaList)
     const [enableThinking, setEnableThinking] = useGMStorage(KEY_THINKING_ENABLED, false)
     const [enableSources, setEnableSources] = useGMStorage(KEY_SOURCES_ENABLED, true)
+    const [enablePromptHeadings, setEnablePromptHeadings] = useGMStorage(KEY_PROMPT_HEADINGS_ENABLED, false)
+    const [imageMode, setImageMode] = useGMStorage<ImageMode>(KEY_IMAGE_MODE, defaultImageMode)
+    const [enableFiles, setEnableFiles] = useGMStorage(KEY_FILES_ENABLED, false)
     const [exportAllLimit, setExportAllLimit] = useGMStorage(KEY_EXPORT_ALL_LIMIT, defaultExportAllLimit)
 
     const resetDefault = useCallback(() => {
@@ -76,6 +95,9 @@ export const SettingProvider: FC = ({ children }) => {
         setExportMetaList(defaultExportMetaList)
         setEnableThinking(false)
         setEnableSources(true)
+        setEnablePromptHeadings(false)
+        setImageMode(defaultImageMode)
+        setEnableFiles(false)
         setExportAllLimit(defaultExportAllLimit)
     }, [
         setFormat,
@@ -84,6 +106,9 @@ export const SettingProvider: FC = ({ children }) => {
         setExportMetaList,
         setEnableThinking,
         setEnableSources,
+        setEnablePromptHeadings,
+        setImageMode,
+        setEnableFiles,
         setExportAllLimit,
     ])
 
@@ -109,6 +134,12 @@ export const SettingProvider: FC = ({ children }) => {
         setEnableThinking,
         enableSources,
         setEnableSources,
+        enablePromptHeadings,
+        setEnablePromptHeadings,
+        imageMode,
+        setImageMode,
+        enableFiles,
+        setEnableFiles,
 
         exportAllLimit,
         setExportAllLimit,
@@ -133,6 +164,12 @@ export const SettingProvider: FC = ({ children }) => {
         setEnableThinking,
         enableSources,
         setEnableSources,
+        enablePromptHeadings,
+        setEnablePromptHeadings,
+        imageMode,
+        setImageMode,
+        enableFiles,
+        setEnableFiles,
         exportAllLimit,
         setExportAllLimit,
         resetDefault,

@@ -1,11 +1,15 @@
-import JSZip from 'jszip'
 import { fetchConversation, getCurrentChatId, processConversation } from '../api'
 import i18n from '../i18n'
 import { checkIfConversationStarted } from '../page'
 import { checkIfTemporaryChatIsExportable } from '../temporaryChat'
 import { convertToOoba, convertToTavern } from '../utils/conversion'
 import { buildJsonBatchFileName, buildZipFileName, downloadFile, getFileNameWithFormat } from '../utils/download'
+import { runBatchExport } from '../utils/exportTarget'
+import { getFilesEnabled, saveConversationFiles } from '../utils/conversationFiles'
+import { extractImageFiles, getImageMode } from '../utils/imageFiles'
+import type { ConversationFiles, SkippedFile } from '../utils/conversationFiles'
 import type { ApiConversationWithId } from '../api'
+import type { BatchExportResult, ExportTarget } from '../utils/exportTarget'
 import type { ExportMeta } from '../ui/SettingContext'
 import type { PartInfo } from '../utils/download'
 
@@ -58,6 +62,32 @@ export async function exportToTavern(fileNameFormat: string) {
     return true
 }
 
+export async function exportAllToTavern(fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget): Promise<BatchExportResult> {
+    const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
+        ? { part: partIndex, total: totalParts }
+        : undefined
+
+    return runBatchExport({
+        conversations: apiConversations,
+        extWithDot: '.tavern.jsonl',
+        zipName: buildZipFileName('tavern', projectName, partInfo),
+        target,
+        buildConversation: (rawConversation) => {
+            const conversation = processConversation(rawConversation)
+            const fileName = getFileNameWithFormat(`${fileNameFormat}.tavern`, 'jsonl', {
+                title: conversation.title,
+                chatId: conversation.id,
+                createTime: conversation.createTime,
+                updateTime: conversation.updateTime,
+            })
+            return {
+                fileName,
+                content: convertToTavern(conversation),
+            }
+        },
+    })
+}
+
 export async function exportToOoba(fileNameFormat: string) {
     if (!checkIfConversationStarted()) {
         alert(i18n.t('Please start a conversation first'))
@@ -80,51 +110,52 @@ export async function exportToOoba(fileNameFormat: string) {
     return true
 }
 
-export async function exportAllToOfficialJson(_fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number) {
+// One file holds the whole batch, so it cannot go into a folder: a partial batch would replace a full one.
+export async function exportAllToOfficialJson(_fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, _target?: ExportTarget): Promise<BatchExportResult> {
     const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
         ? { part: partIndex, total: totalParts }
         : undefined
     const content = conversationToJson(apiConversations)
     downloadFile(buildJsonBatchFileName(projectName, partInfo), 'application/json', content)
 
-    return true
+    return { succeeded: apiConversations, failed: [] }
 }
 
-export async function exportAllToJson(fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number) {
-    const zip = new JSZip()
-    const filenameMap = new Map<string, number>()
-    apiConversations.forEach((rawConversation) => {
-        let fileName = getFileNameWithFormat(fileNameFormat, 'json', {
-            title: rawConversation.title || 'ChatGPT Conversation',
-            chatId: rawConversation.id,
-            createTime: rawConversation.create_time,
-            updateTime: rawConversation.update_time,
-        })
-        if (filenameMap.has(fileName)) {
-            const count = filenameMap.get(fileName) ?? 1
-            filenameMap.set(fileName, count + 1)
-            fileName = `${fileName.slice(0, -5)} (${count}).json`
-        }
-        else {
-            filenameMap.set(fileName, 1)
-        }
-        const content = conversationToJson(rawConversation)
-        zip.file(fileName, content)
-    })
-
-    const blob = await zip.generateAsync({
-        type: 'blob',
-        compression: 'DEFLATE',
-        compressionOptions: {
-            level: 9,
-        },
-    })
+export async function exportAllToJson(fileNameFormat: string, apiConversations: ApiConversationWithId[], _metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget): Promise<BatchExportResult> {
+    const extractImages = getImageMode() === 'files'
+    const filesEnabled = getFilesEnabled()
     const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
         ? { part: partIndex, total: totalParts }
         : undefined
-    downloadFile(buildZipFileName('json', projectName, partInfo), 'application/zip', blob)
 
-    return true
+    return runBatchExport({
+        conversations: apiConversations,
+        extWithDot: '.json',
+        zipName: buildZipFileName('json', projectName, partInfo),
+        target,
+        buildConversation: async (rawConversation) => {
+            const assets = new Map<string, string>()
+            const files: ConversationFiles = new Map()
+            const skippedFiles: SkippedFile[] = []
+            let prepared = extractImages
+                ? await extractImageFiles(rawConversation, assets)
+                : rawConversation
+            if (filesEnabled) prepared = await saveConversationFiles(prepared, files, skippedFiles)
+            const fileName = getFileNameWithFormat(fileNameFormat, 'json', {
+                title: prepared.title || 'ChatGPT Conversation',
+                chatId: prepared.id,
+                createTime: prepared.create_time,
+                updateTime: prepared.update_time,
+            })
+            return {
+                fileName,
+                content: conversationToJson(prepared),
+                assets,
+                files,
+                skippedFiles,
+            }
+        },
+    })
 }
 
 function conversationToJson(conversation: ApiConversationWithId | ApiConversationWithId[]) {

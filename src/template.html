@@ -5,25 +5,50 @@
     <link rel="icon" href="https://chat.openai.com/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{title}}</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github-dark.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
-    <script>
-        hljs.highlightAll()
-    </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.3/katex.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.3/katex.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.3/contrib/auto-render.min.js"></script>
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github-dark.min.css"
+        integrity="sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH"
+        crossorigin="anonymous"
+    >
+    <script
+        defer
+        src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js"
+        integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix"
+        crossorigin="anonymous"
+    ></script>
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.1/katex.min.css"
+        integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG"
+        crossorigin="anonymous"
+    >
+    <script
+        defer
+        src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.1/katex.min.js"
+        integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
+        crossorigin="anonymous"
+    ></script>
+    <script
+        defer
+        src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.1/contrib/auto-render.min.js"
+        integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz"
+        crossorigin="anonymous"
+    ></script>
     <script>
         document.addEventListener("DOMContentLoaded", function() {
-            renderMathInElement(document.body, {
-                delimiters: [
-                    { left: "\\[", right: "\\]", display: true },
-                    { left: "\\(", right: "\\)", display: false }
-                ],
-                throwOnError: false,
-                ignoredClasses: ["no-katex"]
-            });
-        });
+            if (window.hljs) window.hljs.highlightAll()
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        { left: "\\[", right: "\\]", display: true },
+                        { left: "\\(", right: "\\)", display: false }
+                    ],
+                    throwOnError: false,
+                    ignoredClasses: ["no-katex"]
+                })
+            }
+        })
     </script>
 
     <style>
@@ -39,6 +64,7 @@
             --tw-prose-links: var(--page-text);
             --tw-prose-quotes: var(--page-text);
             --meta-title: #616c77;
+            --toggle-border: #e2e8f0;
         }
 
         [data-theme="dark"] {
@@ -51,6 +77,7 @@
             --tw-prose-links: var(--page-text);
             --tw-prose-quotes: var(--page-text);
             --meta-title: #959faa;
+            --toggle-border: #424242;
         }
 
         * {
@@ -131,8 +158,10 @@
             width: 32px;
             height: 32px;
             border-radius: 4px;
-            background-color: #fff;
-            border: 1px solid #e2e8f0;
+            color: var(--page-text);
+            background-color: var(--page-bg);
+            border: 1px solid var(--toggle-border);
+            cursor: pointer;
         }
 
         [data-width="narrow"] .width-toggle .expand {
@@ -144,16 +173,7 @@
         }
 
         .width-toggle {
-            display: inline-flex;
-            justify-content: center;
-            align-items: center;
-            width: 32px;
-            height: 32px;
-            border-radius: 4px;
-            background-color: #fff;
-            border: 1px solid #e2e8f0;
             margin-left: 8px;
-            cursor: pointer;
         }
 
         .width-toggle svg {
@@ -289,14 +309,14 @@
         }
 
         blockquote {
-            border-left: 2px solid rgba(142,142,160,1);
+            border-inline-start: 2px solid rgba(142,142,160,1);
             color: var(--tw-prose-quotes);
             font-style: italic;
             font-style: normal;
             font-weight: 500;
             line-height: 1rem;
             margin: 1.6em 0;
-            padding-left: 1em;
+            padding-inline-start: 1em;
             quotes: "\201C""\201D""\2018""\2019";
         }
 
@@ -309,7 +329,7 @@
         }
 
         ol, ul {
-            padding-left: 1.1rem;
+            padding-inline-start: 1.1rem;
         }
 
         ::marker {
@@ -322,7 +342,7 @@
             border-collapse: separate;
             border-spacing: 0 0;
             table-layout: auto;
-            text-align: left;
+            text-align: start;
             font-size: .875em;
             line-height: 1.7142857;
         }
@@ -342,18 +362,18 @@
         table th {
             background-color: rgba(236,236,241,.2);
             border-bottom-width: 1px;
-            border-left-width: 1px;
+            border-inline-start-width: 1px;
             border-top-width: 1px;
             padding: 0.25rem 0.75rem;
         }
 
         table th:first-child {
-            border-top-left-radius: 0.375rem;
+            border-start-start-radius: 0.375rem;
         }
 
         table th:last-child {
-            border-right-width: 1px;
-            border-top-right-radius: 0.375rem;
+            border-inline-end-width: 1px;
+            border-start-end-radius: 0.375rem;
         }
 
         table tbody tr {
@@ -366,21 +386,21 @@
         }
 
         table tbody tr:last-child td:first-child {
-            border-bottom-left-radius: 0.375rem;
+            border-end-start-radius: 0.375rem;
         }
 
         table tbody tr:last-child td:last-child {
-            border-bottom-right-radius: 0.375rem;
+            border-end-end-radius: 0.375rem;
         }
 
         table td {
             border-bottom-width: 1px;
-            border-left-width: 1px;
+            border-inline-start-width: 1px;
             padding: 0.25rem 0.75rem;
         }
 
         table td:last-child {
-            border-right-width: 1px;
+            border-inline-end-width: 1px;
         }
 
         [type=checkbox], [type=radio] {
@@ -393,24 +413,10 @@
             max-width: 64rem;
         }
 
-        [data-width="narrow"] .conversation {
-            max-width: 64rem;
-        }
-
+        /* Narrow is the default width, so only wide overrides it */
         [data-width="wide"] .conversation {
-            max-width: 90%;
-        }
-
-        @media (min-width: 1280px) {
-            .conversation {
-                max-width: 48rem;
-            }
-        }
-
-        @media (min-width: 1024px) {
-            .conversation {
-                max-width: 40rem;
-            }
+            /* Never narrower than the default width on small screens */
+            max-width: max(90%, 48rem);
         }
 
         @media (min-width: 768px) {
@@ -473,7 +479,7 @@
         }
 
         .author img {
-            content: url({{avatar}});
+            content: url("{{avatar}}");
             width: 100%;
             height: 100%;
         }
