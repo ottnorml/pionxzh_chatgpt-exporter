@@ -32,6 +32,7 @@
   "Export Dialog Title": "Экспортировать беседы",
   "Invalid File Format": "Неверный формат файла",
   "Export from official export file": "Экспорт из официального файла",
+  "Import conversation JSON": "Импорт разговоров из JSON",
   "Export from API": "Экспорт из API",
   "Available variables": "Доступные переменные",
   "Conversation Timestamp": "Временная метка разговора",
