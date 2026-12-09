@@ -214,7 +214,7 @@ function getNavMenuInsertionTarget(target: Element) {
 function getMenuMounts(): NavMenuMount[] {
     const mounts = getNavMenuMounts()
     if (isSharePage()) {
-        for (const target of document.querySelectorAll(SHARE_MENU_SELECTOR)) {
+        for (const target of Array.from(document.querySelectorAll(SHARE_MENU_SELECTOR))) {
             if (mounts.some(mount => mount.target === target)) continue
             mounts.push({
                 target,
