@@ -32,6 +32,7 @@
   "Export Dialog Title": "Exporter les conversations",
   "Invalid File Format": "Format de fichier invalide",
   "Export from official export file": "Exporter depuis un fichier officiel",
+  "Import conversation JSON": "Importer des conversations JSON",
   "Export from API": "Exporter depuis l'API",
   "Available variables": "Variables disponibles",
   "Conversation Timestamp": "Horodatage de la conversation",

@@ -1,7 +1,8 @@
 import type { ApiConversationWithId } from '../api'
 
 /**
- * Collect the conversations from parsed JSON files. A large official data
+ * Collect conversations from parsed JSON arrays (official exports) or single
+ * conversation objects (the exporter's own JSON backups). A large official data
  * export splits them across `conversations-000.json`, `conversations-001.json`
  * and so on, next to other JSON files such as `library_files.json`. Items
  * without a `mapping` are not conversations and are skipped. A conversation
@@ -14,10 +15,10 @@ import type { ApiConversationWithId } from '../api'
 export function collectConversations(files: unknown[]): ApiConversationWithId[] {
     const conversations = new Map<string, ApiConversationWithId>()
     for (const data of files) {
-        if (!Array.isArray(data)) continue
+        const items = Array.isArray(data) ? data : [data]
 
-        for (const item of data) {
-            if (!item || typeof item !== 'object' || !item.mapping || typeof item.mapping !== 'object') continue
+        for (const item of items) {
+            if (!item || typeof item !== 'object' || Array.isArray(item) || !item.mapping || typeof item.mapping !== 'object' || Array.isArray(item.mapping)) continue
 
             const id = item.id ?? item.conversation_id
             if (typeof id !== 'string') continue
