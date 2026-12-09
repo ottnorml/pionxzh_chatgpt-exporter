@@ -100,14 +100,18 @@ function collectFileSources(conversation: ApiConversation, conversationId: strin
         const parts = getStringParts(message)
         parts.forEach((part, index) => {
             if (typeof part !== 'string') return
-            addLinks(() => parts[index] as string, text => { parts[index] = text })
+            addLinks(() => parts[index] as string, (text) => {
+                parts[index] = text
+            })
         })
 
         // processConversation uses this Markdown instead of the original parts.
         // Discover fallback-only links and keep both representations in sync.
         const dil = message.metadata?.model_dil_v2
         if (message.content.content_type === 'text' && typeof dil?.fallbackMarkdown === 'string') {
-            addLinks(() => dil.fallbackMarkdown!, text => { dil.fallbackMarkdown = text })
+            addLinks(() => dil.fallbackMarkdown!, (text) => {
+                dil.fallbackMarkdown = text
+            })
         }
     }
 
