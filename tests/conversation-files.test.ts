@@ -218,6 +218,51 @@ describe('saveConversationFiles', () => {
         expect(result.mapping.m0.message!.metadata.attachments![0].export_path).toBeUndefined()
     })
 
+    it('rewrites both parts and interactive fallback without duplicate downloads', async () => {
+        const raw = conversation(['[report](sandbox:/mnt/data/report.docx)'])
+        const fallback = '[Download](sandbox:/mnt/data/report.docx)'
+        raw.mapping.m1.message!.metadata.model_dil_v2 = { fallbackMarkdown: fallback }
+        const files = new Map<string, Blob>()
+
+        const result = await saveConversationFiles(raw, files)
+
+        expect(partOf(result, 'm1')).toBe('[report](files/file_report/report.docx)')
+        expect(result.mapping.m1.message!.metadata.model_dil_v2!.fallbackMarkdown).toBe('[Download](files/file_report/report.docx)')
+        expect(raw.mapping.m1.message!.metadata.model_dil_v2!.fallbackMarkdown).toBe(fallback)
+        expect(partOf(raw, 'm1')).toBe('[report](sandbox:/mnt/data/report.docx)')
+        const downloads = fetchMock.mock.calls.filter(([url]) => url.includes('/interpreter/download'))
+        expect(downloads).toHaveLength(1)
+    })
+
+    it('discovers fallback-only files and retains missing links', async () => {
+        const raw = conversation(['Widget markup'])
+        raw.mapping.m1.message!.metadata.model_dil_v2 = {
+            fallbackMarkdown: '[report](sandbox:/mnt/data/report.docx) [missing](sandbox:/mnt/data/gone.pdf)',
+        }
+        const files = new Map<string, Blob>()
+        const skipped: SkippedFile[] = []
+
+        const result = await saveConversationFiles(raw, files, skipped)
+
+        expect(files.has('files/file_report/report.docx')).toBe(true)
+        expect(result.mapping.m1.message!.metadata.model_dil_v2!.fallbackMarkdown)
+            .toBe('[report](files/file_report/report.docx) [missing](sandbox:/mnt/data/gone.pdf)')
+        expect(skipped).toEqual([
+            { conversationId: 'chat', title: 'chat', fileName: 'gone.pdf', reason: 'ace_pod_expired' },
+        ])
+    })
+
+    it('keeps fallback-only links scoped to the reply that generated the file', async () => {
+        const raw = conversation(['Widget v1', 'Widget v2'])
+        for (const id of ['m1', 'm3']) {
+            raw.mapping[id].message!.metadata.model_dil_v2 = { fallbackMarkdown: '[report](sandbox:/mnt/data/report.docx)' }
+        }
+        const result = await saveConversationFiles(raw, new Map())
+
+        expect(result.mapping.m1.message!.metadata.model_dil_v2!.fallbackMarkdown).toBe('[report](files/file_report/report.docx)')
+        expect(result.mapping.m3.message!.metadata.model_dil_v2!.fallbackMarkdown).toBe('[report](files/file_report2/report.docx)')
+    })
+
     it('downloads one path again when a later reply writes it again', async () => {
         const files = new Map<string, Blob>()
         const result = await saveConversationFiles(conversation([
@@ -278,6 +323,22 @@ describe('exports with files', () => {
         const markdown = await zip.file('chat.md')!.async('string')
         expect(markdown).toContain('- 📎 [notes.pdf](files/file_upload/notes.pdf)')
         expect(markdown).toContain('[the report](files/file_report/report.docx)')
+    })
+
+    it('keeps downloaded file links in the rendered interactive Markdown', async () => {
+        const raw = conversation(['[report](sandbox:/mnt/data/report.docx)'])
+        raw.mapping.m1.message!.metadata.model_dil_v2 = {
+            fallbackMarkdown: '[Download](sandbox:/mnt/data/report.docx)',
+        }
+
+        await exportAllToMarkdown('{title}', [raw])
+        const [, , blob] = downloadFile.mock.calls[0]
+        const zip = await JSZip.loadAsync(await blob.arrayBuffer())
+        const markdown = await zip.file('chat.md')!.async('string')
+
+        expect(markdown).toContain('[Download](files/file_report/report.docx)')
+        expect(markdown).not.toContain('sandbox:/mnt/data/report.docx')
+        expect(await zip.file('files/file_report/report.docx')?.async('string')).toBe('report v1')
     })
 
     it('puts the files in the JSON zip', async () => {

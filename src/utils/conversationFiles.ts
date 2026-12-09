@@ -85,19 +85,30 @@ function collectFileSources(conversation: ApiConversation, conversationId: strin
 
         // Only replies link sandbox files. A prompt can quote such a link as text.
         if (message.author.role !== 'assistant' || !conversationId) continue
-        const parts = getStringParts(message)
-        parts.forEach((part, index) => {
-            if (typeof part !== 'string') return
-            for (const [, link] of part.matchAll(SandboxFileLinkRegex)) {
-                // A later reply can write another file to the same path
+        const addLinks = (read: () => string, write: (text: string) => void) => {
+            for (const [, link] of read().matchAll(SandboxFileLinkRegex)) {
+                // Deduplicate within this reply (including the Markdown fallback),
+                // but not across replies: a later one may rewrite the same file.
                 add(`${message.id}\n${link}`, {
                     download: () => fetchSandboxFile(conversationId, message.id, link),
                     fallbackName: link.split('/').pop() || 'file',
                     fallbackId: message.id,
-                    replace: (path) => { parts[index] = replaceSandboxLink(parts[index] as string, link, toMarkdownUrl(path)) },
+                    replace: path => write(replaceSandboxLink(read(), link, toMarkdownUrl(path))),
                 })
             }
+        }
+        const parts = getStringParts(message)
+        parts.forEach((part, index) => {
+            if (typeof part !== 'string') return
+            addLinks(() => parts[index] as string, text => { parts[index] = text })
         })
+
+        // processConversation uses this Markdown instead of the original parts.
+        // Discover fallback-only links and keep both representations in sync.
+        const dil = message.metadata?.model_dil_v2
+        if (message.content.content_type === 'text' && typeof dil?.fallbackMarkdown === 'string') {
+            addLinks(() => dil.fallbackMarkdown!, text => { dil.fallbackMarkdown = text })
+        }
     }
 
     return Array.from(byKey.values()).map(sources => ({
