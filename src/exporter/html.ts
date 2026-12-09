@@ -1,4 +1,3 @@
-import JSZip from 'jszip'
 import { fetchConversation, getCurrentChatId, getFileAttachmentNames, processConversation, shouldSkipMessageInExport, withImageAssets } from '../api'
 import { KEY_SOURCES_ENABLED, KEY_THINKING_ENABLED, KEY_TIMESTAMP_24H, KEY_TIMESTAMP_ENABLED, KEY_TIMESTAMP_HTML, baseUrl } from '../constants'
 import i18n from '../i18n'
@@ -7,6 +6,7 @@ import templateHtml from '../template.html?raw'
 import { checkIfTemporaryChatIsExportable } from '../temporaryChat'
 import { transformContentReferences } from '../utils/citations'
 import { buildZipFileName, downloadFile, getFileNameWithFormat } from '../utils/download'
+import { runBatchExport } from '../utils/exportTarget'
 import { protectMath, toBracketDelimiters } from '../utils/latex'
 import { toHtml } from '../utils/markdown'
 import { ScriptStorage } from '../utils/storage'
@@ -14,6 +14,7 @@ import { standardizeLineBreaks } from '../utils/text'
 import { dateStr, getColorScheme } from '../utils/utils'
 import { transformAuthor } from '../utils/author'
 import type { ApiConversationWithId, ConversationNodeMessage, ConversationResult, ThinkingContent } from '../api'
+import type { BatchExportResult, ExportTarget } from '../utils/exportTarget'
 import type { ExportMeta } from '../ui/SettingContext'
 import type { PartInfo } from '../utils/download'
 import { escapeHtml, fillTemplate, metaDetailsHtml } from './htmlTemplate'
@@ -35,7 +36,7 @@ export async function exportToHtml(fileNameFormat: string, metaList: ExportMeta[
     const chatId = await getCurrentChatId()
     const rawConversation = await withImageAssets(await fetchConversation(chatId))
     const enableThinking = ScriptStorage.get<boolean>(KEY_THINKING_ENABLED) ?? false
-    const conversation = processConversation(rawConversation, { enableThinking })
+    const conversation = processConversation(rawConversation, { enableThinking, canvasLabels: i18n.t })
     const html = conversationToHtml(conversation, userAvatar, metaList)
 
     const fileName = getFileNameWithFormat(fileNameFormat, 'html', { title: conversation.title, chatId, createTime: conversation.createTime, updateTime: conversation.updateTime })
@@ -44,45 +45,32 @@ export async function exportToHtml(fileNameFormat: string, metaList: ExportMeta[
     return true
 }
 
-export async function exportAllToHtml(fileNameFormat: string, apiConversations: ApiConversationWithId[], metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number) {
+export async function exportAllToHtml(fileNameFormat: string, apiConversations: ApiConversationWithId[], metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget): Promise<BatchExportResult> {
     const userAvatar = await getUserAvatar()
-
-    const zip = new JSZip()
-    const filenameMap = new Map<string, number>()
     const enableThinking = ScriptStorage.get<boolean>(KEY_THINKING_ENABLED) ?? false
-    const conversations = apiConversations.map(x => processConversation(x, { enableThinking }))
-    conversations.forEach((conversation) => {
-        let fileName = getFileNameWithFormat(fileNameFormat, 'html', {
-            title: conversation.title,
-            chatId: conversation.id,
-            createTime: conversation.createTime,
-            updateTime: conversation.updateTime,
-        })
-        if (filenameMap.has(fileName)) {
-            const count = filenameMap.get(fileName) ?? 1
-            filenameMap.set(fileName, count + 1)
-            fileName = `${fileName.slice(0, -5)} (${count}).html`
-        }
-        else {
-            filenameMap.set(fileName, 1)
-        }
-        const content = conversationToHtml(conversation, userAvatar, metaList)
-        zip.file(fileName, content)
-    })
-
-    const blob = await zip.generateAsync({
-        type: 'blob',
-        compression: 'DEFLATE',
-        compressionOptions: {
-            level: 9,
-        },
-    })
     const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
         ? { part: partIndex, total: totalParts }
         : undefined
-    downloadFile(buildZipFileName('html', projectName, partInfo), 'application/zip', blob)
 
-    return true
+    return runBatchExport({
+        conversations: apiConversations,
+        extWithDot: '.html',
+        zipName: buildZipFileName('html', projectName, partInfo),
+        target,
+        buildConversation: (rawConversation) => {
+            const conversation = processConversation(rawConversation, { enableThinking, canvasLabels: i18n.t })
+            const fileName = getFileNameWithFormat(fileNameFormat, 'html', {
+                title: conversation.title,
+                chatId: conversation.id,
+                createTime: conversation.createTime,
+                updateTime: conversation.updateTime,
+            })
+            return {
+                fileName,
+                content: conversationToHtml(conversation, userAvatar, metaList),
+            }
+        },
+    })
 }
 
 function conversationToHtml(conversation: ConversationResult, avatar: string, metaList?: ExportMeta[]) {
@@ -101,7 +89,7 @@ function conversationToHtml(conversation: ConversationResult, avatar: string, me
         const author = transformAuthor(message.author)
         const authorType = message.author.role === 'user' ? 'user' : 'assistant'
         const avatarEl = message.author.role === 'user'
-            ? `<img alt="${author}" />`
+            ? `<img alt="${escapeHtml(author)}" />`
             : '<svg width="41" height="41"><use xlink:href="#chatgpt" /></svg>'
 
         let postSteps: Array<(input: string) => string> = []
@@ -117,12 +105,12 @@ function conversationToHtml(conversation: ConversationResult, avatar: string, me
             postSteps.push((input) => {
                 // Keep formulas out of the markdown round trip, which would eat their backslashes
                 const { text, restore } = protectMath(input)
-                return restore(toHtml(text), formula => escapeHtml(toBracketDelimiters(formula)))
+                return restore(withTextDirection(toHtml(text)), formula => escapeHtml(toBracketDelimiters(formula)))
             })
         }
         else {
             // Only assistant replies are markdown. A tool message can hold an uploaded HTML page.
-            postSteps = [input => `<p class="no-katex">${escapeHtml(input)}</p>`]
+            postSteps = [input => `<p class="no-katex" dir="auto">${escapeHtml(input)}</p>`]
         }
         const postProcess = (input: string) => postSteps.reduce((acc, fn) => fn(acc), input)
         const content = transformContent(message.content, message.metadata, postProcess)
@@ -173,9 +161,9 @@ function conversationToHtml(conversation: ConversationResult, avatar: string, me
         title: escapeHtml(title),
         date,
         time,
-        source,
-        lang,
-        theme,
+        source: escapeHtml(source),
+        lang: escapeHtml(lang),
+        theme: escapeHtml(theme),
         avatar,
         details: metaDetailsHtml(_metaList),
         content: conversationHtml,
@@ -217,7 +205,7 @@ function transformContent(
             if (metadata?.aggregate_result?.messages) {
                 return metadata.aggregate_result.messages
                     .filter(msg => msg.message_type === 'image')
-                    .map(msg => `<img src="${msg.image_url}" height="${msg.height}" width="${msg.width}" />`)
+                    .map(msg => `<img src="${escapeHtml(msg.image_url)}" height="${escapeHtml(String(msg.height))}" width="${escapeHtml(String(msg.width))}" decoding="async" />`)
                     .join('\n')
             }
             return postProcess(`Result:\n\`\`\`\n${content.text}\n\`\`\`` || '')
@@ -237,7 +225,7 @@ function transformContent(
         case 'multimodal_text': {
             return content.parts?.map((part) => {
                 if (typeof part === 'string') return postProcess(part)
-                if (part.content_type === 'image_asset_pointer') return `<img src="${part.asset_pointer}" height="${part.height}" width="${part.width}" />`
+                if (part.content_type === 'image_asset_pointer') return `<img src="${escapeHtml(part.asset_pointer)}" height="${escapeHtml(String(part.height))}" width="${escapeHtml(String(part.width))}" decoding="async" />`
                 if (part.content_type === 'audio_transcription') return `<div style="font-style: italic; opacity: 0.65;">“${escapeHtml(part.text)}”</div>`
                 if (part.content_type === 'audio_asset_pointer') return null
                 if (part.content_type === 'real_time_user_audio_video_asset_pointer') return null
@@ -250,6 +238,35 @@ function transformContent(
     }
 }
 
+const DIRECTION_CONTAINERS = new Set(['ul', 'ol', 'blockquote', 'table'])
+
+/**
+ * Gives each top-level block its own text direction, as ChatGPT does, so a
+ * paragraph in Arabic or Hebrew reads right to left next to one in English.
+ * Code stays left to right.
+ *
+ * Blocks inside a list, quote or table inherit its direction instead:
+ * dir="auto" skips descendants that set their own dir, so a quote whose
+ * paragraphs had one would find no text and fall back to left to right.
+ *
+ * Only for `toHtml` output: micromark writes these tags itself, drops raw
+ * HTML and escapes `<` in text, so every match is a tag it wrote.
+ */
+export function withTextDirection(html: string): string {
+    let depth = 0
+    return html.replace(/<(\/?)(p|h[1-6]|ul|ol|blockquote|table|pre|code)(?=[ >])/g, (tag, close: string, name: string) => {
+        if (name === 'pre' || name === 'code') return close ? tag : `${tag} dir="ltr"`
+        const container = DIRECTION_CONTAINERS.has(name)
+        if (close) {
+            if (container) depth--
+            return tag
+        }
+        const topLevel = depth === 0
+        if (container) depth++
+        return topLevel ? `${tag} dir="auto"` : tag
+    })
+}
+
 function formatThinkingHtml(thinking: ThinkingContent): string {
     const durationLabel = thinking.durationSeconds != null
         ? `Thought for ${thinking.durationSeconds} seconds`
@@ -259,13 +276,13 @@ function formatThinkingHtml(thinking: ThinkingContent): string {
 
     if (thinking.activities?.length) {
         const items = thinking.activities.map(a => `<li>${escapeHtml(a)}</li>`).join('')
-        parts.push(`<ul>${items}</ul>`)
+        parts.push(`<ul dir="auto">${items}</ul>`)
     }
 
     const thoughts = thinking.thoughts
         .map(t => t.content || t.summary)
         .filter(Boolean)
-        .map(text => `<p>${escapeHtml(text)}</p>`)
+        .map(text => `<p dir="auto">${escapeHtml(text)}</p>`)
         .join('\n')
     if (thoughts) parts.push(thoughts)
 

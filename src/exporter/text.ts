@@ -27,7 +27,8 @@ export async function exportToText() {
     // So we don't need to waste time to download them
     const rawConversation = await fetchConversation(chatId)
 
-    const { conversationNodes } = processConversation(rawConversation)
+    // Text is for quick sharing, so thinking and the source list stay out on purpose.
+    const { conversationNodes } = processConversation(rawConversation, { canvasLabels: i18n.t })
     const text = conversationNodes
         .map(({ message }) => transformMessage(message))
         .filter(Boolean)

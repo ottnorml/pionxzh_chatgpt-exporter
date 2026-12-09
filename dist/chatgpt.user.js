@@ -3,7 +3,7 @@
 // @name:zh-CN         ChatGPT Exporter
 // @name:zh-TW         ChatGPT Exporter
 // @namespace          pionxzh
-// @version            2.36.3
+// @version            2.42.0
 // @author             pionxzh
 // @description        Export ChatGPT conversations with one click — backup & share effortlessly!
 // @description:zh-CN  一键导出 ChatGPT 对话，轻松备份与分享
@@ -44,12 +44,14 @@
 	var __getProtoOf$1 = Object.getPrototypeOf;
 	var __hasOwnProp$1 = Object.prototype.hasOwnProperty;
 	var __copyProps$1 = (to, from, except, desc) => {
-		if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames$1(from), i = 0, n = keys.length, key; i < n; i++) {
-			key = keys[i];
-			if (!__hasOwnProp$1.call(to, key) && key !== except) __defProp$1(to, key, {
-				get: ((k) => from[k]).bind(null, key),
-				enumerable: !(desc = __getOwnPropDesc$1(from, key)) || desc.enumerable
-			});
+		if (from && typeof from === "object" || typeof from === "function") {
+			for (let key of __getOwnPropNames$1(from)) if (!__hasOwnProp$1.call(to, key) && key !== except) {
+				desc = __getOwnPropDesc$1(from, key);
+				__defProp$1(to, key, {
+					get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+					enumerable: !desc || desc.enumerable
+				});
+			}
 		}
 		return to;
 	};
@@ -63,13 +65,19 @@
 		if (s$2.has(t)) return;
 		s$2.add(t);
 		((css) => {
-			const o = document.createElement("style");
-			o.textContent = css;
-			document.head.append(o);
-			setInterval(() => {
-				if (o.isConnected) return;
-				document.head.append(o);
-			}, 300);
+			const style = document.createElement("style");
+			style.textContent = css;
+			let head = document.head;
+			head.append(style);
+			const observer = new MutationObserver(() => {
+				if (document.head && document.head !== head) {
+					head = document.head;
+					observer.observe(head, { childList: true });
+				}
+				if (!style.isConnected) document.head?.append(style);
+			});
+			observer.observe(document.documentElement, { childList: true });
+			observer.observe(head, { childList: true });
 		})(t);
 	};
 	var __create = Object.create;
@@ -78,23 +86,25 @@
 	var __getOwnPropNames = Object.getOwnPropertyNames;
 	var __getProtoOf = Object.getPrototypeOf;
 	var __hasOwnProp = Object.prototype.hasOwnProperty;
-	var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod), cb = null), mod.exports);
-	var __exportAll = (all, no_symbols) => {
-		let target = {};
+	var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
+	var __exportAll = (all, flags) => {
+		let target = Object.setPrototypeOf({}, null);
 		for (var name in all) __defProp(target, name, {
 			get: all[name],
 			enumerable: true
 		});
-		if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
-		return target;
+		if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+		return flags & 2 ? target : Object.preventExtensions(target);
 	};
 	var __copyProps = (to, from, except, desc) => {
-		if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
-			key = keys[i];
-			if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
-				get: ((k) => from[k]).bind(null, key),
-				enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-			});
+		if (from && typeof from === "object" || typeof from === "function") {
+			for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+				desc = __getOwnPropDesc(from, key);
+				__defProp(to, key, {
+					get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+					enumerable: !desc || desc.enumerable
+				});
+			}
 		}
 		return to;
 	};
@@ -118,7 +128,7 @@
 		for (var u in l) n[u] = l[u];
 		return n;
 	}
-	function p$2(n) {
+	function p$1(n) {
 		var l = n.parentNode;
 		l && l.removeChild(n);
 	}
@@ -300,7 +310,7 @@
 				(y || v) && (y && (v && y.__html == v.__html || y.__html === l.innerHTML) || (l.innerHTML = y && y.__html || ""));
 			}
 			if (H$1(l, _, d, o, e), y) u.__k = [];
-			else if (P$1(l, h$1(b = u.props.children) ? b : [b], u, t, i, o && "foreignObject" !== k, r, f, r ? r[0] : t.__k && g$2(t, 0), e, s), null != r) for (b = r.length; b--;) null != r[b] && p$2(r[b]);
+			else if (P$1(l, h$1(b = u.props.children) ? b : [b], u, t, i, o && "foreignObject" !== k, r, f, r ? r[0] : t.__k && g$2(t, 0), e, s), null != r) for (b = r.length; b--;) null != r[b] && p$1(r[b]);
 			e || ("value" in _ && void 0 !== (b = _.value) && (b !== l.value || "progress" === k && !b || "option" === k && b !== d.value) && T$2(l, "value", b, d.value, !1), "checked" in _ && void 0 !== (b = _.checked) && b !== l.checked && T$2(l, "checked", b, d.checked, !1));
 		}
 		return l;
@@ -323,7 +333,7 @@
 			i.base = i.__P = null, n.__c = void 0;
 		}
 		if (i = n.__k) for (o = 0; o < i.length; o++) i[o] && q$2(i[o], u, t || "function" != typeof n.type);
-		t || null == n.__e || p$2(n.__e), n.__ = n.__e = n.__d = void 0;
+		t || null == n.__e || p$1(n.__e), n.__ = n.__e = n.__d = void 0;
 	}
 	function B$2(n, l, u) {
 		return this.constructor(n, u);
@@ -373,12 +383,13 @@
 	}, b$1.prototype.render = k$1, i$1 = [], r$1 = "function" == typeof Promise ? Promise.prototype.then.bind(Promise.resolve()) : setTimeout, f$1 = function(n, l) {
 		return n.__v.__b - l.__v.__b;
 	}, x.__r = 0, e$1 = 0;
-	var require_sentinel_umd = __commonJSMin(((exports, module) => {
+	var require_sentinel_umd = __commonJSMin(((exports, module, this$2) => {
+		var define;
 		(function(root, factory) {
 			if (typeof define === "function" && define.amd) define([], factory);
 			else if (typeof exports === "object") module.exports = factory();
 			else root.sentinel = factory();
-		})(exports, function() {
+		})(this$2, function() {
 			var isArray = Array.isArray, selectorToAnimationMap = {}, animationCallbacks = {}, styleEl, styleSheet, cssRules;
 			return {
 				on: function(cssSelectors, callback) {
@@ -436,8 +447,8 @@
 			};
 		});
 	}));
-	var require_dist = __commonJSMin(((exports) => {
-		var __assign = exports && exports.__assign || function() {
+	var require_dist = __commonJSMin(((exports, module, this$1) => {
+		var __assign = this$1 && this$1.__assign || function() {
 			__assign = Object.assign || function(t) {
 				for (var s, i = 1, n = arguments.length; i < n; i++) {
 					s = arguments[i];
@@ -464,8 +475,8 @@
 		}
 		exports.default = urlcat;
 		function urlcatImpl(pathTemplate, params, baseUrl) {
-			var _a = path(pathTemplate, params), renderedPath = _a.renderedPath, remainingParams = _a.remainingParams;
-			var pathAndQuery = join(renderedPath, "?", query(removeNullOrUndef(remainingParams)));
+			var _a = path(pathTemplate, params);
+			var pathAndQuery = join(_a.renderedPath, "?", query(removeNullOrUndef(_a.remainingParams)));
 			return baseUrl ? join(baseUrl, "/", pathAndQuery) : pathAndQuery;
 		}
 		function query(params) {
@@ -532,8 +543,13 @@
 	var KEY_META_LIST = "exporter:meta_list";
 	var KEY_THINKING_ENABLED = "exporter:enable_thinking";
 	var KEY_SOURCES_ENABLED = "exporter:enable_sources";
+	var KEY_PROMPT_HEADINGS_ENABLED = "exporter:enable_prompt_headings";
+	var KEY_IMAGE_MODE = "exporter:image_mode";
+	var KEY_FILES_ENABLED = "exporter:enable_files";
 	var KEY_EXPORT_ALL_LIMIT = "exporter:export_all_limit";
 	var KEY_EXPORTED_UPDATE_TIMES = "exporter:exported_update_times";
+	var KEY_EXPORTED_UPDATE_TIMES_BY_FORMAT = "exporter:exported_update_times_by_format";
+	var KEY_EXPORT_TO_FOLDER = "exporter:export_to_folder";
 	var _GM_deleteValue = (() => typeof GM_deleteValue != "undefined" ? GM_deleteValue : void 0)();
 	var _GM_getValue = (() => typeof GM_getValue != "undefined" ? GM_getValue : void 0)();
 	var _GM_setValue = (() => typeof GM_setValue != "undefined" ? GM_setValue : void 0)();
@@ -581,7 +597,7 @@
 		return defaultAvatar;
 	}
 	function checkIfConversationStarted() {
-		return !!document.querySelector(["[data-testid^=\"conversation-turn-\"]", "[data-chatgpt-conversation-selection-target] [data-chatgpt-search-message-ids]"].join(", "));
+		return Array.from(document.querySelectorAll(["[data-testid^=\"conversation-turn-\"]", "[data-chatgpt-conversation-selection-target] [data-chatgpt-search-message-ids]"].join(", "))).some((el) => el.offsetHeight > 0);
 	}
 	function isCompleteConversation(conversation) {
 		return !!conversation?.mapping && !!conversation.current_node;
@@ -668,4016 +684,13 @@
 		}
 		return null;
 	}
-	var DB_NAME = "chatgpt-exporter";
-	var STORE_NAME = "images";
-	var EXPIRY_MS = 2592e6;
-	var dbPromise = null;
-	function promisify(request) {
-		return new Promise((resolve, reject) => {
-			request.onsuccess = () => resolve(request.result);
-			request.onerror = () => reject(request.error);
-		});
-	}
-	function openDb() {
-		dbPromise ??= new Promise((resolve) => {
-			const request = indexedDB.open(DB_NAME, 1);
-			request.onupgradeneeded = () => {
-				request.result.createObjectStore(STORE_NAME).createIndex("savedAt", "savedAt");
-			};
-			request.onsuccess = () => {
-				pruneExpired(request.result);
-				resolve(request.result);
-			};
-			request.onerror = () => resolve(null);
-		}).catch(() => null);
-		return dbPromise;
-	}
-	function pruneExpired(db) {
-		try {
-			const cursorRequest = db.transaction(STORE_NAME, "readwrite").objectStore(STORE_NAME).index("savedAt").openCursor(IDBKeyRange.upperBound(Date.now() - EXPIRY_MS));
-			cursorRequest.onsuccess = () => {
-				const cursor = cursorRequest.result;
-				if (!cursor) return;
-				cursor.delete();
-				cursor.continue();
-			};
-		} catch (error) {
-			console.warn("[Exporter] Failed to prune image cache", error);
-		}
-	}
-	async function getCachedImage(pointer) {
-		try {
-			const db = await openDb();
-			if (!db) return null;
-			const entry = await promisify(db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(pointer));
-			if (!entry || Date.now() - entry.savedAt > EXPIRY_MS) return null;
-			return entry.dataUrl;
-		} catch {
-			return null;
-		}
-	}
-	async function setCachedImage(pointer, dataUrl) {
-		try {
-			const db = await openDb();
-			if (!db) return;
-			const entry = {
-				dataUrl,
-				savedAt: Date.now()
-			};
-			await promisify(db.transaction(STORE_NAME, "readwrite").objectStore(STORE_NAME).put(entry, pointer));
-		} catch (error) {
-			console.warn("[Exporter] Failed to cache image", error);
-		}
-	}
-	var generateKey = (args) => JSON.stringify(args);
-	function memorize(fn) {
-		const cache = new Map();
-		const memorized = (...args) => {
-			const key = generateKey(args);
-			if (cache.has(key)) return cache.get(key);
-			const result = fn(...args);
-			cache.set(key, result);
-			return result;
-		};
-		return memorized;
-	}
-	var aliases = [["text-davinci-002", "GPT-3.5"], ["gpt-4-browsing", "GPT-4 (Browser)"]];
-	function getModelName(slug) {
-		const alias = aliases.find(([prefix]) => slug.startsWith(prefix));
-		if (alias) return alias[1];
-		const gpt = /^gpt-(\d+)(o)?(?:-(\d)(?=-|$))?/.exec(slug);
-		if (gpt) {
-			const [, major, omni = "", minor] = gpt;
-			return `GPT-${major}${minor ? `.${minor}` : ""}${omni}`;
-		}
-		const reasoning = /^o\d+/.exec(slug);
-		if (reasoning) return reasoning[0];
-		return "";
-	}
-	var urlcat = typeof import_dist.default === "function" ? import_dist.default : import_dist.default.default;
-	var sessionApi = urlcat(baseUrl, "/api/auth/session");
-	var conversationApi = (id) => urlcat(apiUrl, "/conversation/:id", { id });
-	var shareConversationApi = (id) => urlcat(apiUrl, "/share/:id", { id });
-	var conversationsApi = (offset, limit) => urlcat(apiUrl, "/conversations", {
-		offset,
-		limit
-	});
-	var fileDownloadApi = (id) => urlcat(apiUrl, "/files/download/:id", {
-		id,
-		post_id: "",
-		inline: false
-	});
-	var projectsApi = (cursor) => urlcat(apiUrl, "/gizmos/snorlax/sidebar", {
-		conversations_per_gizmo: 0,
-		cursor
-	});
-	var projectConversationsApi = (gizmo, cursor, limit) => urlcat(apiUrl, "/gizmos/:gizmo/conversations", {
-		gizmo,
-		cursor,
-		limit
-	});
-	var accountsCheckApi = urlcat(apiUrl, "/accounts/check/v4-2023-04-27");
-	async function getCurrentChatId() {
-		if (isSharePage()) {
-			const shareId = getChatIdFromUrl();
-			if (!shareId) throw new Error("No share id found.");
-			return `__share__${shareId}`;
-		}
-		if (isTemporaryChat()) {
-			const temporaryChatId = getTemporaryChatId();
-			if (!temporaryChatId) throw new Error("No temporary chat id found.");
-			return temporaryChatId;
-		}
-		const chatId = getChatIdFromUrl();
-		if (chatId) return chatId;
-		const conversations = await fetchConversations();
-		if (conversations && conversations.items.length > 0) return conversations.items[0].id;
-		throw new Error("No chat id found.");
-	}
-	async function fetchImageFromPointer(uri) {
-		const cached = await getCachedImage(uri);
-		if (cached) return cached;
-		const imageDetails = await fetchApi(fileDownloadApi(uri.replace("sediment://", "")));
-		if (imageDetails.status === "error") {
-			console.error("Failed to fetch image asset", imageDetails.error_code, imageDetails.error_message);
-			return null;
-		}
-		const image = await fetch(imageDetails.download_url);
-		const dataUrl = (await blobToDataURL(await image.blob())).replace(/^data:.*?;/, `data:${image.headers.get("content-type")};`);
-		await setCachedImage(uri, dataUrl);
-		return dataUrl;
-	}
-	async function withImageAssets(conversation) {
-		const copy = structuredClone(conversation);
-		await replaceImageAssets(copy);
-		return copy;
-	}
-	async function replaceImageAssets(conversation) {
-		const isMultiModalInputImage = (part) => {
-			return typeof part === "object" && part !== null && "content_type" in part && part.content_type === "image_asset_pointer" && "asset_pointer" in part && typeof part.asset_pointer === "string" && part.asset_pointer.startsWith("sediment://");
-		};
-		const imageAssets = Object.values(conversation.mapping).flatMap((node) => {
-			if (!node.message) return [];
-			if (node.message.content.content_type !== "multimodal_text") return [];
-			return (Array.isArray(node.message.content.parts) ? node.message.content.parts : []).filter(isMultiModalInputImage);
-		});
-		const executionOutputs = Object.values(conversation.mapping).flatMap((node) => {
-			if (!node.message) return [];
-			if (node.message.content.content_type !== "execution_output") return [];
-			if (!node.message.metadata?.aggregate_result?.messages) return [];
-			return node.message.metadata.aggregate_result.messages.filter((msg) => msg.message_type === "image");
-		});
-		await Promise.all([...imageAssets.map(async (asset) => {
-			try {
-				const newAssetPointer = await fetchImageFromPointer(asset.asset_pointer);
-				if (newAssetPointer) asset.asset_pointer = newAssetPointer;
-			} catch (error) {
-				console.error("Failed to fetch image asset", error);
-			}
-		}), ...executionOutputs.map(async (msg) => {
-			try {
-				const newImageUrl = await fetchImageFromPointer(msg.image_url);
-				if (newImageUrl) msg.image_url = newImageUrl;
-			} catch (error) {
-				console.error("Failed to fetch image asset", error);
-			}
-		})]);
-	}
-	async function fetchConversation(chatId) {
-		if (chatId.startsWith("__share__")) {
-			const id = chatId.replace("__share__", "");
-			return {
-				id,
-				...await loadShareConversation(getConversationFromSharePage(), () => fetchApi(shareConversationApi(id)))
-			};
-		}
-		return {
-			id: chatId,
-			...await fetchApi(conversationApi(chatId))
-		};
-	}
-	async function fetchProjects() {
-		let cursor = null;
-		const allItems = [];
-		while (true) {
-			const { items, cursor: nextCursor = null } = await fetchApi(projectsApi(cursor));
-			cursor = nextCursor;
-			allItems.push(...items);
-			if (nextCursor === null) break;
-		}
-		return allItems.map((gizmo) => gizmo.gizmo.gizmo);
-	}
-	async function fetchConversations(offset = 0, limit = 20, project = null) {
-		if (project) return fetchProjectConversations(project, offset, limit);
-		return fetchApi(conversationsApi(offset, limit));
-	}
-	async function fetchProjectConversations(project, cursor = 0, limit = 20) {
-		const { items, cursor: nextCursor } = await fetchApi(projectConversationsApi(project, cursor, limit));
-		return {
-			has_missing_conversations: false,
-			items,
-			limit,
-			offset: typeof cursor === "number" ? cursor : 0,
-			total: null,
-			cursor: nextCursor ?? null
-		};
-	}
-	async function fetchConversationsPage(project, offset, limit) {
-		return fetchConversations(offset, limit, project);
-	}
-	async function fetchAllConversations(project = null, maxConversations = 1e3, onBatch, onHasMore, onError) {
-		const conversations = [];
-		const limit = project === null ? 100 : 50;
-		let offset = 0;
-		let cursor = 0;
-		while (true) try {
-			const result = project === null ? await fetchConversations(offset, limit) : await fetchProjectConversations(project, cursor, limit);
-			if (!result.items) {
-				console.warn("fetchAllConversations received no items at offset:", offset);
-				break;
-			}
-			conversations.push(...result.items);
-			if (result.items.length === 0) break;
-			onBatch?.(result.items);
-			if (result.total == null && result.cursor == null) break;
-			if (result.total !== null && offset + limit >= result.total) break;
-			if (conversations.length >= maxConversations) break;
-			if (result.cursor != null) cursor = result.cursor;
-			else offset += limit;
-		} catch (error) {
-			console.error("Error fetching conversations batch:", error);
-			onError?.(error);
-			break;
-		}
-		const result = conversations.slice(0, maxConversations);
-		onHasMore?.(result.length >= maxConversations);
-		return result;
-	}
-	async function archiveConversation(chatId) {
-		const { success } = await fetchApi(conversationApi(chatId), {
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ is_archived: true })
-		});
-		return success;
-	}
-	async function deleteConversation(chatId) {
-		const { success } = await fetchApi(conversationApi(chatId), {
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ is_visible: false })
-		});
-		return success;
-	}
-	var RateLimitError = class extends Error {
-		retryAfterMs;
-		retryAfterFromServer;
-		constructor(retryAfterHeader) {
-			super("Too Many Requests (429)");
-			this.name = "RateLimitError";
-			const secs = retryAfterHeader != null ? Number.parseInt(retryAfterHeader, 10) : NaN;
-			this.retryAfterFromServer = Number.isFinite(secs) && secs > 0;
-			this.retryAfterMs = this.retryAfterFromServer ? secs * 1e3 : 3e4;
-		}
-	};
-	var RATE_LIMIT_HEADERS = [
-		"retry-after",
-		"x-ratelimit-limit-requests",
-		"x-ratelimit-remaining-requests",
-		"x-ratelimit-reset-requests",
-		"x-ratelimit-limit-tokens",
-		"x-ratelimit-remaining-tokens",
-		"x-ratelimit-reset-tokens"
-	];
-	function logRateLimitHeaders(response) {
-		const found = {};
-		for (const h of RATE_LIMIT_HEADERS) {
-			const val = response.headers.get(h);
-			if (val != null) found[h] = val;
-		}
-		if (Object.keys(found).length > 0) console.info("[Exporter] Rate-limit headers:", found);
-	}
-	async function fetchApi(url, options) {
-		const accessToken = await getAccessToken();
-		const accountId = await getTeamAccountId();
-		const response = await fetch(url, {
-			...options,
-			headers: {
-				"Authorization": `Bearer ${accessToken}`,
-				"X-Authorization": `Bearer ${accessToken}`,
-				...accountId ? { "Chatgpt-Account-Id": accountId } : {},
-				...options?.headers
-			}
-		});
-		logRateLimitHeaders(response);
-		if (!response.ok) {
-			if (response.status === 429) throw new RateLimitError(response.headers.get("Retry-After"));
-			throw new Error(response.statusText);
-		}
-		return response.json();
-	}
-	async function probeApi() {
-		const accessToken = await getAccessToken();
-		const accountId = await getTeamAccountId();
-		const url = conversationsApi(0, 1);
-		const response = await fetch(url, { headers: {
-			"Authorization": `Bearer ${accessToken}`,
-			"X-Authorization": `Bearer ${accessToken}`,
-			...accountId ? { "Chatgpt-Account-Id": accountId } : {}
-		} });
-		const rateLimitHeaders = {};
-		for (const h of RATE_LIMIT_HEADERS) {
-			const val = response.headers.get(h);
-			if (val != null) rateLimitHeaders[h] = val;
-		}
-		if (!response.ok) {
-			if (response.status === 429) {
-				const secs = response.headers.get("retry-after");
-				return {
-					ok: false,
-					retryAfterMs: secs ? Number.parseInt(secs, 10) * 1e3 : 6e4,
-					rateLimitHeaders
-				};
-			}
-			return {
-				ok: false,
-				rateLimitHeaders
-			};
-		}
-		return {
-			ok: true,
-			rateLimitHeaders
-		};
-	}
-	async function _fetchSession() {
-		const response = await fetch(sessionApi);
-		if (!response.ok) throw new Error(response.statusText);
-		return response.json();
-	}
-	var fetchSession = memorize(_fetchSession);
-	async function getAccessToken() {
-		return (await fetchSession()).accessToken;
-	}
-	async function _fetchAccountsCheck() {
-		const accessToken = await getAccessToken();
-		const response = await fetch(accountsCheckApi, { headers: {
-			"Authorization": `Bearer ${accessToken}`,
-			"X-Authorization": `Bearer ${accessToken}`
-		} });
-		if (!response.ok) throw new Error(response.statusText);
-		return response.json();
-	}
-	var fetchAccountsCheck = memorize(_fetchAccountsCheck);
-	var getCookie = (key) => document.cookie.match(`(^|;)\\s*${key}\\s*=\\s*([^;]+)`)?.pop() || "";
-	async function getTeamAccountId() {
-		const accountsCheck = await fetchAccountsCheck();
-		const workspaceId = getCookie("_account");
-		if (workspaceId) {
-			const account = accountsCheck.accounts[workspaceId];
-			if (account) return account.account.account_id;
-		}
-		return null;
-	}
-	function getFileAttachmentNames(message) {
-		return (message.metadata?.attachments ?? []).filter((attachment) => attachment.name && !attachment.mime_type?.startsWith("image/")).map((attachment) => attachment.name);
-	}
-	function shouldSkipMessageInExport(message) {
-		if (!message || !message.content) return true;
-		if (message.recipient !== "all") return true;
-		if (message.content.content_type === "thoughts") return true;
-		if (message.content.content_type === "reasoning_recap") return true;
-		if (message.metadata?.is_visually_hidden_from_conversation) return true;
-		if (message.metadata?.is_thinking_preamble_message) return true;
-		if (message.author.role === "assistant" && message.content.content_type === "text" && !message.content.parts.join("").trim()) return true;
-		if (message.author.role === "tool") {
-			if (message.author.name === "file_search") return true;
-			const hasExecutionImages = message.content.content_type === "execution_output" && !!message.metadata?.aggregate_result?.messages?.some((msg) => msg.message_type === "image");
-			const hasMultimodalImage = message.content.content_type === "multimodal_text" && message.content.parts.some((part) => {
-				return typeof part !== "string" && part.content_type === "image_asset_pointer";
-			});
-			if (!hasExecutionImages && !hasMultimodalImage) return true;
-		}
-		return false;
-	}
-	function processConversation(conversation, options) {
-		const title = conversation.title || "ChatGPT Conversation";
-		const createTime = conversation.create_time;
-		const updateTime = conversation.update_time;
-		const startNodeId = conversation.current_node || Object.values(conversation.mapping).find((node) => !node.children || node.children.length === 0)?.id;
-		if (!startNodeId) throw new Error("Failed to find start node.");
-		const conversationNodes = extractConversationResult(conversation.mapping, startNodeId);
-		const { model, modelSlug } = extractModel(conversation.mapping, conversationNodes);
-		const mergedConversationNodes = mergeContinuationNodes(conversationNodes);
-		if (options?.enableThinking) attachThinkingToNodes(conversation.mapping, mergedConversationNodes, startNodeId);
-		return {
-			id: conversation.id,
-			title,
-			model,
-			modelSlug,
-			createTime,
-			updateTime,
-			conversationNodes: mergedConversationNodes
-		};
-	}
-	function extractModel(conversationMapping, conversationNodes) {
-		const modelSlug = (conversationNodes.findLast((node) => node.message?.metadata?.model_slug) ?? Object.values(conversationMapping).find((node) => node.message?.metadata?.model_slug))?.message?.metadata?.model_slug ?? "";
-		return {
-			model: getModelName(modelSlug),
-			modelSlug
-		};
-	}
-	function extractConversationResult(conversationMapping, startNodeId) {
-		const result = [];
-		let currentNodeId = startNodeId;
-		while (currentNodeId) {
-			const node = conversationMapping[currentNodeId];
-			if (!node) break;
-			if (node.parent === void 0) break;
-			if (node.message?.author.role !== "system" && node.message?.content.content_type !== "model_editable_context" && node.message?.content.content_type !== "user_editable_context" && !shouldSkipMessageInExport(node.message)) result.unshift(copyNode(node));
-			currentNodeId = node.parent;
-		}
-		return result;
-	}
-	function copyNode(node) {
-		const { message } = node;
-		if (!message) return { ...node };
-		const content = message.content.content_type === "text" ? {
-			...message.content,
-			parts: [...message.content.parts]
-		} : message.content;
-		return {
-			...node,
-			message: {
-				...message,
-				content,
-				metadata: message.metadata && { ...message.metadata }
-			}
-		};
-	}
-	function mergeContinuationNodes(nodes) {
-		const result = [];
-		for (const node of nodes) {
-			const prevNode = result[result.length - 1];
-			if (prevNode?.message?.author.role === "assistant" && node.message?.author.role === "assistant" && prevNode.message.recipient === "all" && node.message.recipient === "all" && prevNode.message.content.content_type === "text" && node.message.content.content_type === "text") {
-				const separator = prevNode.message.channel !== node.message.channel ? "\n\n" : "";
-				prevNode.message.content.parts[prevNode.message.content.parts.length - 1] += separator + node.message.content.parts[0];
-				prevNode.message.content.parts.push(...node.message.content.parts.slice(1));
-				if (node.message.metadata) {
-					const prevMeta = prevNode.message.metadata ??= {};
-					if (node.message.metadata.citations?.length) prevMeta.citations = [...prevMeta.citations || [], ...node.message.metadata.citations];
-					if (node.message.metadata.content_references?.length) prevMeta.content_references = [...prevMeta.content_references || [], ...node.message.metadata.content_references];
-				}
-			} else result.push(node);
-		}
-		return result;
-	}
-	function hasThinkingContent(thinking) {
-		return thinking.thoughts.length > 0 || thinking.activities != null && thinking.activities.length > 0;
-	}
-	function attachThinkingToNodes(mapping, resultNodes, startNodeId) {
-		const resultNodeIds = new Set(resultNodes.map((n) => n.id));
-		let currentNodeId = startNodeId;
-		let targetNodeId = null;
-		let thinking = { thoughts: [] };
-		while (currentNodeId) {
-			const node = mapping[currentNodeId];
-			if (!node || node.parent === void 0) break;
-			const message = node.message;
-			if (message?.content) {
-				const ct = message.content.content_type;
-				if (resultNodeIds.has(node.id) && message.author.role !== "user") {
-					if (hasThinkingContent(thinking)) {
-						const saveToId = targetNodeId ?? node.id;
-						const target = resultNodes.find((n) => n.id === saveToId);
-						if (target) target.thinking = thinking;
-					}
-					targetNodeId = node.id;
-					thinking = { thoughts: [] };
-				} else if (ct === "reasoning_recap") {
-					const duration = message.metadata?.finished_duration_sec;
-					if (typeof duration === "number") thinking.durationSeconds = duration;
-					else {
-						const match = message.content.content.match(/(\d+)/);
-						if (match) thinking.durationSeconds = Number.parseInt(match[1]);
-					}
-				} else if (ct === "thoughts") thinking.thoughts.unshift(...message.content.thoughts.filter((thought) => thought.content || thought.summary).map((thought) => ({
-					summary: thought.summary,
-					content: thought.content
-				})));
-				else if (ct === "text" && message.metadata?.is_thinking_preamble_message) {
-					const content = message.content.parts.join("\n");
-					if (content) thinking.thoughts.unshift({
-						summary: "",
-						content
-					});
-				} else if (message.metadata?.reasoning_title) {
-					if (!thinking.activities) thinking.activities = [];
-					const title = message.metadata.reasoning_title;
-					const index = thinking.activities.indexOf(title);
-					if (index !== -1) thinking.activities.splice(index, 1);
-					thinking.activities.unshift(title);
-				} else if (message.author.role === "user" && !message.metadata?.is_visually_hidden_from_conversation) {
-					if (targetNodeId && hasThinkingContent(thinking)) {
-						const target = resultNodes.find((n) => n.id === targetNodeId);
-						if (target) target.thinking = thinking;
-					}
-					targetNodeId = null;
-					thinking = { thoughts: [] };
-				}
-			}
-			currentNodeId = node.parent;
-		}
-		if (targetNodeId && hasThinkingContent(thinking)) {
-			const target = resultNodes.find((n) => n.id === targetNodeId);
-			if (target) target.thinking = thinking;
-		}
-	}
-	var t$1;
-	var r;
-	var u;
-	var i;
-	var o$1 = 0;
-	var f = [];
-	var c = [];
-	var e = l$1.__b;
-	var a = l$1.__r;
-	var v = l$1.diffed;
-	var l = l$1.__c;
-	var m = l$1.unmount;
-	function d(t, u) {
-		l$1.__h && l$1.__h(r, t, o$1 || u), o$1 = 0;
-		var i = r.__H || (r.__H = {
-			__: [],
-			__h: []
-		});
-		return t >= i.__.length && i.__.push({ __V: c }), i.__[t];
-	}
-	function h(n) {
-		return o$1 = 1, s(B$1, n);
-	}
-	function s(n, u, i) {
-		var o = d(t$1++, 2);
-		if (o.t = n, !o.__c && (o.__ = [i ? i(u) : B$1(void 0, u), function(n) {
-			var t = o.__N ? o.__N[0] : o.__[0], r = o.t(t, n);
-			t !== r && (o.__N = [r, o.__[1]], o.__c.setState({}));
-		}], o.__c = r, !r.u)) {
-			var f = function(n, t, r) {
-				if (!o.__c.__H) return !0;
-				var u = o.__c.__H.__.filter(function(n) {
-					return n.__c;
-				});
-				if (u.every(function(n) {
-					return !n.__N;
-				})) return !c || c.call(this, n, t, r);
-				var i = !1;
-				return u.forEach(function(n) {
-					if (n.__N) {
-						var t = n.__[0];
-						n.__ = n.__N, n.__N = void 0, t !== n.__[0] && (i = !0);
-					}
-				}), !(!i && o.__c.props === n) && (!c || c.call(this, n, t, r));
-			};
-			r.u = !0;
-			var c = r.shouldComponentUpdate, e = r.componentWillUpdate;
-			r.componentWillUpdate = function(n, t, r) {
-				if (this.__e) {
-					var u = c;
-					c = void 0, f(n, t, r), c = u;
-				}
-				e && e.call(this, n, t, r);
-			}, r.shouldComponentUpdate = f;
-		}
-		return o.__N || o.__;
-	}
-	function p$1(u, i) {
-		var o = d(t$1++, 3);
-		!l$1.__s && z$1(o.__H, i) && (o.__ = u, o.i = i, r.__H.__h.push(o));
-	}
-	function y(u, i) {
-		var o = d(t$1++, 4);
-		!l$1.__s && z$1(o.__H, i) && (o.__ = u, o.i = i, r.__h.push(o));
-	}
-	function _$1(n) {
-		return o$1 = 5, F$1(function() {
-			return { current: n };
-		}, []);
-	}
-	function F$1(n, r) {
-		var u = d(t$1++, 7);
-		return z$1(u.__H, r) ? (u.__V = n(), u.i = r, u.__h = n, u.__V) : u.__;
-	}
-	function T$1(n, t) {
-		return o$1 = 8, F$1(function() {
-			return n;
-		}, t);
-	}
-	function q$1(n) {
-		var u = r.context[n.__c], i = d(t$1++, 9);
-		return i.c = n, u ? (i.__ ?? (i.__ = !0, u.sub(r)), u.props.value) : n.__;
-	}
-	function V$1() {
-		var n = d(t$1++, 11);
-		if (!n.__) {
-			for (var u = r.__v; null !== u && !u.__m && null !== u.__;) u = u.__;
-			var i = u.__m || (u.__m = [0, 0]);
-			n.__ = "P" + i[0] + "-" + i[1]++;
-		}
-		return n.__;
-	}
-	function b() {
-		for (var t; t = f.shift();) if (t.__P && t.__H) try {
-			t.__H.__h.forEach(k), t.__H.__h.forEach(w$1), t.__H.__h = [];
-		} catch (r) {
-			t.__H.__h = [], l$1.__e(r, t.__v);
-		}
-	}
-	l$1.__b = function(n) {
-		r = null, e && e(n);
-	}, l$1.__r = function(n) {
-		a && a(n), t$1 = 0;
-		var i = (r = n.__c).__H;
-		i && (u === r ? (i.__h = [], r.__h = [], i.__.forEach(function(n) {
-			n.__N && (n.__ = n.__N), n.__V = c, n.__N = n.i = void 0;
-		})) : (i.__h.forEach(k), i.__h.forEach(w$1), i.__h = [], t$1 = 0)), u = r;
-	}, l$1.diffed = function(t) {
-		v && v(t);
-		var o = t.__c;
-		o && o.__H && (o.__H.__h.length && (1 !== f.push(o) && i === l$1.requestAnimationFrame || ((i = l$1.requestAnimationFrame) || j$1)(b)), o.__H.__.forEach(function(n) {
-			n.i && (n.__H = n.i), n.__V !== c && (n.__ = n.__V), n.i = void 0, n.__V = c;
-		})), u = r = null;
-	}, l$1.__c = function(t, r) {
-		r.some(function(t) {
-			try {
-				t.__h.forEach(k), t.__h = t.__h.filter(function(n) {
-					return !n.__ || w$1(n);
-				});
-			} catch (u) {
-				r.some(function(n) {
-					n.__h && (n.__h = []);
-				}), r = [], l$1.__e(u, t.__v);
-			}
-		}), l && l(t, r);
-	}, l$1.unmount = function(t) {
-		m && m(t);
-		var r, u = t.__c;
-		u && u.__H && (u.__H.__.forEach(function(n) {
-			try {
-				k(n);
-			} catch (n) {
-				r = n;
-			}
-		}), u.__H = void 0, r && l$1.__e(r, u.__v));
-	};
-	var g$1 = "function" == typeof requestAnimationFrame;
-	function j$1(n) {
-		var t, r = function() {
-			clearTimeout(u), g$1 && cancelAnimationFrame(t), setTimeout(n);
-		}, u = setTimeout(r, 100);
-		g$1 && (t = requestAnimationFrame(r));
-	}
-	function k(n) {
-		var t = r, u = n.__c;
-		"function" == typeof u && (n.__c = void 0, u()), r = t;
-	}
-	function w$1(n) {
-		var t = r;
-		n.__c = n.__(), r = t;
-	}
-	function z$1(n, t) {
-		return !n || n.length !== t.length || t.some(function(t, r) {
-			return t !== n[r];
-		});
-	}
-	function B$1(n, t) {
-		return "function" == typeof t ? t(n) : t;
-	}
-	function g(n, t) {
-		for (var e in t) n[e] = t[e];
-		return n;
-	}
-	function C(n, t) {
-		for (var e in n) if ("__source" !== e && !(e in t)) return !0;
-		for (var r in t) if ("__source" !== r && n[r] !== t[r]) return !0;
-		return !1;
-	}
-	function E(n, t) {
-		return n === t && (0 !== n || 1 / n == 1 / t) || n != n && t != t;
-	}
-	function w(n) {
-		this.props = n;
-	}
-	(w.prototype = new b$1()).isPureReactComponent = !0, w.prototype.shouldComponentUpdate = function(n, t) {
-		return C(this.props, n) || C(this.state, t);
-	};
-	var R = l$1.__b;
-	l$1.__b = function(n) {
-		n.type && n.type.__f && n.ref && (n.props.ref = n.ref, n.ref = null), R && R(n);
-	};
-	"undefined" != typeof Symbol && Symbol.for;
-	var T = l$1.__e;
-	l$1.__e = function(n, t, e, r) {
-		if (n.then) {
-			for (var u, o = t; o = o.__;) if ((u = o.__c) && u.__c) return t.__e ?? (t.__e = e.__e, t.__k = e.__k), u.__c(n, t);
-		}
-		T(n, t, e, r);
-	};
-	var F = l$1.unmount;
-	function I(n, t, e) {
-		return n && (n.__c && n.__c.__H && (n.__c.__H.__.forEach(function(n) {
-			"function" == typeof n.__c && n.__c();
-		}), n.__c.__H = null), null != (n = g({}, n)).__c && (n.__c.__P === e && (n.__c.__P = t), n.__c = null), n.__k = n.__k && n.__k.map(function(n) {
-			return I(n, t, e);
-		})), n;
-	}
-	function L(n, t, e) {
-		return n && (n.__v = null, n.__k = n.__k && n.__k.map(function(n) {
-			return L(n, t, e);
-		}), n.__c && n.__c.__P === t && (n.__e && e.insertBefore(n.__e, n.__d), n.__c.__e = !0, n.__c.__P = e)), n;
-	}
-	function U() {
-		this.__u = 0, this.t = null, this.__b = null;
-	}
-	function D(n) {
-		var t = n.__.__c;
-		return t && t.__a && t.__a(n);
-	}
-	function V() {
-		this.u = null, this.o = null;
-	}
-	l$1.unmount = function(n) {
-		var t = n.__c;
-		t && t.__R && t.__R(), t && !0 === n.__h && (n.type = null), F && F(n);
-	}, (U.prototype = new b$1()).__c = function(n, t) {
-		var e = t.__c, r = this;
-		r.t ??= [], r.t.push(e);
-		var u = D(r.__v), o = !1, i = function() {
-			o || (o = !0, e.__R = null, u ? u(l) : l());
-		};
-		e.__R = i;
-		var l = function() {
-			if (!--r.__u) {
-				if (r.state.__a) {
-					var n = r.state.__a;
-					r.__v.__k[0] = L(n, n.__c.__P, n.__c.__O);
-				}
-				var t;
-				for (r.setState({ __a: r.__b = null }); t = r.t.pop();) t.forceUpdate();
-			}
-		}, c = !0 === t.__h;
-		r.__u++ || c || r.setState({ __a: r.__b = r.__v.__k[0] }), n.then(i, i);
-	}, U.prototype.componentWillUnmount = function() {
-		this.t = [];
-	}, U.prototype.render = function(n, e) {
-		if (this.__b) {
-			if (this.__v.__k) {
-				var r = document.createElement("div"), o = this.__v.__k[0].__c;
-				this.__v.__k[0] = I(this.__b, r, o.__O = o.__P);
-			}
-			this.__b = null;
-		}
-		var i = e.__a && y$1(k$1, null, n.fallback);
-		return i && (i.__h = null), [y$1(k$1, null, e.__a ? null : n.children), i];
-	};
-	var W = function(n, t, e) {
-		if (++e[1] === e[0] && n.o.delete(t), n.props.revealOrder && ("t" !== n.props.revealOrder[0] || !n.o.size)) for (e = n.u; e;) {
-			for (; e.length > 3;) e.pop()();
-			if (e[1] < e[0]) break;
-			n.u = e = e[2];
-		}
-	};
-	function P(n) {
-		return this.getChildContext = function() {
-			return n.context;
-		}, n.children;
-	}
-	function j(n) {
-		var e = this, r = n.i;
-		e.componentWillUnmount = function() {
-			D$1(null, e.l), e.l = null, e.i = null;
-		}, e.i && e.i !== r && e.componentWillUnmount(), e.l || (e.i = r, e.l = {
-			nodeType: 1,
-			parentNode: r,
-			childNodes: [],
-			appendChild: function(n) {
-				this.childNodes.push(n), e.i.appendChild(n);
-			},
-			insertBefore: function(n, t) {
-				this.childNodes.push(n), e.i.appendChild(n);
-			},
-			removeChild: function(n) {
-				this.childNodes.splice(this.childNodes.indexOf(n) >>> 1, 1), e.i.removeChild(n);
-			}
-		}), D$1(y$1(P, { context: e.context }, n.__v), e.l);
-	}
-	function z(n, e) {
-		var r = y$1(j, {
-			__v: n,
-			i: e
-		});
-		return r.containerInfo = e, r;
-	}
-	(V.prototype = new b$1()).__a = function(n) {
-		var t = this, e = D(t.__v), r = t.o.get(n);
-		return r[0]++, function(u) {
-			var o = function() {
-				t.props.revealOrder ? (r.push(u), W(t, n, r)) : u();
-			};
-			e ? e(o) : o();
-		};
-	}, V.prototype.render = function(n) {
-		this.u = null, this.o = new Map();
-		var t = C$1(n.children);
-		n.revealOrder && "b" === n.revealOrder[0] && t.reverse();
-		for (var e = t.length; e--;) this.o.set(t[e], this.u = [
-			1,
-			0,
-			this.u
-		]);
-		return n.children;
-	}, V.prototype.componentDidUpdate = V.prototype.componentDidMount = function() {
-		var n = this;
-		this.o.forEach(function(t, e) {
-			W(n, e, t);
-		});
-	};
-	var B = "undefined" != typeof Symbol && Symbol.for && Symbol.for("react.element") || 60103;
-	var H = /^(?:accent|alignment|arabic|baseline|cap|clip(?!PathU)|color|dominant|fill|flood|font|glyph(?!R)|horiz|image(!S)|letter|lighting|marker(?!H|W|U)|overline|paint|pointer|shape|stop|strikethrough|stroke|text(?!L)|transform|underline|unicode|units|v|vector|vert|word|writing|x(?!C))[A-Z]/;
-	var Z = /^on(Ani|Tra|Tou|BeforeInp|Compo)/;
-	var Y = /[A-Z0-9]/g;
-	var $ = "undefined" != typeof document;
-	var q = function(n) {
-		return ("undefined" != typeof Symbol && "symbol" == typeof Symbol() ? /fil|che|rad/ : /fil|che|ra/).test(n);
-	};
-	b$1.prototype.isReactComponent = {}, [
-		"componentWillMount",
-		"componentWillReceiveProps",
-		"componentWillUpdate"
-	].forEach(function(t) {
-		Object.defineProperty(b$1.prototype, t, {
-			configurable: !0,
-			get: function() {
-				return this["UNSAFE_" + t];
-			},
-			set: function(n) {
-				Object.defineProperty(this, t, {
-					configurable: !0,
-					writable: !0,
-					value: n
-				});
-			}
-		});
-	});
-	var K = l$1.event;
-	function Q() {}
-	function X() {
-		return this.cancelBubble;
-	}
-	function nn() {
-		return this.defaultPrevented;
-	}
-	l$1.event = function(n) {
-		return K && (n = K(n)), n.persist = Q, n.isPropagationStopped = X, n.isDefaultPrevented = nn, n.nativeEvent = n;
-	};
-	var en = {
-		enumerable: !1,
-		configurable: !0,
-		get: function() {
-			return this.class;
-		}
-	};
-	var rn = l$1.vnode;
-	l$1.vnode = function(n) {
-		"string" == typeof n.type && function(n) {
-			var t = n.props, e = n.type, u = {};
-			for (var o in t) {
-				var i = t[o];
-				if (!("value" === o && "defaultValue" in t && null == i || $ && "children" === o && "noscript" === e || "class" === o || "className" === o)) {
-					var l = o.toLowerCase();
-					"defaultValue" === o && "value" in t && null == t.value ? o = "value" : "download" === o && !0 === i ? i = "" : "ondoubleclick" === l ? o = "ondblclick" : "onchange" !== l || "input" !== e && "textarea" !== e || q(t.type) ? "onfocus" === l ? o = "onfocusin" : "onblur" === l ? o = "onfocusout" : Z.test(o) ? o = l : -1 === e.indexOf("-") && H.test(o) ? o = o.replace(Y, "-$&").toLowerCase() : null === i && (i = void 0) : l = o = "oninput", "oninput" === l && u[o = l] && (o = "oninputCapture"), u[o] = i;
-				}
-			}
-			"select" == e && u.multiple && Array.isArray(u.value) && (u.value = C$1(t.children).forEach(function(n) {
-				n.props.selected = -1 != u.value.indexOf(n.props.value);
-			})), "select" == e && null != u.defaultValue && (u.value = C$1(t.children).forEach(function(n) {
-				n.props.selected = u.multiple ? -1 != u.defaultValue.indexOf(n.props.value) : u.defaultValue == n.props.value;
-			})), t.class && !t.className ? (u.class = t.class, Object.defineProperty(u, "className", en)) : (t.className && !t.class || t.class && t.className) && (u.class = u.className = t.className), n.props = u;
-		}(n), n.$$typeof = B, rn && rn(n);
-	};
-	var un = l$1.__r;
-	l$1.__r = function(n) {
-		un && un(n), n.__c;
-	};
-	var on = l$1.diffed;
-	l$1.diffed = function(n) {
-		on && on(n);
-		var t = n.props, e = n.__e;
-		null != e && "textarea" === n.type && "value" in t && t.value !== e.value && (e.value = null == t.value ? "" : t.value);
-	};
-	function En(n, t) {
-		var e = t(), r = h({ h: {
-			__: e,
-			v: t
-		} }), u = r[0].h, o = r[1];
-		return y(function() {
-			u.__ = e, u.v = t, E(u.__, t()) || o({ h: u });
-		}, [
-			n,
-			e,
-			t
-		]), p$1(function() {
-			return E(u.__, u.v()) || o({ h: u }), n(function() {
-				E(u.__, u.v()) || o({ h: u });
-			});
-		}, [n]), e;
-	}
-	var en_default = {
-		title: "ChatGPT Exporter",
-		ExportHelper: "Export",
-		Setting: "Setting",
-		Language: "Language",
-		"Copy Text": "Copy Text",
-		"Copied!": "Copied!",
-		Screenshot: "Screenshot",
-		Markdown: "Markdown",
-		HTML: "HTML",
-		JSON: "JSON",
-		Archive: "Archive",
-		Save: "Save",
-		Delete: "Delete",
-		Cancel: "Cancel",
-		"Select All": "Select All",
-		"Select...": "Select...",
-		"Select Not Exported": "Select Not Exported",
-		"Select Updated": "Select Updated",
-		"Shift Select Hint": "Tip: Shift+click to select a range",
-		Export: "Export",
-		Error: "Error",
-		Loading: "Loading",
-		Preview: "Preview",
-		"File Name": "File Name",
-		"Export All": "Export All",
-		"Exporter Settings": "Exporter Settings",
-		"Export Dialog Title": "Export Conversations",
-		"Invalid File Format": "Invalid File Format",
-		"Export from official export file": "Export from official export file",
-		"Export from API": "Export from API",
-		"Available variables": "Available variables",
-		"Conversation Timestamp": "Conversation Timestamp",
-		"Conversation Timestamp Description": "Will show on the page.",
-		"Enable on HTML": "Enable on HTML files",
-		"Enable on Markdown": "Enable on Markdown files",
-		"Use 24-hour format": "Use 24-hour format (eg. 23:59)",
-		"Export Format": "Export Format",
-		"Export Metadata": "Export Metadata",
-		"Export Metadata Description": "Add metadata to exported Markdown and HTML files.",
-		"Export Thinking Process": "Export Thinking Process",
-		"Export Thinking Process Description": "Include the model's thinking/reasoning process in exported Markdown and HTML files.",
-		"Export Sources": "Export Sources",
-		"Export Sources Description": "Include the source list shown at the end of each answer in exported Markdown and HTML files.",
-		Sources: "Sources",
-		"OpenAI Official Format": "OpenAI Official Format",
-		"Conversation Archive Alert": "Are you sure you want to archive all selected conversations?",
-		"Conversation Archived Message": "All selected conversations have been archived. Please refresh the page to see the changes.",
-		"Conversation Delete Alert": "Are you sure you want to delete all selected conversations?",
-		"Conversation Deleted Message": "All selected conversations have been deleted. Please refresh the page to see the changes.",
-		"Please start a conversation first": "Please start a conversation first.",
-		"Temporary chat could not be captured": "This temporary chat could not be read. It may have started before the exporter was loaded. You can still export it as a PNG screenshot.",
-		"Select Project": "Select Project",
-		"(no project)": "(no project)",
-		"Export All Limit": "Export All Limit",
-		"Export All Limit Description": "Set the maximum number of conversations to load. Exports run in waves of 100 conversations to stay within API rate limits.",
-		"Select a source to load conversations": "Select a project above to load conversations.",
-		Search: "Search",
-		"No results": "No results",
-		"Batch progress": "Batch {{current}}/{{total}}",
-		"All conversations": "All conversations",
-		"Load more conversations": "Load {{n}} more",
-		"Load more conversations remaining": "Load {{n}} more · {{remaining}} left",
-		"Export Skipped Message": "{{n}} conversations failed after repeated retries and are missing from the export:",
-		"List Rate Limited Wait": "Rate limited by the API · wait {{n}}s and try again",
-		"List Rate Limited": "Rate limited by the API · try again in a moment",
-		"List Load Failed": "Failed to load conversations"
-	};
-	var es_default = {
-		title: "ChatGPT Exporter",
-		ExportHelper: "Exportar",
-		Setting: "Ajustes",
-		Language: "Idioma",
-		"Copy Text": "Copiar Texto",
-		"Copied!": "¡Copiado!",
-		Screenshot: "Captura",
-		Markdown: "Markdown",
-		HTML: "HTML",
-		JSON: "JSON",
-		Archive: "Archivo",
-		Save: "Guardar",
-		Delete: "Borrar",
-		Cancel: "Cancelar",
-		"Select All": "Seleccionar Todos",
-		"Select...": "Selección…",
-		"Select Not Exported": "Seleccionar conversaciones no exportadas",
-		"Select Updated": "Seleccionar conversaciones actualizadas",
-		"Shift Select Hint": "Consejo: Shift+clic para seleccionar un rango",
-		Export: "Exportar",
-		Error: "Error",
-		Loading: "Cargando",
-		Preview: "Previsualizar",
-		"File Name": "Nombre del Archivo",
-		"Export All": "Exportar Todos",
-		"Exporter Settings": "Ajustes De Exportación",
-		"Export Dialog Title": "Exportar Conversaciones",
-		"Invalid File Format": "Formato de archivo inválido",
-		"Export from official export file": "Exportar desde archivo de exportación oficial",
-		"Export from API": "Exportar desde API",
-		"Available variables": "Variables Disponibles",
-		"Conversation Timestamp": "Marca de Tiempo",
-		"Conversation Timestamp Description": "Aparecerá en la página.",
-		"Enable on HTML": "Habilitar en archivos HTML",
-		"Enable on Markdown": "Habilitar en archivos Markdown",
-		"Use 24-hour format": "Usar formato de 24 horas (ej. 23:59)",
-		"Export Format": "Formato de Exportación",
-		"Export Metadata": "Exportar Metadatos",
-		"Export Metadata Description": "Añadir Metadatos a los archivos Markdown y HTML exportados.",
-		"Export Thinking Process": "Exportar Proceso de Pensamiento",
-		"Export Thinking Process Description": "Incluir el proceso de pensamiento/razonamiento del modelo en los archivos Markdown y HTML exportados.",
-		"Export Sources": "Exportar fuentes",
-		"Export Sources Description": "Incluir la lista de fuentes que se muestra al final de cada respuesta en los archivos Markdown y HTML exportados.",
-		Sources: "Fuentes",
-		"OpenAI Official Format": "Formato Oficial de OpenAI",
-		"Conversation Archive Alert": "¿Estás seguro que quieres archivar todas las conversaciones seleccionadas?",
-		"Conversation Archived Message": "Todos las conversaciones seleccionadas se han archivado. Por favor refresca la página para ver los cambios.",
-		"Conversation Delete Alert": "¿Estás seguro que quieres borrar todas las conversaciones seleccionadas?",
-		"Conversation Deleted Message": "Todos las conversaciones seleccionadas se han borrado. Por favor refresca la página para ver los cambios.",
-		"Please start a conversation first": "Por favor empieza una conversación antes.",
-		"Temporary chat could not be captured": "No se pudo leer este chat temporal. Es posible que haya comenzado antes de que se cargara el exportador. Aún puedes exportarlo como una captura de pantalla PNG.",
-		"Select Project": "Seleccionar proyecto",
-		"(no project)": "(sin proyecto)",
-		"Export All Limit": "Límite de Exportar Todos",
-		"Export All Limit Description": "Establece el número máximo de conversaciones a cargar en el diálogo 'Exportar Todos'.",
-		"Select a source to load conversations": "Selecciona un proyecto arriba para cargar conversaciones.",
-		Search: "Buscar",
-		"No results": "Sin resultados",
-		"Batch progress": "Lote {{current}}/{{total}}",
-		"All conversations": "Todas las conversaciones",
-		"Load more conversations": "Cargar {{n}} más",
-		"Load more conversations remaining": "Cargar {{n}} más · quedan {{remaining}}",
-		"Export Skipped Message": "{{n}} conversaciones fallaron tras varios reintentos y no están en la exportación:",
-		"List Rate Limited Wait": "Límite de solicitudes de la API · espera {{n}} s y vuelve a intentarlo",
-		"List Rate Limited": "Límite de solicitudes de la API · vuelve a intentarlo en un momento",
-		"List Load Failed": "No se pudieron cargar las conversaciones"
-	};
-	var fr_default = {
-		title: "Exportateur ChatGPT",
-		ExportHelper: "Exporter",
-		Setting: "Paramètre",
-		Language: "Langue",
-		"Copy Text": "Copier le texte",
-		"Copied!": "Copié !",
-		Screenshot: "Capture",
-		Markdown: "Markdown",
-		HTML: "HTML",
-		JSON: "JSON",
-		Archive: "Archiver",
-		Save: "Enregistrer",
-		Delete: "Supprimer",
-		Cancel: "Annuler",
-		"Select All": "Tout sélectionner",
-		"Select...": "Sélection…",
-		"Select Not Exported": "Sélectionner les conversations non exportées",
-		"Select Updated": "Sélectionner les conversations mises à jour",
-		"Shift Select Hint": "Astuce : Maj+clic pour sélectionner une plage",
-		Export: "Exporter",
-		Error: "Erreur",
-		Loading: "Chargement",
-		Preview: "Aperçu",
-		"File Name": "Nom du fichier",
-		"Export All": "Tout exporter",
-		"Exporter Settings": "Paramètres de l'exportateur",
-		"Export Dialog Title": "Exporter les conversations",
-		"Invalid File Format": "Format de fichier invalide",
-		"Export from official export file": "Exporter depuis un fichier officiel",
-		"Export from API": "Exporter depuis l'API",
-		"Available variables": "Variables disponibles",
-		"Conversation Timestamp": "Horodatage de la conversation",
-		"Conversation Timestamp Description": "S'affichera sur la page.",
-		"Enable on HTML": "Activer sur les fichiers HTML",
-		"Enable on Markdown": "Activer sur les fichiers Markdown",
-		"Use 24-hour format": "Utiliser le format 24 heures (ex. 23:59)",
-		"Export Format": "Format d'exportation",
-		"Export Metadata": "Exporter les métadonnées",
-		"Export Metadata Description": "Ajouter des métadonnées aux fichiers Markdown et HTML exportés.",
-		"Export Thinking Process": "Exporter le processus de réflexion",
-		"Export Thinking Process Description": "Inclure le processus de réflexion/raisonnement du modèle dans les fichiers Markdown et HTML exportés.",
-		"Export Sources": "Exporter les sources",
-		"Export Sources Description": "Inclure la liste des sources affichée à la fin de chaque réponse dans les fichiers Markdown et HTML exportés.",
-		Sources: "Sources",
-		"OpenAI Official Format": "Format officiel OpenAI",
-		"Conversation Archive Alert": "Êtes-vous sûr de vouloir archiver toutes les conversations sélectionnées ?",
-		"Conversation Archived Message": "Toutes les conversations sélectionnées ont été archivées. Veuillez actualiser la page pour voir les changements.",
-		"Conversation Delete Alert": "Êtes-vous sûr de vouloir supprimer toutes les conversations sélectionnées ?",
-		"Conversation Deleted Message": "Toutes les conversations sélectionnées ont été supprimées. Veuillez actualiser la page pour voir les changements.",
-		"Please start a conversation first": "Veuillez commencer une conversation d'abord.",
-		"Temporary chat could not be captured": "Ce chat éphémère n'a pas pu être lu. Il a peut-être commencé avant le chargement de l'exportateur. Vous pouvez toujours l'exporter en capture d'écran PNG.",
-		"Select Project": "Sélectionner un projet",
-		"(no project)": "(aucun projet)",
-		"Export All Limit": "Limite d'Exportation Multiple",
-		"Export All Limit Description": "Définit le nombre maximal de conversations à charger dans la boîte de dialogue 'Tout exporter'.",
-		"Select a source to load conversations": "Sélectionnez un projet ci-dessus pour charger les conversations.",
-		Search: "Rechercher",
-		"No results": "Aucun résultat",
-		"Batch progress": "Lot {{current}}/{{total}}",
-		"All conversations": "Toutes les conversations",
-		"Load more conversations": "Charger {{n}} de plus",
-		"Load more conversations remaining": "Charger {{n}} de plus · {{remaining}} restantes",
-		"Export Skipped Message": "{{n}} conversations ont échoué après plusieurs tentatives et ne figurent pas dans l'export :",
-		"List Rate Limited Wait": "Limite de requêtes de l'API atteinte · attendez {{n}} s et réessayez",
-		"List Rate Limited": "Limite de requêtes de l'API atteinte · réessayez dans un instant",
-		"List Load Failed": "Impossible de charger les conversations"
-	};
-	var id_default = {
-		title: "ChatGPT Exporter",
-		ExportHelper: "Ekspor",
-		Setting: "Pengaturan",
-		Language: "Bahasa",
-		"Copy Text": "Salin Teks",
-		"Copied!": "Disalin!",
-		Screenshot: "Screenshot",
-		Markdown: "Markdown",
-		HTML: "HTML",
-		JSON: "JSON",
-		Archive: "Arsip",
-		Save: "Simpan",
-		Delete: "Hapus",
-		Cancel: "Batal",
-		"Select All": "Pilih Semua",
-		"Select...": "Pilih massal…",
-		"Select Not Exported": "Pilih percakapan yang belum diekspor",
-		"Select Updated": "Pilih percakapan yang diperbarui",
-		"Shift Select Hint": "Tips: Shift+klik untuk memilih rentang",
-		Export: "Ekspor",
-		Error: "Kesalahan",
-		Loading: "Memuat",
-		Preview: "Pratinjau",
-		"File Name": "Nama File",
-		"Export All": "Ekspor Semua",
-		"Exporter Settings": "Pengaturan Pengekspor",
-		"Export Dialog Title": "Ekspor Percakapan",
-		"Invalid File Format": "Format File Tidak Valid",
-		"Export from official export file": "Ekspor dari file ekspor resmi",
-		"Export from API": "Ekspor dari API",
-		"Available variables": "Variabel yang Tersedia",
-		"Conversation Timestamp": "Timestamp Percakapan",
-		"Conversation Timestamp Description": "Akan ditampilkan pada halaman.",
-		"Enable on HTML": "Aktifkan pada file HTML",
-		"Enable on Markdown": "Aktifkan pada file Markdown",
-		"Use 24-hour format": "Gunakan format 24 jam (contohnya: 23:59)",
-		"Export Format": "Format Ekspor",
-		"Export Metadata": "Ekspor Metada",
-		"Export Metadata Description": "Tambahkan metadata ke file Markdown dan HTML yang diekspor.",
-		"Export Thinking Process": "Ekspor Proses Berpikir",
-		"Export Thinking Process Description": "Sertakan proses berpikir/penalaran model dalam file Markdown dan HTML yang diekspor.",
-		"Export Sources": "Ekspor Sumber",
-		"Export Sources Description": "Sertakan daftar sumber yang ditampilkan di akhir setiap jawaban dalam file Markdown dan HTML yang diekspor.",
-		Sources: "Sumber",
-		"OpenAI Official Format": "Format Resmi OpenAI",
-		"Conversation Archive Alert": "Apakah Anda yakin ingin mengarsipkan semua percakapan yang dipilih?",
-		"Conversation Archived Message": "Semua percakapan yang dipilih telah diarsipkan. Harap segarkan halaman untuk melihat perubahan.",
-		"Conversation Delete Alert": "Apakah Anda yakin ingin menghapus semua percakapan yang dipilih?",
-		"Conversation Deleted Message": "Semua percakapan yang dipilih telah dihapus. Harap segarkan halaman untuk melihat perubahan.",
-		"Please start a conversation first": "Harap mulai percakapan terlebih dahulu.",
-		"Temporary chat could not be captured": "Obrolan sementara ini tidak dapat dibaca. Mungkin obrolan dimulai sebelum pengekspor dimuat. Anda masih dapat mengekspornya sebagai tangkapan layar PNG.",
-		"Select Project": "Pilih Proyek",
-		"(no project)": "(tidak ada proyek)",
-		"Export All Limit": "Batas Ekspor Semua",
-		"Export All Limit Description": "Atur jumlah maksimum percakapan yang akan dimuat dalam dialog 'Ekspor Semua'.",
-		"Select a source to load conversations": "Pilih proyek di atas untuk memuat percakapan.",
-		Search: "Cari",
-		"No results": "Tidak ada hasil",
-		"Batch progress": "Kelompok {{current}}/{{total}}",
-		"All conversations": "Semua percakapan",
-		"Load more conversations": "Muat {{n}} lagi",
-		"Load more conversations remaining": "Muat {{n}} lagi · tersisa {{remaining}}",
-		"Export Skipped Message": "{{n}} percakapan gagal setelah beberapa kali dicoba ulang dan tidak ada dalam ekspor:",
-		"List Rate Limited Wait": "Dibatasi oleh API · tunggu {{n}} dtk lalu coba lagi",
-		"List Rate Limited": "Dibatasi oleh API · coba lagi sebentar lagi",
-		"List Load Failed": "Gagal memuat percakapan"
-	};
-	var jp_default = {
-		title: "ChatGPTエクスポーター",
-		ExportHelper: "エクスポート",
-		Setting: "設定",
-		Language: "言語",
-		"Copy Text": "テキストをコピー",
-		"Copied!": "コピーしました！",
-		Screenshot: "スクリーンショット",
-		Markdown: "Markdown",
-		HTML: "HTML",
-		JSON: "JSON",
-		Archive: "アーカイブ",
-		Save: "保存",
-		Delete: "削除",
-		Cancel: "キャンセル",
-		"Select All": "すべて選択",
-		"Select...": "一括選択…",
-		"Select Not Exported": "未エクスポートの会話を選択",
-		"Select Updated": "更新された会話を選択",
-		"Shift Select Hint": "ヒント: Shift+クリックで範囲選択",
-		Export: "エクスポート",
-		Error: "エラー",
-		Loading: "読み込み中",
-		Preview: "プレビュー",
-		"File Name": "ファイル名",
-		"Export All": "すべてエクスポート",
-		"Exporter Settings": "エクスポーター設定",
-		"Export Dialog Title": "会話をエクスポート",
-		"Invalid File Format": "無効なファイル形式",
-		"Export from official export file": "公式エクスポートファイルからエクスポートする",
-		"Export from API": "APIからエクスポートする",
-		"Available variables": "使用可能な変数",
-		"Conversation Timestamp": "会話のタイムスタンプ",
-		"Conversation Timestamp Description": "ページに表示されます。",
-		"Enable on HTML": "HTML ファイルで有効にする",
-		"Enable on Markdown": "Markdown ファイルで有効にする",
-		"Use 24-hour format": "24時間形式を使用する (例: 23:59)",
-		"Export Format": "エクスポートフォーマット",
-		"Export Metadata": "メタデータをエクスポート",
-		"Export Metadata Description": "エクスポートされたMarkdownおよびHTMLファイルにメタデータを追加します。",
-		"Export Thinking Process": "思考プロセスをエクスポート",
-		"Export Thinking Process Description": "エクスポートされたMarkdownおよびHTMLファイルにモデルの思考・推論プロセスを含めます。",
-		"Export Sources": "ソースをエクスポート",
-		"Export Sources Description": "各回答の末尾に表示されるソース一覧を、エクスポートされた Markdown および HTML ファイルに含めます。",
-		Sources: "出典",
-		"OpenAI Official Format": "OpenAI公式フォーマット",
-		"Conversation Archive Alert": "選択したすべての会話をアーカイブしてもよろしいですか？",
-		"Conversation Archived Message": "選択したすべての会話がアーカイブされました。変更を表示するには、ページを更新してください。",
-		"Conversation Delete Alert": "選択したすべての会話を削除してもよろしいですか？",
-		"Conversation Deleted Message": "選択したすべての会話が削除されました。変更を表示するには、ページを更新してください。",
-		"Please start a conversation first": "まず会話を開始してください。",
-		"Temporary chat could not be captured": "この一時チャットを読み取れませんでした。エクスポーターが読み込まれる前に開始された可能性があります。PNG スクリーンショットとしてエクスポートすることは可能です。",
-		"Select Project": "プロジェクトを選択",
-		"(no project)": "（プロジェクトなし）",
-		"Export All Limit": "すべてエクスポートの上限",
-		"Export All Limit Description": "「すべてエクスポート」ダイアログで読み込む会話の最大数を設定します。",
-		"Select a source to load conversations": "上からプロジェクトを選択して会話を読み込んでください。",
-		Search: "検索",
-		"No results": "結果なし",
-		"Batch progress": "バッチ {{current}}/{{total}}",
-		"All conversations": "すべての会話",
-		"Load more conversations": "さらに {{n}} 件読み込む",
-		"Load more conversations remaining": "さらに {{n}} 件読み込む · 残り {{remaining}} 件",
-		"Export Skipped Message": "{{n}} 件の会話は再試行しても失敗したため、エクスポートに含まれていません：",
-		"List Rate Limited Wait": "リクエストが多すぎます · {{n}} 秒後に再試行してください",
-		"List Rate Limited": "リクエストが多すぎます · しばらくしてから再試行してください",
-		"List Load Failed": "会話を読み込めませんでした"
-	};
-	var ru_default = {
-		title: "ChatGPT Exporter",
-		ExportHelper: "Export",
-		Setting: "Параметры",
-		Language: "Язык",
-		"Copy Text": "Копировать текст",
-		"Copied!": "Скопировано!",
-		Screenshot: "Скриншот",
-		Markdown: "Markdown",
-		HTML: "HTML",
-		JSON: "JSON",
-		Archive: "Архивировать",
-		Save: "Сохранить",
-		Delete: "Удалить",
-		Cancel: "Отмена",
-		"Select All": "Выбрать все",
-		"Select...": "Выбрать…",
-		"Select Not Exported": "Выбрать неэкспортированные разговоры",
-		"Select Updated": "Выбрать обновлённые разговоры",
-		"Shift Select Hint": "Совет: Shift+клик выбирает диапазон",
-		Export: "Экспорт",
-		Error: "Ошибка",
-		Loading: "Загрузка",
-		Preview: "Предпросмотр",
-		"File Name": "Имя файла",
-		"Export All": "Экспортировать все",
-		"Exporter Settings": "Параметры экспорта",
-		"Export Dialog Title": "Экспортировать беседы",
-		"Invalid File Format": "Неверный формат файла",
-		"Export from official export file": "Экспорт из официального файла",
-		"Export from API": "Экспорт из API",
-		"Available variables": "Доступные переменные",
-		"Conversation Timestamp": "Временная метка разговора",
-		"Conversation Timestamp Description": "Будет отображаться на странице.",
-		"Enable on HTML": "Включить для HTML-файлов",
-		"Enable on Markdown": "Включить для файлов Markdown",
-		"Use 24-hour format": "Использовать 24-часовой формат (например, 23:59)",
-		"Export Format": "Формат экспорта",
-		"Export Metadata": "Экспорт метаданных",
-		"Export Metadata Description": "Добавляйте метаданные в экспортированные файлы Markdown и HTML.",
-		"Export Thinking Process": "Экспорт процесса мышления",
-		"Export Thinking Process Description": "Включить процесс мышления/рассуждения модели в экспортированные файлы Markdown и HTML.",
-		"Export Sources": "Экспорт источников",
-		"Export Sources Description": "Включить список источников, показанный в конце каждого ответа, в экспортированные файлы Markdown и HTML.",
-		Sources: "Источники",
-		"OpenAI Official Format": "Официальный формат OpenAI",
-		"Conversation Archive Alert": "Вы уверены, что хотите архивировать все выбранные разговоры?",
-		"Conversation Archived Message": "Все выбранные разговоры были заархивированы. Пожалуйста, обновите страницу, чтобы увидеть изменения.",
-		"Conversation Delete Alert": "Вы уверены, что хотите удалить все выбранные разговоры?",
-		"Conversation Deleted Message": "Все выбранные разговоры были удалены. Пожалуйста, обновите страницу, чтобы увидеть изменения.",
-		"Please start a conversation first": "Пожалуйста, начните разговор первым.",
-		"Temporary chat could not be captured": "Не удалось прочитать этот временный чат. Возможно, он был начат до загрузки экспортёра. Вы всё ещё можете экспортировать его как PNG-скриншот.",
-		"Select Project": "Выберите проект",
-		"(no project)": "(нет проекта)",
-		"Export All Limit": "Лимит экспорта всех",
-		"Export All Limit Description": "Установите максимальное количество бесед для загрузки в диалоге 'Экспортировать все'.",
-		"Select a source to load conversations": "Выберите проект выше, чтобы загрузить беседы.",
-		Search: "Поиск",
-		"No results": "Нет результатов",
-		"Batch progress": "Партия {{current}}/{{total}}",
-		"All conversations": "Все разговоры",
-		"Load more conversations": "Загрузить ещё {{n}}",
-		"Load more conversations remaining": "Загрузить ещё {{n}} · осталось {{remaining}}",
-		"Export Skipped Message": "{{n}} разговоров не удалось загрузить после нескольких попыток, они отсутствуют в экспорте:",
-		"List Rate Limited Wait": "Слишком много запросов к API · подождите {{n}} с и попробуйте снова",
-		"List Rate Limited": "Слишком много запросов к API · попробуйте чуть позже",
-		"List Load Failed": "Не удалось загрузить беседы"
-	};
-	var tr_default = {
-		title: "ChatGPT Exporter",
-		ExportHelper: "Dışa Aktar",
-		Setting: "Ayarlar",
-		Language: "Dil",
-		"Copy Text": "Metni Kopyala",
-		"Copied!": "Kopyalandı!",
-		Screenshot: "Ekran Alıntısı",
-		Markdown: "Markdown",
-		HTML: "HTML",
-		JSON: "JSON",
-		Archive: "Arşiv",
-		Save: "Kaydet",
-		Delete: "Sil",
-		Cancel: "İptal",
-		"Select All": "Tümünü Seç",
-		"Select...": "Toplu seçim…",
-		"Select Not Exported": "Dışa aktarılmamış konuşmaları seç",
-		"Select Updated": "Güncellenen konuşmaları seç",
-		"Shift Select Hint": "İpucu: Aralık seçmek için Shift+tık",
-		Export: "Dışa Aktar",
-		Error: "Hata",
-		Loading: "Yükleniyor",
-		Preview: "Önizleme",
-		"File Name": "Dosya Adı",
-		"Export All": "Tümünü Dışa Aktar",
-		"Exporter Settings": "Dışa Aktarma Ayarları",
-		"Export Dialog Title": "Konuşmaları Dışa Aktar",
-		"Invalid File Format": "Dosya Biçimi Geçersiz",
-		"Export from official export file": "Resmi dışa aktarma dosyasından dışa aktar",
-		"Export from API": "API'den dışa aktar",
-		"Available variables": "Kullanılabilir değişkenler",
-		"Conversation Timestamp": "Konuşma zaman bilgisi",
-		"Conversation Timestamp Description": "Sayfada gösterilir.",
-		"Enable on HTML": "HTML dosyalarında etkinleştir",
-		"Enable on Markdown": "Markdown dosyalarında etkinleştir",
-		"Use 24-hour format": "24 saat biçimini kullan (örn. 23:59)",
-		"Export Format": "Dışa Aktarma Formatı",
-		"Export Metadata": "Üst veriyi dışa aktar",
-		"Export Metadata Description": "Dışa aktarılan Markdown ve HTML dosyalarına üst veri ekle",
-		"Export Thinking Process": "Düşünme Sürecini Dışa Aktar",
-		"Export Thinking Process Description": "Dışa aktarılan Markdown ve HTML dosyalarına modelin düşünme/akıl yürütme sürecini dahil et.",
-		"Export Sources": "Kaynakları Dışa Aktar",
-		"Export Sources Description": "Her yanıtın sonunda gösterilen kaynak listesini dışa aktarılan Markdown ve HTML dosyalarına dahil et.",
-		Sources: "Kaynaklar",
-		"OpenAI Official Format": "OpenAI Resmi Format",
-		"Conversation Archive Alert": "Seçilen tüm konuşmaları arşivlemek istediğinizden emin misiniz?",
-		"Conversation Archived Message": "Seçilen tüm konuşmalar arşivlendi. Değişiklikleri görmek için sayfayı yenileyin.",
-		"Conversation Delete Alert": "Seçilen tüm konuşmaları silmek istediğinizden emin misiniz?",
-		"Conversation Deleted Message": "Seçilen tüm konuşmalar silindi. Değişiklikleri görmek için sayfayı yenileyin.",
-		"Please start a conversation first": "Lütfen önce bir konuşma başlatın.",
-		"Temporary chat could not be captured": "Bu geçici sohbet okunamadı. Dışa aktarıcı yüklenmeden önce başlamış olabilir. Yine de PNG ekran görüntüsü olarak dışa aktarabilirsiniz.",
-		"Select Project": "Proje Seç",
-		"(no project)": "(proje yok)",
-		"Export All Limit": "Tümünü Dışa Aktarma Limiti",
-		"Export All Limit Description": "'Tümünü Dışa Aktar' iletişim kutusunda yüklenecek maksimum konuşma sayısını ayarlayın.",
-		"Select a source to load conversations": "Konuşmaları yüklemek için yukarıdan bir proje seçin.",
-		Search: "Ara",
-		"No results": "Sonuç yok",
-		"Batch progress": "Grup {{current}}/{{total}}",
-		"All conversations": "Tüm konuşmalar",
-		"Load more conversations": "{{n}} tane daha yükle",
-		"Load more conversations remaining": "{{n}} tane daha yükle · {{remaining}} kaldı",
-		"Export Skipped Message": "{{n}} konuşma tekrar denemelere rağmen başarısız oldu ve dışa aktarımda yer almıyor:",
-		"List Rate Limited Wait": "API istek sınırına ulaşıldı · {{n}} sn bekleyip tekrar deneyin",
-		"List Rate Limited": "API istek sınırına ulaşıldı · biraz sonra tekrar deneyin",
-		"List Load Failed": "Sohbetler yüklenemedi"
-	};
-	var zh_Hans_default = {
-		title: "ChatGPT Exporter",
-		ExportHelper: "导出助手",
-		Setting: "设置",
-		Language: "语言",
-		"Copy Text": "复制文字",
-		"Copied!": "已复制!",
-		Screenshot: "截屏",
-		Markdown: "Markdown",
-		HTML: "HTML",
-		JSON: "JSON",
-		Archive: "归档",
-		Save: "保存",
-		Delete: "删除",
-		Cancel: "取消",
-		"Select All": "全选",
-		"Select...": "批量选择…",
-		"Select Not Exported": "选择未导出的对话",
-		"Select Updated": "选择有更新的对话",
-		"Shift Select Hint": "提示：Shift+点击可选择范围",
-		Export: "导出",
-		Error: "错误",
-		Loading: "加载中",
-		Preview: "预览",
-		"File Name": "文件名",
-		"Export All": "批量导出",
-		"Exporter Settings": "导出设置",
-		"Export Dialog Title": "导出对话",
-		"Invalid File Format": "无效的文件格式",
-		"Export from official export file": "从官方导出文件导出",
-		"Export from API": "从 API 导出",
-		"Available variables": "可用变量",
-		"Conversation Timestamp": "对话时间戳",
-		"Conversation Timestamp Description": "会显示在页面上。",
-		"Enable on HTML": "在 HTML 文件上启用",
-		"Enable on Markdown": "在 Markdown 文件上启用",
-		"Use 24-hour format": "使用24小时制 (例如 23:59)",
-		"Export Format": "导出格式",
-		"Export Metadata": "导出元数据",
-		"Export Metadata Description": "会添加至 Markdown 以及 HTML 导出。",
-		"Export Thinking Process": "导出思考过程",
-		"Export Thinking Process Description": "在导出的 Markdown 和 HTML 文件中包含模型的思考/推理过程。",
-		"Export Sources": "导出来源",
-		"Export Sources Description": "在导出的 Markdown 和 HTML 文件中包含每个回答末尾显示的来源列表。",
-		Sources: "来源",
-		"OpenAI Official Format": "OpenAI 官方格式",
-		"Conversation Archive Alert": "确定要归档所有选取的对话？",
-		"Conversation Archived Message": "所有所选的对话已归档。请刷新页面。",
-		"Conversation Delete Alert": "确定要删除所有选取的对话？",
-		"Conversation Deleted Message": "所有所选的对话已删除。请刷新页面。",
-		"Please start a conversation first": "请先开始对话。",
-		"Temporary chat could not be captured": "无法读取此临时聊天，它可能在导出工具加载前就已开始。你仍可以将其导出为 PNG 截图。",
-		"Select Project": "选择项目",
-		"(no project)": "（无项目）",
-		"Export All Limit": "批量导出上限",
-		"Export All Limit Description": "设置“批量导出”对话框中加载的最大对话数量。",
-		"Select a source to load conversations": "请在上方选择一个项目以加载对话。",
-		Search: "搜索",
-		"No results": "无结果",
-		"Batch progress": "第 {{current}}/{{total}} 批",
-		"All conversations": "全部对话",
-		"Load more conversations": "再加载 {{n}} 条",
-		"Load more conversations remaining": "再加载 {{n}} 条 · 剩余 {{remaining}} 条",
-		"Export Skipped Message": "有 {{n}} 个对话多次重试后仍失败，未包含在导出文件中：",
-		"List Rate Limited Wait": "请求过于频繁 · 请等待 {{n}} 秒后重试",
-		"List Rate Limited": "请求过于频繁 · 请稍后重试",
-		"List Load Failed": "无法加载对话"
-	};
-	var zh_Hant_default = {
-		title: "ChatGPT Exporter",
-		ExportHelper: "Export",
-		Setting: "設定",
-		Language: "語言",
-		"Copy Text": "複製文字",
-		"Copied!": "已複製!",
-		Screenshot: "截圖",
-		Markdown: "Markdown",
-		HTML: "HTML",
-		JSON: "JSON",
-		Archive: "封存",
-		Save: "保存",
-		Delete: "刪除",
-		Cancel: "取消",
-		"Select All": "全選",
-		"Select...": "批次選取…",
-		"Select Not Exported": "選取未匯出的對話",
-		"Select Updated": "選取有更新的對話",
-		"Shift Select Hint": "提示：Shift+點擊可選取範圍",
-		Export: "匯出",
-		Error: "錯誤",
-		Loading: "載入中",
-		Preview: "預覽",
-		"File Name": "檔案名稱",
-		"Export All": "批量匯出",
-		"Exporter Settings": "設定",
-		"Export Dialog Title": "匯出對話",
-		"Invalid File Format": "無效的檔案格式",
-		"Export from official export file": "從官方匯出檔案匯出",
-		"Export from API": "從 API 匯出",
-		"Available variables": "可用變數",
-		"Conversation Timestamp": "對話時間戳",
-		"Conversation Timestamp Description": "會顯示在頁面上。",
-		"Enable on HTML": "在 HTML 檔案上啟用",
-		"Enable on Markdown": "在 Markdown 檔案上啟用",
-		"Use 24-hour format": "使用24小時制 (例如 23:59)",
-		"Export Format": "匯出格式",
-		"Export Metadata": "匯出元資料",
-		"Export Metadata Description": "會添加至 Markdown 以及 HTML 匯出。",
-		"Export Thinking Process": "匯出思考過程",
-		"Export Thinking Process Description": "在匯出的 Markdown 和 HTML 檔案中包含模型的思考/推理過程。",
-		"Export Sources": "匯出來源",
-		"Export Sources Description": "在匯出的 Markdown 和 HTML 檔案中包含每個回答末尾顯示的來源列表。",
-		Sources: "來源",
-		"OpenAI Official Format": "OpenAI 官方格式",
-		"Conversation Archive Alert": "確定要封存所有選取的對話？",
-		"Conversation Archived Message": "所有選取的對話已封存。請重新整理頁面。",
-		"Conversation Delete Alert": "確定要刪除所有選取的對話？",
-		"Conversation Deleted Message": "所有選取的對話已刪除。請重新整理頁面。",
-		"Please start a conversation first": "請先開始對話。",
-		"Temporary chat could not be captured": "無法讀取此暫存對話，它可能在匯出工具載入前就已開始。你仍可以將其匯出為 PNG 截圖。",
-		"Select Project": "選擇專案",
-		"(no project)": "（無專案）",
-		"Export All Limit": "批量匯出上限",
-		"Export All Limit Description": "設定「批量匯出」對話方塊中載入的最大對話數量。",
-		"Select a source to load conversations": "請在上方選擇一個專案以載入對話。",
-		Search: "搜尋",
-		"No results": "無結果",
-		"Batch progress": "第 {{current}}/{{total}} 批",
-		"All conversations": "全部對話",
-		"Load more conversations": "再載入 {{n}} 筆",
-		"Load more conversations remaining": "再載入 {{n}} 筆 · 剩餘 {{remaining}} 筆",
-		"Export Skipped Message": "有 {{n}} 個對話重試多次仍失敗，沒有包含在匯出檔中：",
-		"List Rate Limited Wait": "請求太頻繁 · 請等 {{n}} 秒後再試",
-		"List Rate Limited": "請求太頻繁 · 請稍後再試",
-		"List Load Failed": "無法載入對話"
-	};
-	var GMStorage = class {
-		static supported = typeof _GM_getValue === "function" && typeof _GM_setValue === "function" && typeof _GM_deleteValue === "function";
-		static get(key) {
-			const item = _GM_getValue(key, "");
-			if (item) try {
-				return JSON.parse(item);
-			} catch {
-				return null;
-			}
-			return null;
-		}
-		static set(key, value) {
-			_GM_setValue(key, JSON.stringify(value));
-		}
-		static delete(key) {
-			_GM_deleteValue(key);
-		}
-	};
-	var LocalStorage = class {
-		static supported = typeof localStorage === "object";
-		static get(key) {
-			const item = localStorage.getItem(key);
-			if (item) try {
-				return JSON.parse(item);
-			} catch {
-				return null;
-			}
-			return null;
-		}
-		static set(key, value) {
-			const item = JSON.stringify(value);
-			localStorage.setItem(key, item);
-		}
-		static delete(key) {
-			localStorage.removeItem(key);
-		}
-	};
-	var MemoryStorage = class {
-		static map = new Map();
-		static supported = true;
-		static get(key) {
-			const item = this.map.get(key);
-			if (!item) return null;
-			return item;
-		}
-		static set(key, value) {
-			this.map.set(key, value);
-		}
-		static delete(key) {
-			this.map.delete(key);
-		}
-	};
-	var ScriptStorage = class {
-		static get(key) {
-			if (GMStorage.supported) try {
-				return GMStorage.get(key);
-			} catch {}
-			if (LocalStorage.supported) try {
-				return LocalStorage.get(key);
-			} catch {}
-			return MemoryStorage.get(key);
-		}
-		static set(key, value) {
-			if (GMStorage.supported) try {
-				return GMStorage.set(key, value);
-			} catch {}
-			if (LocalStorage.supported) try {
-				return LocalStorage.set(key, value);
-			} catch {}
-			return MemoryStorage.set(key, value);
-		}
-		static delete(key) {
-			if (GMStorage.supported) try {
-				return GMStorage.delete(key);
-			} catch {}
-			if (LocalStorage.supported) try {
-				return LocalStorage.delete(key);
-			} catch {}
-			return MemoryStorage.delete(key);
-		}
-	};
-	var EN_US = {
-		name: "English",
-		code: "en-US",
-		resource: en_default
-	};
-	var ES = {
-		name: "Español",
-		code: "es",
-		resource: es_default
-	};
-	var FR = {
-		name: "Français",
-		code: "fr",
-		resource: fr_default
-	};
-	var ID_ID = {
-		name: "Indonesia",
-		code: "id-ID",
-		resource: id_default
-	};
-	var JA_JP = {
-		name: "日本語",
-		code: "ja-JP",
-		resource: jp_default
-	};
-	var RU = {
-		name: "Русский",
-		code: "ru",
-		resource: ru_default
-	};
-	var TR_TR = {
-		name: "Türkçe",
-		code: "tr-TR",
-		resource: tr_default
-	};
-	var ZH_Hans = {
-		name: "简体中文",
-		code: "zh-Hans",
-		resource: zh_Hans_default
-	};
-	var ZH_Hant = {
-		name: "繁體中文",
-		code: "zh-Hant",
-		resource: zh_Hant_default
-	};
-	var LOCALES = [
-		EN_US,
-		ES,
-		FR,
-		ID_ID,
-		JA_JP,
-		RU,
-		TR_TR,
-		ZH_Hans,
-		ZH_Hant
-	];
-	var LanguageMapping = {
-		"en": EN_US.code,
-		"en-US": EN_US.code,
-		"es": ES.code,
-		"es-ES": ES.code,
-		"es-AR": ES.code,
-		"es-CL": ES.code,
-		"es-CO": ES.code,
-		"es-MX": ES.code,
-		"es-US": ES.code,
-		"fr": FR.code,
-		"fr-FR": FR.code,
-		"id": ID_ID.code,
-		"id-ID": ID_ID.code,
-		"ja": JA_JP.code,
-		"ja-JP": JA_JP.code,
-		"ru": RU.code,
-		"ru-RU": RU.code,
-		"tr": TR_TR.code,
-		"tr-TR": TR_TR.code,
-		"zh": ZH_Hans.code,
-		"zh-CN": ZH_Hans.code,
-		"zh-MO": ZH_Hans.code,
-		"zh-SG": ZH_Hans.code,
-		"zh-Hans": ZH_Hans.code,
-		"zh-HK": ZH_Hant.code,
-		"zh-TW": ZH_Hant.code,
-		"zh-Hant": ZH_Hant.code
-	};
-	var resources = LOCALES.reduce((acc, cur) => {
-		acc[cur.code] = cur.resource;
-		return acc;
-	}, {});
-	function standardizeLanguage(language) {
-		if (!language) return null;
-		if (language in LanguageMapping) return LanguageMapping[language];
-		const shortLang = language.split("-")[0];
-		if (shortLang in LanguageMapping) return LanguageMapping[shortLang];
-		return null;
-	}
-	function getNavigatorLanguage() {
-		const { language, languages } = navigator;
-		if (language) return language;
-		if (languages && languages.length) return languages[0];
-		return null;
-	}
-	function getOaiLanguage() {
-		return (window?.localStorage?.getItem("oai/apps/locale"))?.replace(/^"(.*)"$/, "$1") ?? null;
-	}
-	function getDefaultLanguage() {
-		const storedLanguage = ScriptStorage.get(KEY_LANGUAGE);
-		const oaiLanguage = getOaiLanguage();
-		const browserLanguage = getNavigatorLanguage();
-		return standardizeLanguage(storedLanguage) ?? standardizeLanguage(oaiLanguage) ?? standardizeLanguage(browserLanguage) ?? EN_US.code;
-	}
-	var language = getDefaultLanguage();
-	var listeners = new Set();
-	function t(key, options) {
-		const template = resources[language]?.[key] ?? resources[EN_US.code][key] ?? key;
-		if (!options) return template;
-		return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, name) => String(options[name] ?? ""));
-	}
-	function changeLanguage(lng) {
-		if (lng === language) return;
-		language = lng;
-		ScriptStorage.set(KEY_LANGUAGE, lng);
-		listeners.forEach((listener) => listener());
-	}
-	function subscribe$2(listener) {
-		listeners.add(listener);
-		return () => listeners.delete(listener);
-	}
-	var i18n = {
-		t,
-		changeLanguage,
-		get language() {
-			return language;
-		}
-	};
-	var translators = new Map();
-	function getTranslator(lng) {
-		let translator = translators.get(lng);
-		if (!translator) {
-			translator = (key, options) => t(key, options);
-			translators.set(lng, translator);
-		}
-		return translator;
-	}
-	function useTranslation() {
-		return {
-			t: getTranslator(En(subscribe$2, () => language)),
-			i18n
-		};
-	}
-	var template_default = "<!DOCTYPE html>\n<html lang=\"{{lang}}\" data-theme=\"{{theme}}\">\n<head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" href=\"https://chat.openai.com/favicon.ico\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>{{title}}</title>\n    <link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github-dark.min.css\">\n    <script src=\"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js\"><\/script>\n    <script>\n        hljs.highlightAll()\n    <\/script>\n    <link rel=\"stylesheet\" href=\"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.3/katex.min.css\">\n    <script src=\"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.3/katex.min.js\"><\/script>\n    <script src=\"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.3/contrib/auto-render.min.js\"><\/script>\n    <script>\n        document.addEventListener(\"DOMContentLoaded\", function() {\n            renderMathInElement(document.body, {\n                delimiters: [\n                    { left: \"\\\\[\", right: \"\\\\]\", display: true },\n                    { left: \"\\\\(\", right: \"\\\\)\", display: false }\n                ],\n                throwOnError: false,\n                ignoredClasses: [\"no-katex\"]\n            });\n        });\n    <\/script>\n\n    <style>\n        :root {\n            --page-text: #0d0d0d;\n            --page-bg: #fff;\n            --td-borders: #374151;\n            --th-borders: #4b5563;\n            --tw-prose-code: var(--page-text);\n            --tw-prose-counters: #9b9b9b;\n            --tw-prose-headings: var(--page-text);\n            --tw-prose-hr: rgba(0,0,0,.25);\n            --tw-prose-links: var(--page-text);\n            --tw-prose-quotes: var(--page-text);\n            --meta-title: #616c77;\n        }\n\n        [data-theme=\"dark\"] {\n            --page-text: #ececec;\n            --page-bg: #212121;\n            --tw-prose-code: var(--page-text);\n            --tw-prose-counters: #9b9b9b;\n            --tw-prose-headings: var(--page-text);\n            --tw-prose-hr: hsla(0,0%,100%,.25);\n            --tw-prose-links: var(--page-text);\n            --tw-prose-quotes: var(--page-text);\n            --meta-title: #959faa;\n        }\n\n        * {\n            box-sizing: border-box;\n            font-size: 16px;\n        }\n\n        ::-webkit-scrollbar {\n            height: 1rem;\n            width: .5rem\n        }\n\n        ::-webkit-scrollbar:horizontal {\n            height: .5rem;\n            width: 1rem\n        }\n\n        ::-webkit-scrollbar-track {\n            background-color: transparent;\n            border-radius: 9999px\n        }\n\n        ::-webkit-scrollbar-thumb {\n            --tw-border-opacity: 1;\n            background-color: rgba(217,217,227,.8);\n            border-color: rgba(255,255,255,var(--tw-border-opacity));\n            border-radius: 9999px;\n            border-width: 1px\n        }\n\n        ::-webkit-scrollbar-thumb:hover {\n            --tw-bg-opacity: 1;\n            background-color: rgba(236,236,241,var(--tw-bg-opacity))\n        }\n\n        [data-theme=\"dark\"] ::-webkit-scrollbar-thumb {\n            --tw-bg-opacity: 1;\n            background-color: rgba(86,88,105,var(--tw-bg-opacity))\n        }\n\n        [data-theme=\"dark\"] ::-webkit-scrollbar-thumb:hover {\n            --tw-bg-opacity: 1;\n            background-color: rgba(172,172,190,var(--tw-bg-opacity))\n        }\n\n        @media (min-width: 768px) {\n            .scrollbar-trigger ::-webkit-scrollbar-thumb {\n                visibility:hidden\n            }\n\n            .scrollbar-trigger:hover ::-webkit-scrollbar-thumb {\n                visibility: visible\n            }\n        }\n\n        body {\n            font-family: Söhne,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif,Helvetica Neue,Arial,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;\n            font-size: 14px;\n            line-height: 1.5;\n            color: var(--page-text);\n            background-color: var(--page-bg);\n            margin: 0;\n            padding: 0;\n        }\n\n        [data-theme=\"light\"] .sun {\n            display: none;\n        }\n\n        [data-theme=\"dark\"] .moon {\n            display: none;\n        }\n\n        .toggle {\n            display: inline-flex;\n            justify-content: center;\n            align-items: center;\n            width: 32px;\n            height: 32px;\n            border-radius: 4px;\n            background-color: #fff;\n            border: 1px solid #e2e8f0;\n        }\n\n        [data-width=\"narrow\"] .width-toggle .expand {\n            display: block;\n        }\n\n        [data-width=\"wide\"] .width-toggle .narrow {\n            display: block;\n        }\n\n        .width-toggle {\n            display: inline-flex;\n            justify-content: center;\n            align-items: center;\n            width: 32px;\n            height: 32px;\n            border-radius: 4px;\n            background-color: #fff;\n            border: 1px solid #e2e8f0;\n            margin-left: 8px;\n            cursor: pointer;\n        }\n\n        .width-toggle svg {\n            display: none;\n        }\n\n        .metadata_container {\n            display: flex;\n            flex-direction: column;\n            margin-top: 8px;\n            padding-left: 1rem;\n        }\n\n        .metadata_item {\n            display: flex;\n            flex-direction: row;\n            align-items: center;\n            border-radius: 16px;\n            padding: 4px 0.5rem;\n        }\n\n        .metadata_item:hover {\n            background-color: rgba(0,0,0,.1);\n        }\n\n        .metadata_item > div:first-child {\n            flex: 0 1 100px;\n            color: var(--meta-title);\n        }\n\n        .metadata_item > div:last-child {\n            flex: 1;\n        }\n\n        a {\n            color: var(--tw-prose-links);\n            font-size: 0.8rem;\n            text-decoration-line: underline;\n            text-underline-offset: 2px;\n        }\n\n        .conversation-content > p:first-child,\n        ol:first-child {\n            margin-top: 0;\n        }\n\n        :not(pre)>code {\n            color: var(--tw-prose-code);\n            font-family: ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace;\n            font-size: .92em;\n            background-color: rgba(0, 0, 0, .09);\n            border-radius: 6px;\n            padding: 1px 6px;\n        }\n\n        [data-theme=\"dark\"] :not(pre)>code {\n            background-color: rgba(255, 255, 255, .1);\n        }\n\n        hr {\n            width: 100%;\n            height: 0;\n            border: 1px solid var(--tw-prose-hr);\n            margin-bottom: 1em;\n            margin-top: 1em;\n        }\n\n        pre {\n            color: #ffffff;\n            background-color: #000000;\n            overflow-x: auto;\n            margin: 0 0 1rem 0;\n            padding: 1rem;\n            border-radius: 0.375rem;\n        }\n\n        /* The highlight.js theme pads and colors `code.hljs`, but only for languages it knows */\n        pre>code.hljs {\n            padding: 0;\n            background: none;\n        }\n\n        pre>code {\n            font-family: Söhne Mono, Monaco, Andale Mono, Ubuntu Mono, monospace !important;\n            font-weight: 400;\n            font-size: .875em;\n            line-height: 1.7142857;\n        }\n\n        h1, h2, h3, h4, h5, h6 {\n            color: var(--tw-prose-headings);\n            margin: 0;\n        }\n\n        h1 {\n            font-size: 2.25em;\n            font-weight: 600;\n            line-height: 1.1111111;\n            margin-bottom: 0.8888889em;\n            margin-top: 0;\n        }\n\n        h2 {\n            font-size: 1.5em;\n            font-weight: 700;\n            line-height: 1.3333333;\n            margin-bottom: 1em;\n            margin-top: 2em;\n        }\n\n        h3 {\n            font-size: 1.25em;\n            font-weight: 600;\n            line-height: 1.6;\n            margin-bottom: .6em;\n            margin-top: 1.6em;\n        }\n\n        h4 {\n            font-weight: 400;\n            line-height: 1.5;\n            margin-bottom: .5em;\n            margin-top: 1.5em\n        }\n\n        h3,h4 {\n            margin-bottom: .5rem;\n            margin-top: 1rem;\n        }\n\n        h5 {\n            font-weight: 600;\n        }\n\n        blockquote {\n            border-left: 2px solid rgba(142,142,160,1);\n            color: var(--tw-prose-quotes);\n            font-style: italic;\n            font-style: normal;\n            font-weight: 500;\n            line-height: 1rem;\n            margin: 1.6em 0;\n            padding-left: 1em;\n            quotes: \"\\201C\"\"\\201D\"\"\\2018\"\"\\2019\";\n        }\n\n        blockquote p:first-of-type:before {\n            content: open-quote;\n        }\n\n        blockquote p:last-of-type:after {\n            content: close-quote;\n        }\n\n        ol, ul {\n            padding-left: 1.1rem;\n        }\n\n        ::marker {\n            color: var(--tw-prose-counters);\n            font-weight: 400;\n        }\n\n        table {\n            width: 100%;\n            border-collapse: separate;\n            border-spacing: 0 0;\n            table-layout: auto;\n            text-align: left;\n            font-size: .875em;\n            line-height: 1.7142857;\n        }\n\n        table * {\n            box-sizing: border-box;\n            border-width: 0;\n            border-style: solid;\n            border-color: #d9d9e3;\n        }\n\n        table thead {\n            border-bottom-color: var(--th-borders);\n            border-bottom-width: 1px;\n        }\n\n        table th {\n            background-color: rgba(236,236,241,.2);\n            border-bottom-width: 1px;\n            border-left-width: 1px;\n            border-top-width: 1px;\n            padding: 0.25rem 0.75rem;\n        }\n\n        table th:first-child {\n            border-top-left-radius: 0.375rem;\n        }\n\n        table th:last-child {\n            border-right-width: 1px;\n            border-top-right-radius: 0.375rem;\n        }\n\n        table tbody tr {\n            border-bottom-color: var(--td-borders);\n            border-bottom-width: 1px;\n        }\n\n        table tbody tr:last-child {\n            border-bottom-width: 0;\n        }\n\n        table tbody tr:last-child td:first-child {\n            border-bottom-left-radius: 0.375rem;\n        }\n\n        table tbody tr:last-child td:last-child {\n            border-bottom-right-radius: 0.375rem;\n        }\n\n        table td {\n            border-bottom-width: 1px;\n            border-left-width: 1px;\n            padding: 0.25rem 0.75rem;\n        }\n\n        table td:last-child {\n            border-right-width: 1px;\n        }\n\n        [type=checkbox], [type=radio] {\n            accent-color: #2563eb;\n        }\n\n        .conversation {\n            margin: 0 auto;\n            padding: 1rem;\n            max-width: 64rem;\n        }\n\n        [data-width=\"narrow\"] .conversation {\n            max-width: 64rem;\n        }\n\n        [data-width=\"wide\"] .conversation {\n            max-width: 90%;\n        }\n\n        @media (min-width: 1280px) {\n            .conversation {\n                max-width: 48rem;\n            }\n        }\n\n        @media (min-width: 1024px) {\n            .conversation {\n                max-width: 40rem;\n            }\n        }\n\n        @media (min-width: 768px) {\n            .conversation {\n                max-width: 48rem;\n            }\n        }\n\n        .conversation-header {\n            margin-bottom: 1rem;\n        }\n\n        .conversation-header h1 {\n            margin: 0;\n        }\n\n        .conversation-header h1 a {\n            font-size: 1.5rem;\n        }\n\n        .conversation-header .conversation-export {\n            margin-top: 0.5rem;\n            font-size: 0.8rem;\n        }\n\n        .conversation-header p {\n            margin-top: 0.5rem;\n            font-size: 0.8rem;\n        }\n\n        .conversation-item {\n            display: flex;\n            position: relative;\n            padding: 1rem;\n            border-left: 1px solid rgba(0,0,0,.1);\n            border-right: 1px solid rgba(0,0,0,.1);\n            border-bottom: 1px solid rgba(0,0,0,.1);\n        }\n\n        .conversation-item:first-of-type {\n            border-top: 1px solid rgba(0,0,0,.1);\n        }\n\n        .author {\n            display: flex;\n            flex: 0 0 30px;\n            justify-content: center;\n            align-items: center;\n            width: 30px;\n            height: 30px;\n            border-radius: 0.125rem;\n            margin-right: 1rem;\n            overflow: hidden;\n        }\n\n        .author svg {\n            color: #fff;\n            width: 22px;\n            height: 22px;\n        }\n\n        .author img {\n            content: url({{avatar}});\n            width: 100%;\n            height: 100%;\n        }\n\n        .author.assistant {\n            background-color: rgb(16, 163, 127);\n        }\n\n        .conversation-content-wrapper {\n            display: flex;\n            position: relative;\n            overflow: hidden;\n            flex: 1 1 auto;\n            flex-direction: column;\n        }\n\n        .thinking {\n            font-size: 0.875rem;\n            line-height: 1.5;\n            margin-bottom: 0.75rem;\n            border: 1px solid #d1d5db;\n            border-radius: 0.5rem;\n            padding: 0.5rem 0.75rem;\n        }\n\n        .thinking summary {\n            cursor: pointer;\n            font-weight: 500;\n            color: #6b7280;\n        }\n\n        .thinking p {\n            margin: 0.5rem 0;\n            color: #6b7280;\n        }\n\n        [data-theme=\"dark\"] .thinking {\n            border-color: #4b5563;\n        }\n\n        [data-theme=\"dark\"] .thinking summary,\n        [data-theme=\"dark\"] .thinking p {\n            color: #9ca3af;\n        }\n\n        .conversation-content {\n            font-size: 1rem;\n            line-height: 1.5;\n        }\n\n        .conversation-content p {\n            white-space: pre-wrap;\n            line-height: 28px;\n        }\n\n        .conversation-content img, .conversation-content video {\n            display: block;\n            max-width: 100%;\n            height: auto;\n            margin-bottom: 2em;\n            margin-top: 2em;\n        }\n\n        .attachments {\n            list-style: none;\n            margin: 0.5rem 0 0;\n            padding: 0;\n            font-size: 0.875rem;\n            color: #6b7280;\n        }\n\n        [data-theme=\"dark\"] .attachments {\n            color: #9ca3af;\n        }\n\n        .time {\n            position: absolute;\n            right: 8px;\n            bottom: 0;\n            font-size: 0.8rem;\n            color: #acacbe\n        }\n\n    </style>\n</head>\n\n<body>\n    <svg aria-hidden=\"true\" style=\"position: absolute; width: 0; height: 0; overflow: hidden;\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n        <symbol id=\"chatgpt\" viewBox=\"0 0 41 41\">\n            <path d=\"M37.5324 16.8707C37.9808 15.5241 38.1363 14.0974 37.9886 12.6859C37.8409 11.2744 37.3934 9.91076 36.676 8.68622C35.6126 6.83404 33.9882 5.3676 32.0373 4.4985C30.0864 3.62941 27.9098 3.40259 25.8215 3.85078C24.8796 2.7893 23.7219 1.94125 22.4257 1.36341C21.1295 0.785575 19.7249 0.491269 18.3058 0.500197C16.1708 0.495044 14.0893 1.16803 12.3614 2.42214C10.6335 3.67624 9.34853 5.44666 8.6917 7.47815C7.30085 7.76286 5.98686 8.3414 4.8377 9.17505C3.68854 10.0087 2.73073 11.0782 2.02839 12.312C0.956464 14.1591 0.498905 16.2988 0.721698 18.4228C0.944492 20.5467 1.83612 22.5449 3.268 24.1293C2.81966 25.4759 2.66413 26.9026 2.81182 28.3141C2.95951 29.7256 3.40701 31.0892 4.12437 32.3138C5.18791 34.1659 6.8123 35.6322 8.76321 36.5013C10.7141 37.3704 12.8907 37.5973 14.9789 37.1492C15.9208 38.2107 17.0786 39.0587 18.3747 39.6366C19.6709 40.2144 21.0755 40.5087 22.4946 40.4998C24.6307 40.5054 26.7133 39.8321 28.4418 38.5772C30.1704 37.3223 31.4556 35.5506 32.1119 33.5179C33.5027 33.2332 34.8167 32.6547 35.9659 31.821C37.115 30.9874 38.0728 29.9178 38.7752 28.684C39.8458 26.8371 40.3023 24.6979 40.0789 22.5748C39.8556 20.4517 38.9639 18.4544 37.5324 16.8707ZM22.4978 37.8849C20.7443 37.8874 19.0459 37.2733 17.6994 36.1501C17.7601 36.117 17.8666 36.0586 17.936 36.0161L25.9004 31.4156C26.1003 31.3019 26.2663 31.137 26.3813 30.9378C26.4964 30.7386 26.5563 30.5124 26.5549 30.2825V19.0542L29.9213 20.998C29.9389 21.0068 29.9541 21.0198 29.9656 21.0359C29.977 21.052 29.9842 21.0707 29.9867 21.0902V30.3889C29.9842 32.375 29.1946 34.2791 27.7909 35.6841C26.3872 37.0892 24.4838 37.8806 22.4978 37.8849ZM6.39227 31.0064C5.51397 29.4888 5.19742 27.7107 5.49804 25.9832C5.55718 26.0187 5.66048 26.0818 5.73461 26.1244L13.699 30.7248C13.8975 30.8408 14.1233 30.902 14.3532 30.902C14.583 30.902 14.8088 30.8408 15.0073 30.7248L24.731 25.1103V28.9979C24.7321 29.0177 24.7283 29.0376 24.7199 29.0556C24.7115 29.0736 24.6988 29.0893 24.6829 29.1012L16.6317 33.7497C14.9096 34.7416 12.8643 35.0097 10.9447 34.4954C9.02506 33.9811 7.38785 32.7263 6.39227 31.0064ZM4.29707 13.6194C5.17156 12.0998 6.55279 10.9364 8.19885 10.3327C8.19885 10.4013 8.19491 10.5228 8.19491 10.6071V19.808C8.19351 20.0378 8.25334 20.2638 8.36823 20.4629C8.48312 20.6619 8.64893 20.8267 8.84863 20.9404L18.5723 26.5542L15.206 28.4979C15.1894 28.5089 15.1703 28.5155 15.1505 28.5173C15.1307 28.5191 15.1107 28.516 15.0924 28.5082L7.04046 23.8557C5.32135 22.8601 4.06716 21.2235 3.55289 19.3046C3.03862 17.3858 3.30624 15.3413 4.29707 13.6194ZM31.955 20.0556L22.2312 14.4411L25.5976 12.4981C25.6142 12.4872 25.6333 12.4805 25.6531 12.4787C25.6729 12.4769 25.6928 12.4801 25.7111 12.4879L33.7631 17.1364C34.9967 17.849 36.0017 18.8982 36.6606 20.1613C37.3194 21.4244 37.6047 22.849 37.4832 24.2684C37.3617 25.6878 36.8382 27.0432 35.9743 28.1759C35.1103 29.3086 33.9415 30.1717 32.6047 30.6641C32.6047 30.5947 32.6047 30.4733 32.6047 30.3889V21.188C32.6066 20.9586 32.5474 20.7328 32.4332 20.5338C32.319 20.3348 32.154 20.1698 31.955 20.0556ZM35.3055 15.0128C35.2464 14.9765 35.1431 14.9142 35.069 14.8717L27.1045 10.2712C26.906 10.1554 26.6803 10.0943 26.4504 10.0943C26.2206 10.0943 25.9948 10.1554 25.7963 10.2712L16.0726 15.8858V11.9982C16.0715 11.9783 16.0753 11.9585 16.0837 11.9405C16.0921 11.9225 16.1048 11.9068 16.1207 11.8949L24.1719 7.25025C25.4053 6.53903 26.8158 6.19376 28.2383 6.25482C29.6608 6.31589 31.0364 6.78077 32.2044 7.59508C33.3723 8.40939 34.2842 9.53945 34.8334 10.8531C35.3826 12.1667 35.5464 13.6095 35.3055 15.0128ZM14.2424 21.9419L10.8752 19.9981C10.8576 19.9893 10.8423 19.9763 10.8309 19.9602C10.8195 19.9441 10.8122 19.9254 10.8098 19.9058V10.6071C10.8107 9.18295 11.2173 7.78848 11.9819 6.58696C12.7466 5.38544 13.8377 4.42659 15.1275 3.82264C16.4173 3.21869 17.8524 2.99464 19.2649 3.1767C20.6775 3.35876 22.0089 3.93941 23.1034 4.85067C23.0427 4.88379 22.937 4.94215 22.8668 4.98473L14.9024 9.58517C14.7025 9.69878 14.5366 9.86356 14.4215 10.0626C14.3065 10.2616 14.2466 10.4877 14.2479 10.7175L14.2424 21.9419ZM16.071 17.9991L20.4018 15.4978L24.7325 17.9975V22.9985L20.4018 25.4983L16.071 22.9985V17.9991Z\" fill=\"currentColor\"></path>\n        </symbol>\n    </svg>\n    <div class=\"conversation\">\n        <div class=\"conversation-header\">\n            <h1>\n                <a href=\"{{source}}\" target=\"_blank\" rel=\"noopener noreferrer\">{{title}}</a>\n                <button class=\"toggle\">\n                    <svg class=\"sun\" stroke=\"currentColor\" fill=\"none\" stroke-width=\"2\" viewBox=\"0 0 24 24\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-4 h-4\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"12\" cy=\"12\" r=\"5\"></circle><line x1=\"12\" y1=\"1\" x2=\"12\" y2=\"3\"></line><line x1=\"12\" y1=\"21\" x2=\"12\" y2=\"23\"></line><line x1=\"4.22\" y1=\"4.22\" x2=\"5.64\" y2=\"5.64\"></line><line x1=\"18.36\" y1=\"18.36\" x2=\"19.78\" y2=\"19.78\"></line><line x1=\"1\" y1=\"12\" x2=\"3\" y2=\"12\"></line><line x1=\"21\" y1=\"12\" x2=\"23\" y2=\"12\"></line><line x1=\"4.22\" y1=\"19.78\" x2=\"5.64\" y2=\"18.36\"></line><line x1=\"18.36\" y1=\"5.64\" x2=\"19.78\" y2=\"4.22\"></line></svg>\n                    <svg class=\"moon\" stroke=\"currentColor\" fill=\"none\" stroke-width=\"2\" viewBox=\"0 0 24 24\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-4 h-4\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z\"></path></svg>\n                </button>\n                <button class=\"toggle width-toggle\">\n                    <svg class=\"expand\" stroke=\"currentColor\" fill=\"none\" stroke-width=\"2\" viewBox=\"0 0 24 24\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-4 h-4\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\" style=\"display: block;\">\n                        <path d=\"M3 12h18M6 8l-4 4 4 4M18 8l4 4-4 4\"></path>\n                    </svg>\n                    <svg class=\"narrow\" stroke=\"currentColor\" fill=\"none\" stroke-width=\"2\" viewBox=\"0 0 24 24\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-4 h-4\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\" style=\"display: none;\">\n                        <path d=\"M3 12h7M14 12h7M6 16l4-4-4-4M18 16l-4-4 4-4\"></path>\n                    </svg>\n                </button>\n            </h1>\n            <div class=\"conversation-export\">\n                <p>Exported by\n                <a href=\"https://github.com/pionxzh/chatgpt-exporter.git\">ChatGPT Exporter</a>\n                at {{time}}</p>\n            </div>\n            {{details}}\n        </div>\n\n        {{content}}\n    </div>\n\n\n    <script>\n        function toggleDarkMode(mode) {\n            const html = document.querySelector('html');\n            const isDarkMode = html.getAttribute('data-theme') === 'dark';\n            const newMode = mode || (isDarkMode ? 'light' : 'dark');\n            if (newMode !== 'dark' && newMode !== 'light') return;\n            html.setAttribute('data-theme', newMode);\n\n            const url = new URL(window.location);\n            url.searchParams.set('theme', newMode);\n            window.history.replaceState({}, '', url);\n        }\n        function toggleWidthMode(mode) {\n            const body = document.querySelector('body');\n            const widthToggleButton = document.querySelector('.width-toggle');\n            const isWide = body.getAttribute('data-width') === 'wide';\n            const newWidthMode = mode || (isWide ? 'narrow' : 'wide');\n            if (newWidthMode !== 'narrow' && newWidthMode !== 'wide') return;\n            body.setAttribute('data-width', newWidthMode);\n\n            const url = new URL(window.location);\n            url.searchParams.set('width', newWidthMode);\n            window.history.replaceState({}, '', url);\n\n            // Update the icon based on the current mode\n            const narrowIcon = widthToggleButton.querySelector('.narrow');\n            const expandIcon = widthToggleButton.querySelector('.expand');\n\n            if (newWidthMode === 'wide') {\n                expandIcon.style.display = \"none\";\n                narrowIcon.style.display = \"block\";\n            } else {\n                expandIcon.style.display = \"block\";\n                narrowIcon.style.display = \"none\";\n            }\n        }\n\n        const urlParams = new URLSearchParams(window.location.search);\n        const theme = urlParams.get('theme');\n        const width = urlParams.get('width');\n\n        if (theme) toggleDarkMode(theme);\n        if (width) toggleWidthMode(width);\n\n        document.querySelector('.toggle').addEventListener('click', () => toggleDarkMode());\n        document.querySelector('.width-toggle').addEventListener('click', () => toggleWidthMode());\n    <\/script>\n</body>\n\n</html>\n";
-	var CitationMarkerRegex = /\uE200cite(?:\uE202[^\uE200\uE201]*)+\uE201/gu;
-	function normalizeCitationText(input) {
-		return input.replaceAll(/[\u00A0\u202F\u2007\u2060]/gu, " ").replaceAll(/[\u2010-\u2015\u2212]/gu, "-").replaceAll(/[\uE203\uE204]/gu, "");
-	}
-	function transformContentReferences(input, metadata, options = {}) {
-		const outputType = options.output ?? "markdown";
-		const inlineReferenceMode = options.inlineReferenceMode ?? "expanded";
-		const contentRefs = metadata?.content_references ?? [];
-		let output = normalizeCitationText(input);
-		const sortedRefs = [...contentRefs].filter((ref) => ref.type !== "sources_footnote").sort((a, b) => (b.matched_text?.length || 0) - (a.matched_text?.length || 0));
-		const fileReplacements = new Set();
-		for (const ref of sortedRefs) {
-			if (!ref.matched_text) continue;
-			const matchedText = normalizeCitationText(ref.matched_text);
-			if (!matchedText) continue;
-			const replacement = formatInlineReference(ref, outputType, inlineReferenceMode);
-			output = output.replaceAll(matchedText, () => replacement);
-			if (ref.type === "file" && replacement) fileReplacements.add(replacement);
-		}
-		for (const replacement of fileReplacements) {
-			const escaped = escapeRegExp(replacement);
-			output = output.replaceAll(new RegExp(`${escaped}(?:\\s*${escaped})+`, "g"), () => replacement);
-		}
-		output = output.replace(CitationMarkerRegex, "");
-		if (options.includeSourceList !== false) {
-			const sources = getSourcesFootnoteSources(contentRefs);
-			if (sources.length > 0) output = appendSourcesSection(output, sources, outputType, options.sourceListLabel ?? "Sources");
-		}
-		return output;
-	}
-	function formatCitationSource(source, output) {
-		const label = getSourceLabel(source);
-		const url = source.url?.trim();
-		if (!url) return output === "markdown" ? escapeMarkdownText(label) : label;
-		if (output === "text") return `${label}: ${url}`;
-		return `[${escapeMarkdownText(label)}](<${escapeMarkdownUrl(url)}>)`;
-	}
-	function formatInlineReference(ref, output, mode) {
-		if (mode === "alt") return formatAlt(ref.alt);
-		if (output === "markdown" && (ref.type === "image_group" || ref.type === "image_v2")) {
-			const images = formatImageResults(ref);
-			if (images) return images;
-			return formatAlt(ref.alt);
-		}
-		const sources = getInlineSources(ref);
-		if (sources.length > 0) {
-			const separator = output === "markdown" ? ", " : "; ";
-			return `(${sources.map((source) => formatCitationSource(source, output)).join(separator)})`;
-		}
-		return formatAlt(ref.alt);
-	}
-	function formatImageResults(ref) {
-		return (ref.images ?? []).map((entry) => {
-			const image = entry.image_result ?? entry;
-			const src = image.content_url?.trim();
-			if (!src) return "";
-			const markdown = `![${escapeMarkdownText(image.title?.trim() || "Image")}](<${escapeMarkdownUrl(src)}>)`;
-			const page = image.url?.trim();
-			return page ? `[${markdown}](<${escapeMarkdownUrl(page)}>)` : markdown;
-		}).filter(Boolean).join("\n\n");
-	}
-	function formatAlt(alt) {
-		return alt?.replaceAll(/\[([^\]]*)\]\(\)/g, "$1") ?? "";
-	}
-	function getInlineSources(ref) {
-		const sources = [];
-		for (const item of ref.items ?? []) {
-			sources.push(item);
-			sources.push(...item.supporting_websites ?? []);
-		}
-		sources.push(...ref.fallback_items ?? []);
-		if (sources.length === 0 && ref.type === "file" && ref.name) sources.push({ title: ref.name });
-		if (sources.length === 0 && (ref.url || ref.title || ref.attribution)) sources.push(ref);
-		const safeUrls = ref.safe_urls?.filter(Boolean) ?? [];
-		if (sources.length === 0 && safeUrls.length) sources.push(...safeUrls.map((url) => ({
-			title: url,
-			url
-		})));
-		return dedupeSources(sources);
-	}
-	function getSourcesFootnoteSources(contentRefs) {
-		return dedupeSources(contentRefs.filter((ref) => ref.type === "sources_footnote").flatMap((ref) => {
-			if (ref.sources?.length) return ref.sources;
-			if (ref.items?.length) return ref.items;
-			if (ref.fallback_items?.length) return ref.fallback_items;
-			if (ref.safe_urls?.length) return ref.safe_urls.map((url) => ({
-				title: url,
-				url
-			}));
-			return [];
-		}));
-	}
-	function appendSourcesSection(input, sources, output, label) {
-		const trimmed = input.trimEnd();
-		const sourceList = output === "markdown" ? [
-			`**${escapeMarkdownText(label)}:**`,
-			"",
-			...sources.map((source) => `- ${formatCitationSource(source, output)}`)
-		].join("\n") : [`${label}:`, ...sources.map((source, index) => `${index + 1}. ${formatCitationSource(source, output)}`)].join("\n");
-		return trimmed ? `${trimmed}\n\n${sourceList}` : sourceList;
-	}
-	function dedupeSources(sources) {
-		const seen = new Set();
-		const result = [];
-		for (const source of sources) {
-			const key = source.url?.trim() || getSourceLabel(source);
-			if (!key || seen.has(key)) continue;
-			seen.add(key);
-			result.push(source);
-		}
-		return result;
-	}
-	function getSourceLabel(source) {
-		return source.attribution?.trim() || source.title?.trim() || source.url?.trim() || "Source";
-	}
-	function escapeMarkdownText(input) {
-		return input.replaceAll("\\", "\\\\").replaceAll("[", "\\[").replaceAll("]", "\\]").replaceAll("\n", " ");
-	}
-	function escapeMarkdownUrl(input) {
-		return input.replaceAll("<", "%3C").replaceAll(">", "%3E").replaceAll("\n", "");
-	}
-	function escapeRegExp(input) {
-		return input.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
-	}
-	var require_truncate = __commonJSMin(((exports, module) => {
-		function isHighSurrogate(codePoint) {
-			return codePoint >= 55296 && codePoint <= 56319;
-		}
-		function isLowSurrogate(codePoint) {
-			return codePoint >= 56320 && codePoint <= 57343;
-		}
-		module.exports = function truncate(getLength, string, byteLength) {
-			if (typeof string !== "string") throw new Error("Input must be string");
-			var charLength = string.length;
-			var curByteLength = 0;
-			var codePoint;
-			var segment;
-			for (var i = 0; i < charLength; i += 1) {
-				codePoint = string.charCodeAt(i);
-				segment = string[i];
-				if (isHighSurrogate(codePoint) && isLowSurrogate(string.charCodeAt(i + 1))) {
-					i += 1;
-					segment += string[i];
-				}
-				curByteLength += getLength(segment);
-				if (curByteLength === byteLength) return string.slice(0, i + 1);
-				else if (curByteLength > byteLength) return string.slice(0, i - segment.length + 1);
-			}
-			return string;
-		};
-	}));
-	var require_browser$1 = __commonJSMin(((exports, module) => {
-		function isHighSurrogate(codePoint) {
-			return codePoint >= 55296 && codePoint <= 56319;
-		}
-		function isLowSurrogate(codePoint) {
-			return codePoint >= 56320 && codePoint <= 57343;
-		}
-		module.exports = function getByteLength(string) {
-			if (typeof string !== "string") throw new Error("Input must be string");
-			var charLength = string.length;
-			var byteLength = 0;
-			var codePoint = null;
-			var prevCodePoint = null;
-			for (var i = 0; i < charLength; i++) {
-				codePoint = string.charCodeAt(i);
-				if (isLowSurrogate(codePoint)) {
-					if (prevCodePoint != null && isHighSurrogate(prevCodePoint)) byteLength += 1;
-					else byteLength += 3;
-				} else if (codePoint <= 127) byteLength += 1;
-				else if (codePoint >= 128 && codePoint <= 2047) byteLength += 2;
-				else if (codePoint >= 2048 && codePoint <= 65535) byteLength += 3;
-				prevCodePoint = codePoint;
-			}
-			return byteLength;
-		};
-	}));
-	var require_browser = __commonJSMin(((exports, module) => {
-		var truncate = require_truncate();
-		var getLength = require_browser$1();
-		module.exports = truncate.bind(null, getLength);
-	}));
-	var import_sanitize_filename = __toESM(__commonJSMin(((exports, module) => {
-		var truncate = require_browser();
-		var illegalRe = /[\/\?<>\\:\*\|"]/g;
-		var controlRe = /[\x00-\x1f\x80-\x9f]/g;
-		var reservedRe = /^\.+$/;
-		var windowsReservedRe = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
-		var windowsTrailingRe = /[\. ]+$/;
-		function sanitize(input, replacement) {
-			if (typeof input !== "string") throw new Error("Input must be string");
-			return truncate(input.replace(illegalRe, replacement).replace(controlRe, replacement).replace(reservedRe, replacement).replace(windowsReservedRe, replacement).replace(windowsTrailingRe, replacement), 255);
-		}
-		module.exports = function(input, options) {
-			var replacement = options && options.replacement || "";
-			var output = sanitize(input, replacement);
-			if (replacement === "") return output;
-			return sanitize(output, "");
-		};
-	}))(), 1);
-	function noop() {}
-	function nonNullable(x) {
-		return x != null;
-	}
-	function onloadSafe(fn) {
-		if (document.readyState === "complete") fn();
-		else window.addEventListener("load", fn);
-	}
-	var _WORKER_SRC = "onmessage=function(e){setTimeout(function(){postMessage(e.data)},e.data.ms)}";
-	var _sleepWorker = null;
-	var _sleepWorkerFailed = false;
-	var _pendingResolves = new Map();
-	var _sleepIdCounter = 0;
-	function _getSleepWorker() {
-		if (_sleepWorkerFailed) return null;
-		if (_sleepWorker) return _sleepWorker;
-		try {
-			const blob = new Blob([_WORKER_SRC], { type: "application/javascript" });
-			const url = URL.createObjectURL(blob);
-			const w = new Worker(url);
-			URL.revokeObjectURL(url);
-			w.onmessage = (e) => {
-				const resolve = _pendingResolves.get(e.data.id);
-				if (resolve) {
-					_pendingResolves.delete(e.data.id);
-					resolve();
-				}
-			};
-			w.onerror = () => {
-				_sleepWorkerFailed = true;
-				_sleepWorker = null;
-				for (const resolve of _pendingResolves.values()) resolve();
-				_pendingResolves.clear();
-			};
-			_sleepWorker = w;
-			return w;
-		} catch {
-			_sleepWorkerFailed = true;
-			return null;
-		}
-	}
-	function sleep(ms) {
-		if (ms <= 0) return Promise.resolve();
-		const worker = _getSleepWorker();
-		if (!worker) return new Promise((resolve) => setTimeout(resolve, ms));
-		return new Promise((resolve) => {
-			const id = _sleepIdCounter++;
-			_pendingResolves.set(id, resolve);
-			worker.postMessage({
-				id,
-				ms
-			});
-		});
-	}
-	function dateStr(date = new Date()) {
-		return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-	}
-	function timestamp() {
-		return new Date().toISOString().replace(/:/g, "-").replace(/\..+/, "");
-	}
-	function getColorScheme() {
-		const root = document.documentElement;
-		const theme = root.getAttribute("data-theme");
-		if (theme === "light" || theme === "dark") return theme;
-		if (root.classList.contains("dark")) return "dark";
-		if (root.classList.contains("light")) return "light";
-		const scheme = getComputedStyle(root).colorScheme;
-		if (scheme === "light" || scheme === "dark") return scheme;
-		return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-	}
-	function unixTimestampToISOString(timestamp) {
-		if (!timestamp) return "";
-		return new Date(timestamp * 1e3).toISOString();
-	}
-	function jsonlStringify(list) {
-		return list.map((msg) => JSON.stringify(msg)).join("\n");
-	}
-	function downloadFile(filename, type, content) {
-		const blob = content instanceof Blob ? content : new Blob([content], { type });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement("a");
-		a.href = url;
-		a.download = filename;
-		document.body.appendChild(a);
-		a.click();
-		document.body.removeChild(a);
-		setTimeout(() => URL.revokeObjectURL(url), 1e3);
-	}
-	function normalizeProjectName(projectName) {
-		return projectName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-	}
-	function partSuffix(partInfo) {
-		if (!partInfo || partInfo.total <= 1) return "";
-		const pad = (n) => String(n).padStart(2, "0");
-		return `-part-${pad(partInfo.part)}-of-${pad(partInfo.total)}`;
-	}
-	function buildZipFileName(format, projectName, partInfo) {
-		const suffix = partSuffix(partInfo);
-		if (projectName) return `chatgpt-export-${format}-project-${normalizeProjectName(projectName)}${suffix}.zip`;
-		return `chatgpt-export-${format}${suffix}.zip`;
-	}
-	function buildJsonBatchFileName(projectName, partInfo) {
-		const suffix = partSuffix(partInfo);
-		if (projectName) return `chatgpt-export-project-${normalizeProjectName(projectName)}${suffix}.json`;
-		return `chatgpt-export${suffix}.json`;
-	}
-	function getFileNameWithFormat(format, ext, { title = document.title, chatId = "", createTime = Math.floor(Date.now() / 1e3), updateTime = Math.floor(Date.now() / 1e3) } = {}) {
-		const _title = (0, import_sanitize_filename.default)(title).replace(/\s+/g, "_");
-		const _createTime = unixTimestampToISOString(createTime);
-		const _updateTime = unixTimestampToISOString(updateTime);
-		return format.replace("{title}", _title).replace("{date}", dateStr()).replace("{timestamp}", timestamp()).replace("{chat_id}", chatId).replace("{create_time}", _createTime).replace("{update_time}", _updateTime).concat(`.${ext}`);
-	}
-	var CodeRegex = /(```[\s\S]*?(?:```|$)|`[^`\n]+`)/;
-	var MathRegex = new RegExp([
-		/(?<blockStart>^|\n)(?<indent>[ \t]*)\\\[(?<block>[\s\S]+?)\\\][ \t]*(?=\n|$)/.source,
-		/\\\[(?<display>[\s\S]+?)\\\]/.source,
-		/\\\((?<inline>[\s\S]+?)\\\)/.source,
-		/(?<dollarBlock>\$\$[\s\S]+?\$\$)/.source,
-		/(?<=^|\s)(?<dollarInline>\$[^\s$][^$\n]*\$)(?=\s|$)/.source
-	].join("|"), "g");
-	function protectMath(input) {
-		const formulas = [];
-		const placeholder = (formula) => `╬${formulas.push(formula) - 1}╬`;
-		const text = input.split(CodeRegex).map((part, index) => {
-			if (index % 2 === 1) return part;
-			return part.replace(MathRegex, (...args) => {
-				const groups = args.at(-1);
-				if (groups.block != null) {
-					const { blockStart = "", indent = "" } = groups;
-					return `${blockStart}${indent}${placeholder(`$$\n${groups.block.trim()}\n${indent}$$`)}`;
-				}
-				if (groups.display != null) return placeholder(`$$${groups.display.trim()}$$`);
-				if (groups.inline != null) return placeholder(`$${groups.inline.trim()}$`);
-				return placeholder(groups.dollarBlock ?? groups.dollarInline ?? "");
-			});
-		}).join("");
-		const restore = (output, escape = (formula) => formula) => output.replace(/╬(\d+)╬/g, (match, index) => {
-			const formula = formulas[Number(index)];
-			return formula == null ? match : escape(formula);
-		});
-		return {
-			text,
-			restore
-		};
-	}
-	function toBracketDelimiters(formula) {
-		const display = /^\$\$([\s\S]*)\$\$$/.exec(formula);
-		if (display) return `\\[${display[1]}\\]`;
-		return `\\(${formula.slice(1, -1)}\\)`;
-	}
-	var Schema = class {
-		constructor(property, normal, space) {
-			this.property = property;
-			this.normal = normal;
-			if (space) this.space = space;
-		}
-	};
-	Schema.prototype.property = {};
-	Schema.prototype.normal = {};
-	Schema.prototype.space = null;
-	function merge(definitions, space) {
-		const property = {};
-		const normal = {};
-		let index = -1;
-		while (++index < definitions.length) {
-			Object.assign(property, definitions[index].property);
-			Object.assign(normal, definitions[index].normal);
-		}
-		return new Schema(property, normal, space);
-	}
-	function normalize(value) {
-		return value.toLowerCase();
-	}
-	var Info = class {
-		constructor(property, attribute) {
-			this.property = property;
-			this.attribute = attribute;
-		}
-	};
-	Info.prototype.space = null;
-	Info.prototype.boolean = false;
-	Info.prototype.booleanish = false;
-	Info.prototype.overloadedBoolean = false;
-	Info.prototype.number = false;
-	Info.prototype.commaSeparated = false;
-	Info.prototype.spaceSeparated = false;
-	Info.prototype.commaOrSpaceSeparated = false;
-	Info.prototype.mustUseProperty = false;
-	Info.prototype.defined = false;
-	var types_exports = __exportAll({
-		boolean: () => boolean,
-		booleanish: () => booleanish,
-		commaOrSpaceSeparated: () => commaOrSpaceSeparated,
-		commaSeparated: () => commaSeparated,
-		number: () => number,
-		overloadedBoolean: () => overloadedBoolean,
-		spaceSeparated: () => spaceSeparated
-	});
-	var powers = 0;
-	var boolean = increment();
-	var booleanish = increment();
-	var overloadedBoolean = increment();
-	var number = increment();
-	var spaceSeparated = increment();
-	var commaSeparated = increment();
-	var commaOrSpaceSeparated = increment();
-	function increment() {
-		return 2 ** ++powers;
-	}
-	var checks = Object.keys(types_exports);
-	var DefinedInfo = class extends Info {
-		constructor(property, attribute, mask, space) {
-			let index = -1;
-			super(property, attribute);
-			mark(this, "space", space);
-			if (typeof mask === "number") while (++index < checks.length) {
-				const check = checks[index];
-				mark(this, checks[index], (mask & types_exports[check]) === types_exports[check]);
-			}
-		}
-	};
-	DefinedInfo.prototype.defined = true;
-	function mark(values, key, value) {
-		if (value) values[key] = value;
-	}
-	var own$7 = {}.hasOwnProperty;
-	function create(definition) {
-		const property = {};
-		const normal = {};
-		let prop;
-		for (prop in definition.properties) if (own$7.call(definition.properties, prop)) {
-			const value = definition.properties[prop];
-			const info = new DefinedInfo(prop, definition.transform(definition.attributes || {}, prop), value, definition.space);
-			if (definition.mustUseProperty && definition.mustUseProperty.includes(prop)) info.mustUseProperty = true;
-			property[prop] = info;
-			normal[normalize(prop)] = prop;
-			normal[normalize(info.attribute)] = prop;
-		}
-		return new Schema(property, normal, definition.space);
-	}
-	var xlink = create({
-		space: "xlink",
-		transform(_, prop) {
-			return "xlink:" + prop.slice(5).toLowerCase();
-		},
-		properties: {
-			xLinkActuate: null,
-			xLinkArcRole: null,
-			xLinkHref: null,
-			xLinkRole: null,
-			xLinkShow: null,
-			xLinkTitle: null,
-			xLinkType: null
-		}
-	});
-	var xml = create({
-		space: "xml",
-		transform(_, prop) {
-			return "xml:" + prop.slice(3).toLowerCase();
-		},
-		properties: {
-			xmlLang: null,
-			xmlBase: null,
-			xmlSpace: null
-		}
-	});
-	function caseSensitiveTransform(attributes, attribute) {
-		return attribute in attributes ? attributes[attribute] : attribute;
-	}
-	function caseInsensitiveTransform(attributes, property) {
-		return caseSensitiveTransform(attributes, property.toLowerCase());
-	}
-	var xmlns = create({
-		space: "xmlns",
-		attributes: { xmlnsxlink: "xmlns:xlink" },
-		transform: caseInsensitiveTransform,
-		properties: {
-			xmlns: null,
-			xmlnsXLink: null
-		}
-	});
-	var aria = create({
-		transform(_, prop) {
-			return prop === "role" ? prop : "aria-" + prop.slice(4).toLowerCase();
-		},
-		properties: {
-			ariaActiveDescendant: null,
-			ariaAtomic: booleanish,
-			ariaAutoComplete: null,
-			ariaBusy: booleanish,
-			ariaChecked: booleanish,
-			ariaColCount: number,
-			ariaColIndex: number,
-			ariaColSpan: number,
-			ariaControls: spaceSeparated,
-			ariaCurrent: null,
-			ariaDescribedBy: spaceSeparated,
-			ariaDetails: null,
-			ariaDisabled: booleanish,
-			ariaDropEffect: spaceSeparated,
-			ariaErrorMessage: null,
-			ariaExpanded: booleanish,
-			ariaFlowTo: spaceSeparated,
-			ariaGrabbed: booleanish,
-			ariaHasPopup: null,
-			ariaHidden: booleanish,
-			ariaInvalid: null,
-			ariaKeyShortcuts: null,
-			ariaLabel: null,
-			ariaLabelledBy: spaceSeparated,
-			ariaLevel: number,
-			ariaLive: null,
-			ariaModal: booleanish,
-			ariaMultiLine: booleanish,
-			ariaMultiSelectable: booleanish,
-			ariaOrientation: null,
-			ariaOwns: spaceSeparated,
-			ariaPlaceholder: null,
-			ariaPosInSet: number,
-			ariaPressed: booleanish,
-			ariaReadOnly: booleanish,
-			ariaRelevant: null,
-			ariaRequired: booleanish,
-			ariaRoleDescription: spaceSeparated,
-			ariaRowCount: number,
-			ariaRowIndex: number,
-			ariaRowSpan: number,
-			ariaSelected: booleanish,
-			ariaSetSize: number,
-			ariaSort: null,
-			ariaValueMax: number,
-			ariaValueMin: number,
-			ariaValueNow: number,
-			ariaValueText: null,
-			role: null
-		}
-	});
-	var html$5 = create({
-		space: "html",
-		attributes: {
-			acceptcharset: "accept-charset",
-			classname: "class",
-			htmlfor: "for",
-			httpequiv: "http-equiv"
-		},
-		transform: caseInsensitiveTransform,
-		mustUseProperty: [
-			"checked",
-			"multiple",
-			"muted",
-			"selected"
-		],
-		properties: {
-			abbr: null,
-			accept: commaSeparated,
-			acceptCharset: spaceSeparated,
-			accessKey: spaceSeparated,
-			action: null,
-			allow: null,
-			allowFullScreen: boolean,
-			allowPaymentRequest: boolean,
-			allowUserMedia: boolean,
-			alt: null,
-			as: null,
-			async: boolean,
-			autoCapitalize: null,
-			autoComplete: spaceSeparated,
-			autoFocus: boolean,
-			autoPlay: boolean,
-			capture: boolean,
-			charSet: null,
-			checked: boolean,
-			cite: null,
-			className: spaceSeparated,
-			cols: number,
-			colSpan: null,
-			content: null,
-			contentEditable: booleanish,
-			controls: boolean,
-			controlsList: spaceSeparated,
-			coords: number | commaSeparated,
-			crossOrigin: null,
-			data: null,
-			dateTime: null,
-			decoding: null,
-			default: boolean,
-			defer: boolean,
-			dir: null,
-			dirName: null,
-			disabled: boolean,
-			download: overloadedBoolean,
-			draggable: booleanish,
-			encType: null,
-			enterKeyHint: null,
-			form: null,
-			formAction: null,
-			formEncType: null,
-			formMethod: null,
-			formNoValidate: boolean,
-			formTarget: null,
-			headers: spaceSeparated,
-			height: number,
-			hidden: boolean,
-			high: number,
-			href: null,
-			hrefLang: null,
-			htmlFor: spaceSeparated,
-			httpEquiv: spaceSeparated,
-			id: null,
-			imageSizes: null,
-			imageSrcSet: null,
-			inputMode: null,
-			integrity: null,
-			is: null,
-			isMap: boolean,
-			itemId: null,
-			itemProp: spaceSeparated,
-			itemRef: spaceSeparated,
-			itemScope: boolean,
-			itemType: spaceSeparated,
-			kind: null,
-			label: null,
-			lang: null,
-			language: null,
-			list: null,
-			loading: null,
-			loop: boolean,
-			low: number,
-			manifest: null,
-			max: null,
-			maxLength: number,
-			media: null,
-			method: null,
-			min: null,
-			minLength: number,
-			multiple: boolean,
-			muted: boolean,
-			name: null,
-			nonce: null,
-			noModule: boolean,
-			noValidate: boolean,
-			onAbort: null,
-			onAfterPrint: null,
-			onAuxClick: null,
-			onBeforeMatch: null,
-			onBeforePrint: null,
-			onBeforeUnload: null,
-			onBlur: null,
-			onCancel: null,
-			onCanPlay: null,
-			onCanPlayThrough: null,
-			onChange: null,
-			onClick: null,
-			onClose: null,
-			onContextLost: null,
-			onContextMenu: null,
-			onContextRestored: null,
-			onCopy: null,
-			onCueChange: null,
-			onCut: null,
-			onDblClick: null,
-			onDrag: null,
-			onDragEnd: null,
-			onDragEnter: null,
-			onDragExit: null,
-			onDragLeave: null,
-			onDragOver: null,
-			onDragStart: null,
-			onDrop: null,
-			onDurationChange: null,
-			onEmptied: null,
-			onEnded: null,
-			onError: null,
-			onFocus: null,
-			onFormData: null,
-			onHashChange: null,
-			onInput: null,
-			onInvalid: null,
-			onKeyDown: null,
-			onKeyPress: null,
-			onKeyUp: null,
-			onLanguageChange: null,
-			onLoad: null,
-			onLoadedData: null,
-			onLoadedMetadata: null,
-			onLoadEnd: null,
-			onLoadStart: null,
-			onMessage: null,
-			onMessageError: null,
-			onMouseDown: null,
-			onMouseEnter: null,
-			onMouseLeave: null,
-			onMouseMove: null,
-			onMouseOut: null,
-			onMouseOver: null,
-			onMouseUp: null,
-			onOffline: null,
-			onOnline: null,
-			onPageHide: null,
-			onPageShow: null,
-			onPaste: null,
-			onPause: null,
-			onPlay: null,
-			onPlaying: null,
-			onPopState: null,
-			onProgress: null,
-			onRateChange: null,
-			onRejectionHandled: null,
-			onReset: null,
-			onResize: null,
-			onScroll: null,
-			onScrollEnd: null,
-			onSecurityPolicyViolation: null,
-			onSeeked: null,
-			onSeeking: null,
-			onSelect: null,
-			onSlotChange: null,
-			onStalled: null,
-			onStorage: null,
-			onSubmit: null,
-			onSuspend: null,
-			onTimeUpdate: null,
-			onToggle: null,
-			onUnhandledRejection: null,
-			onUnload: null,
-			onVolumeChange: null,
-			onWaiting: null,
-			onWheel: null,
-			open: boolean,
-			optimum: number,
-			pattern: null,
-			ping: spaceSeparated,
-			placeholder: null,
-			playsInline: boolean,
-			poster: null,
-			preload: null,
-			readOnly: boolean,
-			referrerPolicy: null,
-			rel: spaceSeparated,
-			required: boolean,
-			reversed: boolean,
-			rows: number,
-			rowSpan: number,
-			sandbox: spaceSeparated,
-			scope: null,
-			scoped: boolean,
-			seamless: boolean,
-			selected: boolean,
-			shape: null,
-			size: number,
-			sizes: null,
-			slot: null,
-			span: number,
-			spellCheck: booleanish,
-			src: null,
-			srcDoc: null,
-			srcLang: null,
-			srcSet: null,
-			start: number,
-			step: null,
-			style: null,
-			tabIndex: number,
-			target: null,
-			title: null,
-			translate: null,
-			type: null,
-			typeMustMatch: boolean,
-			useMap: null,
-			value: booleanish,
-			width: number,
-			wrap: null,
-			align: null,
-			aLink: null,
-			archive: spaceSeparated,
-			axis: null,
-			background: null,
-			bgColor: null,
-			border: number,
-			borderColor: null,
-			bottomMargin: number,
-			cellPadding: null,
-			cellSpacing: null,
-			char: null,
-			charOff: null,
-			classId: null,
-			clear: null,
-			code: null,
-			codeBase: null,
-			codeType: null,
-			color: null,
-			compact: boolean,
-			declare: boolean,
-			event: null,
-			face: null,
-			frame: null,
-			frameBorder: null,
-			hSpace: number,
-			leftMargin: number,
-			link: null,
-			longDesc: null,
-			lowSrc: null,
-			marginHeight: number,
-			marginWidth: number,
-			noResize: boolean,
-			noHref: boolean,
-			noShade: boolean,
-			noWrap: boolean,
-			object: null,
-			profile: null,
-			prompt: null,
-			rev: null,
-			rightMargin: number,
-			rules: null,
-			scheme: null,
-			scrolling: booleanish,
-			standby: null,
-			summary: null,
-			text: null,
-			topMargin: number,
-			valueType: null,
-			version: null,
-			vAlign: null,
-			vLink: null,
-			vSpace: number,
-			allowTransparency: null,
-			autoCorrect: null,
-			autoSave: null,
-			disablePictureInPicture: boolean,
-			disableRemotePlayback: boolean,
-			prefix: null,
-			property: null,
-			results: number,
-			security: null,
-			unselectable: null
-		}
-	});
-	var svg$1 = create({
-		space: "svg",
-		attributes: {
-			accentHeight: "accent-height",
-			alignmentBaseline: "alignment-baseline",
-			arabicForm: "arabic-form",
-			baselineShift: "baseline-shift",
-			capHeight: "cap-height",
-			className: "class",
-			clipPath: "clip-path",
-			clipRule: "clip-rule",
-			colorInterpolation: "color-interpolation",
-			colorInterpolationFilters: "color-interpolation-filters",
-			colorProfile: "color-profile",
-			colorRendering: "color-rendering",
-			crossOrigin: "crossorigin",
-			dataType: "datatype",
-			dominantBaseline: "dominant-baseline",
-			enableBackground: "enable-background",
-			fillOpacity: "fill-opacity",
-			fillRule: "fill-rule",
-			floodColor: "flood-color",
-			floodOpacity: "flood-opacity",
-			fontFamily: "font-family",
-			fontSize: "font-size",
-			fontSizeAdjust: "font-size-adjust",
-			fontStretch: "font-stretch",
-			fontStyle: "font-style",
-			fontVariant: "font-variant",
-			fontWeight: "font-weight",
-			glyphName: "glyph-name",
-			glyphOrientationHorizontal: "glyph-orientation-horizontal",
-			glyphOrientationVertical: "glyph-orientation-vertical",
-			hrefLang: "hreflang",
-			horizAdvX: "horiz-adv-x",
-			horizOriginX: "horiz-origin-x",
-			horizOriginY: "horiz-origin-y",
-			imageRendering: "image-rendering",
-			letterSpacing: "letter-spacing",
-			lightingColor: "lighting-color",
-			markerEnd: "marker-end",
-			markerMid: "marker-mid",
-			markerStart: "marker-start",
-			navDown: "nav-down",
-			navDownLeft: "nav-down-left",
-			navDownRight: "nav-down-right",
-			navLeft: "nav-left",
-			navNext: "nav-next",
-			navPrev: "nav-prev",
-			navRight: "nav-right",
-			navUp: "nav-up",
-			navUpLeft: "nav-up-left",
-			navUpRight: "nav-up-right",
-			onAbort: "onabort",
-			onActivate: "onactivate",
-			onAfterPrint: "onafterprint",
-			onBeforePrint: "onbeforeprint",
-			onBegin: "onbegin",
-			onCancel: "oncancel",
-			onCanPlay: "oncanplay",
-			onCanPlayThrough: "oncanplaythrough",
-			onChange: "onchange",
-			onClick: "onclick",
-			onClose: "onclose",
-			onCopy: "oncopy",
-			onCueChange: "oncuechange",
-			onCut: "oncut",
-			onDblClick: "ondblclick",
-			onDrag: "ondrag",
-			onDragEnd: "ondragend",
-			onDragEnter: "ondragenter",
-			onDragExit: "ondragexit",
-			onDragLeave: "ondragleave",
-			onDragOver: "ondragover",
-			onDragStart: "ondragstart",
-			onDrop: "ondrop",
-			onDurationChange: "ondurationchange",
-			onEmptied: "onemptied",
-			onEnd: "onend",
-			onEnded: "onended",
-			onError: "onerror",
-			onFocus: "onfocus",
-			onFocusIn: "onfocusin",
-			onFocusOut: "onfocusout",
-			onHashChange: "onhashchange",
-			onInput: "oninput",
-			onInvalid: "oninvalid",
-			onKeyDown: "onkeydown",
-			onKeyPress: "onkeypress",
-			onKeyUp: "onkeyup",
-			onLoad: "onload",
-			onLoadedData: "onloadeddata",
-			onLoadedMetadata: "onloadedmetadata",
-			onLoadStart: "onloadstart",
-			onMessage: "onmessage",
-			onMouseDown: "onmousedown",
-			onMouseEnter: "onmouseenter",
-			onMouseLeave: "onmouseleave",
-			onMouseMove: "onmousemove",
-			onMouseOut: "onmouseout",
-			onMouseOver: "onmouseover",
-			onMouseUp: "onmouseup",
-			onMouseWheel: "onmousewheel",
-			onOffline: "onoffline",
-			onOnline: "ononline",
-			onPageHide: "onpagehide",
-			onPageShow: "onpageshow",
-			onPaste: "onpaste",
-			onPause: "onpause",
-			onPlay: "onplay",
-			onPlaying: "onplaying",
-			onPopState: "onpopstate",
-			onProgress: "onprogress",
-			onRateChange: "onratechange",
-			onRepeat: "onrepeat",
-			onReset: "onreset",
-			onResize: "onresize",
-			onScroll: "onscroll",
-			onSeeked: "onseeked",
-			onSeeking: "onseeking",
-			onSelect: "onselect",
-			onShow: "onshow",
-			onStalled: "onstalled",
-			onStorage: "onstorage",
-			onSubmit: "onsubmit",
-			onSuspend: "onsuspend",
-			onTimeUpdate: "ontimeupdate",
-			onToggle: "ontoggle",
-			onUnload: "onunload",
-			onVolumeChange: "onvolumechange",
-			onWaiting: "onwaiting",
-			onZoom: "onzoom",
-			overlinePosition: "overline-position",
-			overlineThickness: "overline-thickness",
-			paintOrder: "paint-order",
-			panose1: "panose-1",
-			pointerEvents: "pointer-events",
-			referrerPolicy: "referrerpolicy",
-			renderingIntent: "rendering-intent",
-			shapeRendering: "shape-rendering",
-			stopColor: "stop-color",
-			stopOpacity: "stop-opacity",
-			strikethroughPosition: "strikethrough-position",
-			strikethroughThickness: "strikethrough-thickness",
-			strokeDashArray: "stroke-dasharray",
-			strokeDashOffset: "stroke-dashoffset",
-			strokeLineCap: "stroke-linecap",
-			strokeLineJoin: "stroke-linejoin",
-			strokeMiterLimit: "stroke-miterlimit",
-			strokeOpacity: "stroke-opacity",
-			strokeWidth: "stroke-width",
-			tabIndex: "tabindex",
-			textAnchor: "text-anchor",
-			textDecoration: "text-decoration",
-			textRendering: "text-rendering",
-			typeOf: "typeof",
-			underlinePosition: "underline-position",
-			underlineThickness: "underline-thickness",
-			unicodeBidi: "unicode-bidi",
-			unicodeRange: "unicode-range",
-			unitsPerEm: "units-per-em",
-			vAlphabetic: "v-alphabetic",
-			vHanging: "v-hanging",
-			vIdeographic: "v-ideographic",
-			vMathematical: "v-mathematical",
-			vectorEffect: "vector-effect",
-			vertAdvY: "vert-adv-y",
-			vertOriginX: "vert-origin-x",
-			vertOriginY: "vert-origin-y",
-			wordSpacing: "word-spacing",
-			writingMode: "writing-mode",
-			xHeight: "x-height",
-			playbackOrder: "playbackorder",
-			timelineBegin: "timelinebegin"
-		},
-		transform: caseSensitiveTransform,
-		properties: {
-			about: commaOrSpaceSeparated,
-			accentHeight: number,
-			accumulate: null,
-			additive: null,
-			alignmentBaseline: null,
-			alphabetic: number,
-			amplitude: number,
-			arabicForm: null,
-			ascent: number,
-			attributeName: null,
-			attributeType: null,
-			azimuth: number,
-			bandwidth: null,
-			baselineShift: null,
-			baseFrequency: null,
-			baseProfile: null,
-			bbox: null,
-			begin: null,
-			bias: number,
-			by: null,
-			calcMode: null,
-			capHeight: number,
-			className: spaceSeparated,
-			clip: null,
-			clipPath: null,
-			clipPathUnits: null,
-			clipRule: null,
-			color: null,
-			colorInterpolation: null,
-			colorInterpolationFilters: null,
-			colorProfile: null,
-			colorRendering: null,
-			content: null,
-			contentScriptType: null,
-			contentStyleType: null,
-			crossOrigin: null,
-			cursor: null,
-			cx: null,
-			cy: null,
-			d: null,
-			dataType: null,
-			defaultAction: null,
-			descent: number,
-			diffuseConstant: number,
-			direction: null,
-			display: null,
-			dur: null,
-			divisor: number,
-			dominantBaseline: null,
-			download: boolean,
-			dx: null,
-			dy: null,
-			edgeMode: null,
-			editable: null,
-			elevation: number,
-			enableBackground: null,
-			end: null,
-			event: null,
-			exponent: number,
-			externalResourcesRequired: null,
-			fill: null,
-			fillOpacity: number,
-			fillRule: null,
-			filter: null,
-			filterRes: null,
-			filterUnits: null,
-			floodColor: null,
-			floodOpacity: null,
-			focusable: null,
-			focusHighlight: null,
-			fontFamily: null,
-			fontSize: null,
-			fontSizeAdjust: null,
-			fontStretch: null,
-			fontStyle: null,
-			fontVariant: null,
-			fontWeight: null,
-			format: null,
-			fr: null,
-			from: null,
-			fx: null,
-			fy: null,
-			g1: commaSeparated,
-			g2: commaSeparated,
-			glyphName: commaSeparated,
-			glyphOrientationHorizontal: null,
-			glyphOrientationVertical: null,
-			glyphRef: null,
-			gradientTransform: null,
-			gradientUnits: null,
-			handler: null,
-			hanging: number,
-			hatchContentUnits: null,
-			hatchUnits: null,
-			height: null,
-			href: null,
-			hrefLang: null,
-			horizAdvX: number,
-			horizOriginX: number,
-			horizOriginY: number,
-			id: null,
-			ideographic: number,
-			imageRendering: null,
-			initialVisibility: null,
-			in: null,
-			in2: null,
-			intercept: number,
-			k: number,
-			k1: number,
-			k2: number,
-			k3: number,
-			k4: number,
-			kernelMatrix: commaOrSpaceSeparated,
-			kernelUnitLength: null,
-			keyPoints: null,
-			keySplines: null,
-			keyTimes: null,
-			kerning: null,
-			lang: null,
-			lengthAdjust: null,
-			letterSpacing: null,
-			lightingColor: null,
-			limitingConeAngle: number,
-			local: null,
-			markerEnd: null,
-			markerMid: null,
-			markerStart: null,
-			markerHeight: null,
-			markerUnits: null,
-			markerWidth: null,
-			mask: null,
-			maskContentUnits: null,
-			maskUnits: null,
-			mathematical: null,
-			max: null,
-			media: null,
-			mediaCharacterEncoding: null,
-			mediaContentEncodings: null,
-			mediaSize: number,
-			mediaTime: null,
-			method: null,
-			min: null,
-			mode: null,
-			name: null,
-			navDown: null,
-			navDownLeft: null,
-			navDownRight: null,
-			navLeft: null,
-			navNext: null,
-			navPrev: null,
-			navRight: null,
-			navUp: null,
-			navUpLeft: null,
-			navUpRight: null,
-			numOctaves: null,
-			observer: null,
-			offset: null,
-			onAbort: null,
-			onActivate: null,
-			onAfterPrint: null,
-			onBeforePrint: null,
-			onBegin: null,
-			onCancel: null,
-			onCanPlay: null,
-			onCanPlayThrough: null,
-			onChange: null,
-			onClick: null,
-			onClose: null,
-			onCopy: null,
-			onCueChange: null,
-			onCut: null,
-			onDblClick: null,
-			onDrag: null,
-			onDragEnd: null,
-			onDragEnter: null,
-			onDragExit: null,
-			onDragLeave: null,
-			onDragOver: null,
-			onDragStart: null,
-			onDrop: null,
-			onDurationChange: null,
-			onEmptied: null,
-			onEnd: null,
-			onEnded: null,
-			onError: null,
-			onFocus: null,
-			onFocusIn: null,
-			onFocusOut: null,
-			onHashChange: null,
-			onInput: null,
-			onInvalid: null,
-			onKeyDown: null,
-			onKeyPress: null,
-			onKeyUp: null,
-			onLoad: null,
-			onLoadedData: null,
-			onLoadedMetadata: null,
-			onLoadStart: null,
-			onMessage: null,
-			onMouseDown: null,
-			onMouseEnter: null,
-			onMouseLeave: null,
-			onMouseMove: null,
-			onMouseOut: null,
-			onMouseOver: null,
-			onMouseUp: null,
-			onMouseWheel: null,
-			onOffline: null,
-			onOnline: null,
-			onPageHide: null,
-			onPageShow: null,
-			onPaste: null,
-			onPause: null,
-			onPlay: null,
-			onPlaying: null,
-			onPopState: null,
-			onProgress: null,
-			onRateChange: null,
-			onRepeat: null,
-			onReset: null,
-			onResize: null,
-			onScroll: null,
-			onSeeked: null,
-			onSeeking: null,
-			onSelect: null,
-			onShow: null,
-			onStalled: null,
-			onStorage: null,
-			onSubmit: null,
-			onSuspend: null,
-			onTimeUpdate: null,
-			onToggle: null,
-			onUnload: null,
-			onVolumeChange: null,
-			onWaiting: null,
-			onZoom: null,
-			opacity: null,
-			operator: null,
-			order: null,
-			orient: null,
-			orientation: null,
-			origin: null,
-			overflow: null,
-			overlay: null,
-			overlinePosition: number,
-			overlineThickness: number,
-			paintOrder: null,
-			panose1: null,
-			path: null,
-			pathLength: number,
-			patternContentUnits: null,
-			patternTransform: null,
-			patternUnits: null,
-			phase: null,
-			ping: spaceSeparated,
-			pitch: null,
-			playbackOrder: null,
-			pointerEvents: null,
-			points: null,
-			pointsAtX: number,
-			pointsAtY: number,
-			pointsAtZ: number,
-			preserveAlpha: null,
-			preserveAspectRatio: null,
-			primitiveUnits: null,
-			propagate: null,
-			property: commaOrSpaceSeparated,
-			r: null,
-			radius: null,
-			referrerPolicy: null,
-			refX: null,
-			refY: null,
-			rel: commaOrSpaceSeparated,
-			rev: commaOrSpaceSeparated,
-			renderingIntent: null,
-			repeatCount: null,
-			repeatDur: null,
-			requiredExtensions: commaOrSpaceSeparated,
-			requiredFeatures: commaOrSpaceSeparated,
-			requiredFonts: commaOrSpaceSeparated,
-			requiredFormats: commaOrSpaceSeparated,
-			resource: null,
-			restart: null,
-			result: null,
-			rotate: null,
-			rx: null,
-			ry: null,
-			scale: null,
-			seed: null,
-			shapeRendering: null,
-			side: null,
-			slope: null,
-			snapshotTime: null,
-			specularConstant: number,
-			specularExponent: number,
-			spreadMethod: null,
-			spacing: null,
-			startOffset: null,
-			stdDeviation: null,
-			stemh: null,
-			stemv: null,
-			stitchTiles: null,
-			stopColor: null,
-			stopOpacity: null,
-			strikethroughPosition: number,
-			strikethroughThickness: number,
-			string: null,
-			stroke: null,
-			strokeDashArray: commaOrSpaceSeparated,
-			strokeDashOffset: null,
-			strokeLineCap: null,
-			strokeLineJoin: null,
-			strokeMiterLimit: number,
-			strokeOpacity: number,
-			strokeWidth: null,
-			style: null,
-			surfaceScale: number,
-			syncBehavior: null,
-			syncBehaviorDefault: null,
-			syncMaster: null,
-			syncTolerance: null,
-			syncToleranceDefault: null,
-			systemLanguage: commaOrSpaceSeparated,
-			tabIndex: number,
-			tableValues: null,
-			target: null,
-			targetX: number,
-			targetY: number,
-			textAnchor: null,
-			textDecoration: null,
-			textRendering: null,
-			textLength: null,
-			timelineBegin: null,
-			title: null,
-			transformBehavior: null,
-			type: null,
-			typeOf: commaOrSpaceSeparated,
-			to: null,
-			transform: null,
-			u1: null,
-			u2: null,
-			underlinePosition: number,
-			underlineThickness: number,
-			unicode: null,
-			unicodeBidi: null,
-			unicodeRange: null,
-			unitsPerEm: number,
-			values: null,
-			vAlphabetic: number,
-			vMathematical: number,
-			vectorEffect: null,
-			vHanging: number,
-			vIdeographic: number,
-			version: null,
-			vertAdvY: number,
-			vertOriginX: number,
-			vertOriginY: number,
-			viewBox: null,
-			viewTarget: null,
-			visibility: null,
-			width: null,
-			widths: null,
-			wordSpacing: null,
-			writingMode: null,
-			x: null,
-			x1: null,
-			x2: null,
-			xChannelSelector: null,
-			xHeight: number,
-			y: null,
-			y1: null,
-			y2: null,
-			yChannelSelector: null,
-			z: null,
-			zoomAndPan: null
-		}
-	});
-	var valid = /^data[-\w.:]+$/i;
-	var dash = /-[a-z]/g;
-	var cap = /[A-Z]/g;
-	function find(schema, value) {
-		const normal = normalize(value);
-		let prop = value;
-		let Type = Info;
-		if (normal in schema.normal) return schema.property[schema.normal[normal]];
-		if (normal.length > 4 && normal.slice(0, 4) === "data" && valid.test(value)) {
-			if (value.charAt(4) === "-") {
-				const rest = value.slice(5).replace(dash, camelcase);
-				prop = "data" + rest.charAt(0).toUpperCase() + rest.slice(1);
-			} else {
-				const rest = value.slice(4);
-				if (!dash.test(rest)) {
-					let dashes = rest.replace(cap, kebab);
-					if (dashes.charAt(0) !== "-") dashes = "-" + dashes;
-					value = "data" + dashes;
-				}
-			}
-			Type = DefinedInfo;
-		}
-		return new Type(prop, value);
-	}
-	function kebab($0) {
-		return "-" + $0.toLowerCase();
-	}
-	function camelcase($0) {
-		return $0.charAt(1).toUpperCase();
-	}
-	var html$4 = merge([
-		xml,
-		xlink,
-		xmlns,
-		aria,
-		html$5
-	], "html");
-	var svg = merge([
-		xml,
-		xlink,
-		xmlns,
-		aria,
-		svg$1
-	], "svg");
-	var htmlVoidElements = [
-		"area",
-		"base",
-		"basefont",
-		"bgsound",
-		"br",
-		"col",
-		"command",
-		"embed",
-		"frame",
-		"hr",
-		"image",
-		"img",
-		"input",
-		"isindex",
-		"keygen",
-		"link",
-		"menuitem",
-		"meta",
-		"nextid",
-		"param",
-		"source",
-		"track",
-		"wbr"
-	];
-	var own$6 = {}.hasOwnProperty;
-	function zwitch(key, options) {
-		const settings = options || {};
-		function one(value, ...parameters) {
-			let fn = one.invalid;
-			const handlers = one.handlers;
-			if (value && own$6.call(value, key)) {
-				const id = String(value[key]);
-				fn = own$6.call(handlers, id) ? handlers[id] : one.unknown;
-			}
-			if (fn) return fn.call(this, value, ...parameters);
-		}
-		one.handlers = settings.handlers || {};
-		one.invalid = settings.invalid;
-		one.unknown = settings.unknown;
-		return one;
-	}
-	function core(value, options) {
-		value = value.replace(options.subset ? charactersToExpression(options.subset) : /["&'<>`]/g, basic);
-		if (options.subset || options.escapeOnly) return value;
-		return value.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, surrogate).replace(/[\x01-\t\v\f\x0E-\x1F\x7F\x81\x8D\x8F\x90\x9D\xA0-\uFFFF]/g, basic);
-		function surrogate(pair, index, all) {
-			return options.format((pair.charCodeAt(0) - 55296) * 1024 + pair.charCodeAt(1) - 56320 + 65536, all.charCodeAt(index + 2), options);
-		}
-		function basic(character, index, all) {
-			return options.format(character.charCodeAt(0), all.charCodeAt(index + 1), options);
-		}
-	}
-	function charactersToExpression(subset) {
-		const groups = [];
-		let index = -1;
-		while (++index < subset.length) groups.push(subset[index].replace(/[|\\{}()[\]^$+*?.]/g, "\\$&"));
-		return new RegExp("(?:" + groups.join("|") + ")", "g");
-	}
-	function toHexadecimal(code, next, omit) {
-		const value = "&#x" + code.toString(16).toUpperCase();
-		return omit && next && !/[\dA-Fa-f]/.test(String.fromCharCode(next)) ? value : value + ";";
-	}
-	function toDecimal(code, next, omit) {
-		const value = "&#" + String(code);
-		return omit && next && !/\d/.test(String.fromCharCode(next)) ? value : value + ";";
-	}
-	var characterEntitiesLegacy = [
-		"AElig",
-		"AMP",
-		"Aacute",
-		"Acirc",
-		"Agrave",
-		"Aring",
-		"Atilde",
-		"Auml",
-		"COPY",
-		"Ccedil",
-		"ETH",
-		"Eacute",
-		"Ecirc",
-		"Egrave",
-		"Euml",
-		"GT",
-		"Iacute",
-		"Icirc",
-		"Igrave",
-		"Iuml",
-		"LT",
-		"Ntilde",
-		"Oacute",
-		"Ocirc",
-		"Ograve",
-		"Oslash",
-		"Otilde",
-		"Ouml",
-		"QUOT",
-		"REG",
-		"THORN",
-		"Uacute",
-		"Ucirc",
-		"Ugrave",
-		"Uuml",
-		"Yacute",
-		"aacute",
-		"acirc",
-		"acute",
-		"aelig",
-		"agrave",
-		"amp",
-		"aring",
-		"atilde",
-		"auml",
-		"brvbar",
-		"ccedil",
-		"cedil",
-		"cent",
-		"copy",
-		"curren",
-		"deg",
-		"divide",
-		"eacute",
-		"ecirc",
-		"egrave",
-		"eth",
-		"euml",
-		"frac12",
-		"frac14",
-		"frac34",
-		"gt",
-		"iacute",
-		"icirc",
-		"iexcl",
-		"igrave",
-		"iquest",
-		"iuml",
-		"laquo",
-		"lt",
-		"macr",
-		"micro",
-		"middot",
-		"nbsp",
-		"not",
-		"ntilde",
-		"oacute",
-		"ocirc",
-		"ograve",
-		"ordf",
-		"ordm",
-		"oslash",
-		"otilde",
-		"ouml",
-		"para",
-		"plusmn",
-		"pound",
-		"quot",
-		"raquo",
-		"reg",
-		"sect",
-		"shy",
-		"sup1",
-		"sup2",
-		"sup3",
-		"szlig",
-		"thorn",
-		"times",
-		"uacute",
-		"ucirc",
-		"ugrave",
-		"uml",
-		"uuml",
-		"yacute",
-		"yen",
-		"yuml"
-	];
-	var characterEntitiesHtml4 = {
-		nbsp: "\xA0",
-		iexcl: "¡",
-		cent: "¢",
-		pound: "£",
-		curren: "¤",
-		yen: "¥",
-		brvbar: "¦",
-		sect: "§",
-		uml: "¨",
-		copy: "©",
-		ordf: "ª",
-		laquo: "«",
-		not: "¬",
-		shy: "­",
-		reg: "®",
-		macr: "¯",
-		deg: "°",
-		plusmn: "±",
-		sup2: "²",
-		sup3: "³",
-		acute: "´",
-		micro: "µ",
-		para: "¶",
-		middot: "·",
-		cedil: "¸",
-		sup1: "¹",
-		ordm: "º",
-		raquo: "»",
-		frac14: "¼",
-		frac12: "½",
-		frac34: "¾",
-		iquest: "¿",
-		Agrave: "À",
-		Aacute: "Á",
-		Acirc: "Â",
-		Atilde: "Ã",
-		Auml: "Ä",
-		Aring: "Å",
-		AElig: "Æ",
-		Ccedil: "Ç",
-		Egrave: "È",
-		Eacute: "É",
-		Ecirc: "Ê",
-		Euml: "Ë",
-		Igrave: "Ì",
-		Iacute: "Í",
-		Icirc: "Î",
-		Iuml: "Ï",
-		ETH: "Ð",
-		Ntilde: "Ñ",
-		Ograve: "Ò",
-		Oacute: "Ó",
-		Ocirc: "Ô",
-		Otilde: "Õ",
-		Ouml: "Ö",
-		times: "×",
-		Oslash: "Ø",
-		Ugrave: "Ù",
-		Uacute: "Ú",
-		Ucirc: "Û",
-		Uuml: "Ü",
-		Yacute: "Ý",
-		THORN: "Þ",
-		szlig: "ß",
-		agrave: "à",
-		aacute: "á",
-		acirc: "â",
-		atilde: "ã",
-		auml: "ä",
-		aring: "å",
-		aelig: "æ",
-		ccedil: "ç",
-		egrave: "è",
-		eacute: "é",
-		ecirc: "ê",
-		euml: "ë",
-		igrave: "ì",
-		iacute: "í",
-		icirc: "î",
-		iuml: "ï",
-		eth: "ð",
-		ntilde: "ñ",
-		ograve: "ò",
-		oacute: "ó",
-		ocirc: "ô",
-		otilde: "õ",
-		ouml: "ö",
-		divide: "÷",
-		oslash: "ø",
-		ugrave: "ù",
-		uacute: "ú",
-		ucirc: "û",
-		uuml: "ü",
-		yacute: "ý",
-		thorn: "þ",
-		yuml: "ÿ",
-		fnof: "ƒ",
-		Alpha: "Α",
-		Beta: "Β",
-		Gamma: "Γ",
-		Delta: "Δ",
-		Epsilon: "Ε",
-		Zeta: "Ζ",
-		Eta: "Η",
-		Theta: "Θ",
-		Iota: "Ι",
-		Kappa: "Κ",
-		Lambda: "Λ",
-		Mu: "Μ",
-		Nu: "Ν",
-		Xi: "Ξ",
-		Omicron: "Ο",
-		Pi: "Π",
-		Rho: "Ρ",
-		Sigma: "Σ",
-		Tau: "Τ",
-		Upsilon: "Υ",
-		Phi: "Φ",
-		Chi: "Χ",
-		Psi: "Ψ",
-		Omega: "Ω",
-		alpha: "α",
-		beta: "β",
-		gamma: "γ",
-		delta: "δ",
-		epsilon: "ε",
-		zeta: "ζ",
-		eta: "η",
-		theta: "θ",
-		iota: "ι",
-		kappa: "κ",
-		lambda: "λ",
-		mu: "μ",
-		nu: "ν",
-		xi: "ξ",
-		omicron: "ο",
-		pi: "π",
-		rho: "ρ",
-		sigmaf: "ς",
-		sigma: "σ",
-		tau: "τ",
-		upsilon: "υ",
-		phi: "φ",
-		chi: "χ",
-		psi: "ψ",
-		omega: "ω",
-		thetasym: "ϑ",
-		upsih: "ϒ",
-		piv: "ϖ",
-		bull: "•",
-		hellip: "…",
-		prime: "′",
-		Prime: "″",
-		oline: "‾",
-		frasl: "⁄",
-		weierp: "℘",
-		image: "ℑ",
-		real: "ℜ",
-		trade: "™",
-		alefsym: "ℵ",
-		larr: "←",
-		uarr: "↑",
-		rarr: "→",
-		darr: "↓",
-		harr: "↔",
-		crarr: "↵",
-		lArr: "⇐",
-		uArr: "⇑",
-		rArr: "⇒",
-		dArr: "⇓",
-		hArr: "⇔",
-		forall: "∀",
-		part: "∂",
-		exist: "∃",
-		empty: "∅",
-		nabla: "∇",
-		isin: "∈",
-		notin: "∉",
-		ni: "∋",
-		prod: "∏",
-		sum: "∑",
-		minus: "−",
-		lowast: "∗",
-		radic: "√",
-		prop: "∝",
-		infin: "∞",
-		ang: "∠",
-		and: "∧",
-		or: "∨",
-		cap: "∩",
-		cup: "∪",
-		int: "∫",
-		there4: "∴",
-		sim: "∼",
-		cong: "≅",
-		asymp: "≈",
-		ne: "≠",
-		equiv: "≡",
-		le: "≤",
-		ge: "≥",
-		sub: "⊂",
-		sup: "⊃",
-		nsub: "⊄",
-		sube: "⊆",
-		supe: "⊇",
-		oplus: "⊕",
-		otimes: "⊗",
-		perp: "⊥",
-		sdot: "⋅",
-		lceil: "⌈",
-		rceil: "⌉",
-		lfloor: "⌊",
-		rfloor: "⌋",
-		lang: "〈",
-		rang: "〉",
-		loz: "◊",
-		spades: "♠",
-		clubs: "♣",
-		hearts: "♥",
-		diams: "♦",
-		quot: "\"",
-		amp: "&",
-		lt: "<",
-		gt: ">",
-		OElig: "Œ",
-		oelig: "œ",
-		Scaron: "Š",
-		scaron: "š",
-		Yuml: "Ÿ",
-		circ: "ˆ",
-		tilde: "˜",
-		ensp: " ",
-		emsp: " ",
-		thinsp: " ",
-		zwnj: "‌",
-		zwj: "‍",
-		lrm: "‎",
-		rlm: "‏",
-		ndash: "–",
-		mdash: "—",
-		lsquo: "‘",
-		rsquo: "’",
-		sbquo: "‚",
-		ldquo: "“",
-		rdquo: "”",
-		bdquo: "„",
-		dagger: "†",
-		Dagger: "‡",
-		permil: "‰",
-		lsaquo: "‹",
-		rsaquo: "›",
-		euro: "€"
-	};
-	var dangerous = [
-		"cent",
-		"copy",
-		"divide",
-		"gt",
-		"lt",
-		"not",
-		"para",
-		"times"
-	];
-	var own$5 = {}.hasOwnProperty;
-	var characters = {};
-	var key;
-	for (key in characterEntitiesHtml4) if (own$5.call(characterEntitiesHtml4, key)) characters[characterEntitiesHtml4[key]] = key;
-	function toNamed(code, next, omit, attribute) {
-		const character = String.fromCharCode(code);
-		if (own$5.call(characters, character)) {
-			const name = characters[character];
-			const value = "&" + name;
-			if (omit && characterEntitiesLegacy.includes(name) && !dangerous.includes(name) && (!attribute || next && next !== 61 && /[^\da-z]/i.test(String.fromCharCode(next)))) return value;
-			return value + ";";
-		}
-		return "";
-	}
-	function formatSmart(code, next, options) {
-		let numeric = toHexadecimal(code, next, options.omitOptionalSemicolons);
-		let named;
-		if (options.useNamedReferences || options.useShortestReferences) named = toNamed(code, next, options.omitOptionalSemicolons, options.attribute);
-		if ((options.useShortestReferences || !named) && options.useShortestReferences) {
-			const decimal = toDecimal(code, next, options.omitOptionalSemicolons);
-			if (decimal.length < numeric.length) numeric = decimal;
-		}
-		return named && (!options.useShortestReferences || named.length < numeric.length) ? named : numeric;
-	}
-	function stringifyEntities(value, options) {
-		return core(value, Object.assign({ format: formatSmart }, options));
-	}
-	function comment(node, _1, _2, state) {
-		return state.settings.bogusComments ? "<?" + stringifyEntities(node.value, Object.assign({}, state.settings.characterReferences, { subset: [">"] })) + ">" : "<!--" + node.value.replace(/^>|^->|<!--|-->|--!>|<!-$/g, encode) + "-->";
-		function encode($0) {
-			return stringifyEntities($0, Object.assign({}, state.settings.characterReferences, { subset: ["<", ">"] }));
-		}
-	}
-	function doctype(_1, _2, _3, state) {
-		return "<!" + (state.settings.upperDoctype ? "DOCTYPE" : "doctype") + (state.settings.tightDoctype ? "" : " ") + "html>";
-	}
-	function ccount(value, character) {
-		const source = String(value);
-		if (typeof character !== "string") throw new TypeError("Expected character");
-		let count = 0;
-		let index = source.indexOf(character);
-		while (index !== -1) {
-			count++;
-			index = source.indexOf(character, index + character.length);
-		}
-		return count;
-	}
-	function stringify$1(values, options) {
-		const settings = options || {};
-		return (values[values.length - 1] === "" ? [...values, ""] : values).join((settings.padRight ? " " : "") + "," + (settings.padLeft === false ? "" : " ")).trim();
-	}
-	function stringify(values) {
-		return values.join(" ").trim();
-	}
-	function whitespace(thing) {
-		const value = thing && typeof thing === "object" && thing.type === "text" ? thing.value || "" : thing;
-		return typeof value === "string" && value.replace(/[ \t\n\f\r]/g, "") === "";
-	}
-	var siblingAfter = siblings(1);
-	var siblingBefore = siblings(-1);
-	function siblings(increment) {
-		return sibling;
-		function sibling(parent, index, includeWhitespace) {
-			const siblings = parent ? parent.children : [];
-			let offset = (index || 0) + increment;
-			let next = siblings && siblings[offset];
-			if (!includeWhitespace) while (next && whitespace(next)) {
-				offset += increment;
-				next = siblings[offset];
-			}
-			return next;
-		}
-	}
-	var own$4 = {}.hasOwnProperty;
-	function omission(handlers) {
-		return omit;
-		function omit(node, index, parent) {
-			return own$4.call(handlers, node.tagName) && handlers[node.tagName](node, index, parent);
-		}
-	}
-	var closing = omission({
-		html: html$3,
-		head: headOrColgroupOrCaption,
-		body: body$1,
-		p,
-		li,
-		dt,
-		dd,
-		rt: rubyElement,
-		rp: rubyElement,
-		optgroup,
-		option,
-		menuitem,
-		colgroup: headOrColgroupOrCaption,
-		caption: headOrColgroupOrCaption,
-		thead,
-		tbody: tbody$1,
-		tfoot,
-		tr,
-		td: cells,
-		th: cells
-	});
-	function headOrColgroupOrCaption(_, index, parent) {
-		const next = siblingAfter(parent, index, true);
-		return !next || next.type !== "comment" && !(next.type === "text" && whitespace(next.value.charAt(0)));
-	}
-	function html$3(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type !== "comment";
-	}
-	function body$1(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type !== "comment";
-	}
-	function p(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return next ? next.type === "element" && (next.tagName === "address" || next.tagName === "article" || next.tagName === "aside" || next.tagName === "blockquote" || next.tagName === "details" || next.tagName === "div" || next.tagName === "dl" || next.tagName === "fieldset" || next.tagName === "figcaption" || next.tagName === "figure" || next.tagName === "footer" || next.tagName === "form" || next.tagName === "h1" || next.tagName === "h2" || next.tagName === "h3" || next.tagName === "h4" || next.tagName === "h5" || next.tagName === "h6" || next.tagName === "header" || next.tagName === "hgroup" || next.tagName === "hr" || next.tagName === "main" || next.tagName === "menu" || next.tagName === "nav" || next.tagName === "ol" || next.tagName === "p" || next.tagName === "pre" || next.tagName === "section" || next.tagName === "table" || next.tagName === "ul") : !parent || !(parent.type === "element" && (parent.tagName === "a" || parent.tagName === "audio" || parent.tagName === "del" || parent.tagName === "ins" || parent.tagName === "map" || parent.tagName === "noscript" || parent.tagName === "video"));
-	}
-	function li(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type === "element" && next.tagName === "li";
-	}
-	function dt(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return next && next.type === "element" && (next.tagName === "dt" || next.tagName === "dd");
-	}
-	function dd(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type === "element" && (next.tagName === "dt" || next.tagName === "dd");
-	}
-	function rubyElement(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type === "element" && (next.tagName === "rp" || next.tagName === "rt");
-	}
-	function optgroup(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type === "element" && next.tagName === "optgroup";
-	}
-	function option(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type === "element" && (next.tagName === "option" || next.tagName === "optgroup");
-	}
-	function menuitem(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type === "element" && (next.tagName === "menuitem" || next.tagName === "hr" || next.tagName === "menu");
-	}
-	function thead(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return next && next.type === "element" && (next.tagName === "tbody" || next.tagName === "tfoot");
-	}
-	function tbody$1(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type === "element" && (next.tagName === "tbody" || next.tagName === "tfoot");
-	}
-	function tfoot(_, index, parent) {
-		return !siblingAfter(parent, index);
-	}
-	function tr(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type === "element" && next.tagName === "tr";
-	}
-	function cells(_, index, parent) {
-		const next = siblingAfter(parent, index);
-		return !next || next.type === "element" && (next.tagName === "td" || next.tagName === "th");
-	}
-	var opening = omission({
-		html: html$2,
-		head,
-		body,
-		colgroup,
-		tbody
-	});
-	function html$2(node) {
-		const head = siblingAfter(node, -1);
-		return !head || head.type !== "comment";
-	}
-	function head(node) {
-		const children = node.children;
-		const seen = [];
-		let index = -1;
-		while (++index < children.length) {
-			const child = children[index];
-			if (child.type === "element" && (child.tagName === "title" || child.tagName === "base")) {
-				if (seen.includes(child.tagName)) return false;
-				seen.push(child.tagName);
-			}
-		}
-		return children.length > 0;
-	}
-	function body(node) {
-		const head = siblingAfter(node, -1, true);
-		return !head || head.type !== "comment" && !(head.type === "text" && whitespace(head.value.charAt(0))) && !(head.type === "element" && (head.tagName === "meta" || head.tagName === "link" || head.tagName === "script" || head.tagName === "style" || head.tagName === "template"));
-	}
-	function colgroup(node, index, parent) {
-		const previous = siblingBefore(parent, index);
-		const head = siblingAfter(node, -1, true);
-		if (parent && previous && previous.type === "element" && previous.tagName === "colgroup" && closing(previous, parent.children.indexOf(previous), parent)) return false;
-		return head && head.type === "element" && head.tagName === "col";
-	}
-	function tbody(node, index, parent) {
-		const previous = siblingBefore(parent, index);
-		const head = siblingAfter(node, -1);
-		if (parent && previous && previous.type === "element" && (previous.tagName === "thead" || previous.tagName === "tbody") && closing(previous, parent.children.indexOf(previous), parent)) return false;
-		return head && head.type === "element" && head.tagName === "tr";
-	}
-	var constants = {
-		name: [["	\n\f\r &/=>".split(""), "	\n\f\r \"&'/=>`".split("")], ["\0	\n\f\r \"&'/<=>".split(""), "\0	\n\f\r \"&'/<=>`".split("")]],
-		unquoted: [["	\n\f\r &>".split(""), "\0	\n\f\r \"&'<=>`".split("")], ["\0	\n\f\r \"&'<=>`".split(""), "\0	\n\f\r \"&'<=>`".split("")]],
-		single: [["&'".split(""), "\"&'`".split("")], ["\0&'".split(""), "\0\"&'`".split("")]],
-		double: [["\"&".split(""), "\"&'`".split("")], ["\0\"&".split(""), "\0\"&'`".split("")]]
-	};
-	function element$1(node, index, parent, state) {
-		const schema = state.schema;
-		const omit = schema.space === "svg" ? false : state.settings.omitOptionalTags;
-		let selfClosing = schema.space === "svg" ? state.settings.closeEmptyElements : state.settings.voids.includes(node.tagName.toLowerCase());
-		const parts = [];
-		let last;
-		if (schema.space === "html" && node.tagName === "svg") state.schema = svg;
-		const attrs = serializeAttributes(state, node.properties);
-		const content = state.all(schema.space === "html" && node.tagName === "template" ? node.content : node);
-		state.schema = schema;
-		if (content) selfClosing = false;
-		if (attrs || !omit || !opening(node, index, parent)) {
-			parts.push("<", node.tagName, attrs ? " " + attrs : "");
-			if (selfClosing && (schema.space === "svg" || state.settings.closeSelfClosing)) {
-				last = attrs.charAt(attrs.length - 1);
-				if (!state.settings.tightSelfClosing || last === "/" || last && last !== "\"" && last !== "'") parts.push(" ");
-				parts.push("/");
-			}
-			parts.push(">");
-		}
-		parts.push(content);
-		if (!selfClosing && (!omit || !closing(node, index, parent))) parts.push("</" + node.tagName + ">");
-		return parts.join("");
-	}
-	function serializeAttributes(state, props) {
-		const values = [];
-		let index = -1;
-		let key;
-		if (props) {
-			for (key in props) if (props[key] !== void 0 && props[key] !== null) {
-				const value = serializeAttribute(state, key, props[key]);
-				if (value) values.push(value);
-			}
-		}
-		while (++index < values.length) {
-			const last = state.settings.tightAttributes ? values[index].charAt(values[index].length - 1) : null;
-			if (index !== values.length - 1 && last !== "\"" && last !== "'") values[index] += " ";
-		}
-		return values.join("");
-	}
-	function serializeAttribute(state, key, value) {
-		const info = find(state.schema, key);
-		const x = state.settings.allowParseErrors && state.schema.space === "html" ? 0 : 1;
-		const y = state.settings.allowDangerousCharacters ? 0 : 1;
-		let quote = state.quote;
-		let result;
-		if (info.overloadedBoolean && (value === info.attribute || value === "")) value = true;
-		else if (info.boolean || info.overloadedBoolean && typeof value !== "string") value = Boolean(value);
-		if (value === void 0 || value === null || value === false || typeof value === "number" && Number.isNaN(value)) return "";
-		const name = stringifyEntities(info.attribute, Object.assign({}, state.settings.characterReferences, { subset: constants.name[x][y] }));
-		if (value === true) return name;
-		value = Array.isArray(value) ? (info.commaSeparated ? stringify$1 : stringify)(value, { padLeft: !state.settings.tightCommaSeparatedLists }) : String(value);
-		if (state.settings.collapseEmptyAttributes && !value) return name;
-		if (state.settings.preferUnquoted) result = stringifyEntities(value, Object.assign({}, state.settings.characterReferences, {
-			subset: constants.unquoted[x][y],
-			attribute: true
-		}));
-		if (result !== value) {
-			if (state.settings.quoteSmart && ccount(value, quote) > ccount(value, state.alternative)) quote = state.alternative;
-			result = quote + stringifyEntities(value, Object.assign({}, state.settings.characterReferences, {
-				subset: (quote === "'" ? constants.single : constants.double)[x][y],
-				attribute: true
-			})) + quote;
-		}
-		return name + (result ? "=" + result : result);
-	}
-	function text$5(node, _, parent, state) {
-		return parent && parent.type === "element" && (parent.tagName === "script" || parent.tagName === "style") ? node.value : stringifyEntities(node.value, Object.assign({}, state.settings.characterReferences, { subset: ["<", "&"] }));
-	}
-	function raw(node, index, parent, state) {
-		return state.settings.allowDangerousHtml ? node.value : text$5(node, index, parent, state);
-	}
-	function root$2(node, _1, _2, state) {
-		return state.all(node);
-	}
-	var handle$1 = zwitch("type", {
-		invalid: invalid$1,
-		unknown: unknown$1,
-		handlers: {
-			comment,
-			doctype,
-			element: element$1,
-			raw,
-			root: root$2,
-			text: text$5
-		}
-	});
-	function invalid$1(node) {
-		throw new Error("Expected node, not `" + node + "`");
-	}
-	function unknown$1(node) {
-		throw new Error("Cannot compile unknown node `" + node.type + "`");
-	}
-	function toHtml$1(tree, options) {
-		const options_ = options || {};
-		const quote = options_.quote || "\"";
-		const alternative = quote === "\"" ? "'" : "\"";
-		if (quote !== "\"" && quote !== "'") throw new Error("Invalid quote `" + quote + "`, expected `'` or `\"`");
-		return {
-			one: one$2,
-			all: all$2,
-			settings: {
-				omitOptionalTags: options_.omitOptionalTags || false,
-				allowParseErrors: options_.allowParseErrors || false,
-				allowDangerousCharacters: options_.allowDangerousCharacters || false,
-				quoteSmart: options_.quoteSmart || false,
-				preferUnquoted: options_.preferUnquoted || false,
-				tightAttributes: options_.tightAttributes || false,
-				upperDoctype: options_.upperDoctype || false,
-				tightDoctype: options_.tightDoctype || false,
-				bogusComments: options_.bogusComments || false,
-				tightCommaSeparatedLists: options_.tightCommaSeparatedLists || false,
-				tightSelfClosing: options_.tightSelfClosing || false,
-				collapseEmptyAttributes: options_.collapseEmptyAttributes || false,
-				allowDangerousHtml: options_.allowDangerousHtml || false,
-				voids: options_.voids || htmlVoidElements,
-				characterReferences: options_.characterReferences || options_.entities || {},
-				closeSelfClosing: options_.closeSelfClosing || false,
-				closeEmptyElements: options_.closeEmptyElements || false
-			},
-			schema: options_.space === "svg" ? svg : html$4,
-			quote,
-			alternative
-		}.one(Array.isArray(tree) ? {
-			type: "root",
-			children: tree
-		} : tree, void 0, void 0);
-	}
-	function one$2(node, index, parent) {
-		return handle$1(node, index, parent, this);
-	}
-	function all$2(parent) {
-		const results = [];
-		const children = parent && parent.children || [];
-		let index = -1;
-		while (++index < children.length) results[index] = this.one(children[index], index, parent);
-		return results.join("");
-	}
-	var emptyOptions = {};
-	function toString(value, options) {
-		const settings = options || emptyOptions;
-		return one$1(value, typeof settings.includeImageAlt === "boolean" ? settings.includeImageAlt : true, typeof settings.includeHtml === "boolean" ? settings.includeHtml : true);
-	}
-	function one$1(value, includeImageAlt, includeHtml) {
-		if (node(value)) {
-			if ("value" in value) return value.type === "html" && !includeHtml ? "" : value.value;
-			if (includeImageAlt && "alt" in value && value.alt) return value.alt;
-			if ("children" in value) return all$1(value.children, includeImageAlt, includeHtml);
-		}
-		if (Array.isArray(value)) return all$1(value, includeImageAlt, includeHtml);
-		return "";
-	}
-	function all$1(values, includeImageAlt, includeHtml) {
-		const result = [];
-		let index = -1;
-		while (++index < values.length) result[index] = one$1(values[index], includeImageAlt, includeHtml);
-		return result.join("");
-	}
-	function node(value) {
-		return Boolean(value && typeof value === "object");
+	var element = document.createElement("i");
+	function decodeNamedCharacterReference(value) {
+		const characterReference = "&" + value + ";";
+		element.innerHTML = characterReference;
+		const char = element.textContent;
+		if (char.charCodeAt(char.length - 1) === 59 && value !== "semi") return false;
+		return char === characterReference ? false : char;
 	}
 	function splice(list, start, remove, items) {
 		const end = list.length;
@@ -4708,7 +721,7 @@
 		}
 		return items;
 	}
-	var hasOwnProperty = {}.hasOwnProperty;
+	var hasOwnProperty$1 = {}.hasOwnProperty;
 	function combineExtensions(extensions) {
 		const all = {};
 		let index = -1;
@@ -4718,11 +731,11 @@
 	function syntaxExtension(all, extension) {
 		let hook;
 		for (hook in extension) {
-			const left = (hasOwnProperty.call(all, hook) ? all[hook] : void 0) || (all[hook] = {});
+			const left = (hasOwnProperty$1.call(all, hook) ? all[hook] : void 0) || (all[hook] = {});
 			const right = extension[hook];
 			let code;
 			for (code in right) {
-				if (!hasOwnProperty.call(left, code)) left[code] = [];
+				if (!hasOwnProperty$1.call(left, code)) left[code] = [];
 				const value = right[code];
 				constructs(left[code], Array.isArray(value) ? value : value ? [value] : []);
 			}
@@ -4733,6 +746,41 @@
 		const before = [];
 		while (++index < list.length) (list[index].add === "after" ? existing : before).push(list[index]);
 		splice(existing, 0, 0, before);
+	}
+	function combineHtmlExtensions(htmlExtensions) {
+		const handlers = {};
+		let index = -1;
+		while (++index < htmlExtensions.length) htmlExtension(handlers, htmlExtensions[index]);
+		return handlers;
+	}
+	function htmlExtension(all, extension) {
+		let hook;
+		for (hook in extension) {
+			const left = (hasOwnProperty$1.call(all, hook) ? all[hook] : void 0) || (all[hook] = {});
+			const right = extension[hook];
+			let type;
+			if (right) for (type in right) left[type] = right[type];
+		}
+	}
+	function decodeNumericCharacterReference(value, base) {
+		const code = Number.parseInt(value, base);
+		if (code < 9 || code === 11 || code > 13 && code < 32 || code > 126 && code < 160 || code > 55295 && code < 57344 || code > 64975 && code < 65008 || (code & 65535) === 65535 || (code & 65535) === 65534 || code > 1114111) return "�";
+		return String.fromCharCode(code);
+	}
+	var characterReferences = {
+		"\"": "quot",
+		"&": "amp",
+		"<": "lt",
+		">": "gt"
+	};
+	function encode(value) {
+		return value.replace(/["&<>]/g, replace);
+		function replace(value) {
+			return "&" + characterReferences[value] + ";";
+		}
+	}
+	function normalizeIdentifier(value) {
+		return value.replace(/[\t\n\r ]+/g, " ").replace(/^ | $/g, "").toLowerCase().toUpperCase();
 	}
 	var unicodePunctuationRegex = /[!-/:-@[-`{-~\u00A1\u00A7\u00AB\u00B6\u00B7\u00BB\u00BF\u037E\u0387\u055A-\u055F\u0589\u058A\u05BE\u05C0\u05C3\u05C6\u05F3\u05F4\u0609\u060A\u060C\u060D\u061B\u061E\u061F\u066A-\u066D\u06D4\u0700-\u070D\u07F7-\u07F9\u0830-\u083E\u085E\u0964\u0965\u0970\u09FD\u0A76\u0AF0\u0C77\u0C84\u0DF4\u0E4F\u0E5A\u0E5B\u0F04-\u0F12\u0F14\u0F3A-\u0F3D\u0F85\u0FD0-\u0FD4\u0FD9\u0FDA\u104A-\u104F\u10FB\u1360-\u1368\u1400\u166E\u169B\u169C\u16EB-\u16ED\u1735\u1736\u17D4-\u17D6\u17D8-\u17DA\u1800-\u180A\u1944\u1945\u1A1E\u1A1F\u1AA0-\u1AA6\u1AA8-\u1AAD\u1B5A-\u1B60\u1BFC-\u1BFF\u1C3B-\u1C3F\u1C7E\u1C7F\u1CC0-\u1CC7\u1CD3\u2010-\u2027\u2030-\u2043\u2045-\u2051\u2053-\u205E\u207D\u207E\u208D\u208E\u2308-\u230B\u2329\u232A\u2768-\u2775\u27C5\u27C6\u27E6-\u27EF\u2983-\u2998\u29D8-\u29DB\u29FC\u29FD\u2CF9-\u2CFC\u2CFE\u2CFF\u2D70\u2E00-\u2E2E\u2E30-\u2E4F\u2E52\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u303D\u30A0\u30FB\uA4FE\uA4FF\uA60D-\uA60F\uA673\uA67E\uA6F2-\uA6F7\uA874-\uA877\uA8CE\uA8CF\uA8F8-\uA8FA\uA8FC\uA92E\uA92F\uA95F\uA9C1-\uA9CD\uA9DE\uA9DF\uAA5C-\uAA5F\uAADE\uAADF\uAAF0\uAAF1\uABEB\uFD3E\uFD3F\uFE10-\uFE19\uFE30-\uFE52\uFE54-\uFE61\uFE63\uFE68\uFE6A\uFE6B\uFF01-\uFF03\uFF05-\uFF0A\uFF0C-\uFF0F\uFF1A\uFF1B\uFF1F\uFF20\uFF3B-\uFF3D\uFF3F\uFF5B\uFF5D\uFF5F-\uFF65]/;
 	var asciiAlpha = regexCheck(/[A-Za-z]/);
@@ -4759,6 +807,534 @@
 		return check;
 		function check(code) {
 			return code !== null && regex.test(String.fromCharCode(code));
+		}
+	}
+	function sanitizeUri(url, protocol) {
+		const value = encode(normalizeUri(url || ""));
+		if (!protocol) return value;
+		const colon = value.indexOf(":");
+		const questionMark = value.indexOf("?");
+		const numberSign = value.indexOf("#");
+		const slash = value.indexOf("/");
+		if (colon < 0 || slash > -1 && colon > slash || questionMark > -1 && colon > questionMark || numberSign > -1 && colon > numberSign || protocol.test(value.slice(0, colon))) return value;
+		return "";
+	}
+	function normalizeUri(value) {
+		const result = [];
+		let index = -1;
+		let start = 0;
+		let skip = 0;
+		while (++index < value.length) {
+			const code = value.charCodeAt(index);
+			let replace = "";
+			if (code === 37 && asciiAlphanumeric(value.charCodeAt(index + 1)) && asciiAlphanumeric(value.charCodeAt(index + 2))) skip = 2;
+			else if (code < 128) {
+				if (!/[!#$&-;=?-Z_a-z~]/.test(String.fromCharCode(code))) replace = String.fromCharCode(code);
+			} else if (code > 55295 && code < 57344) {
+				const next = value.charCodeAt(index + 1);
+				if (code < 56320 && next > 56319 && next < 57344) {
+					replace = String.fromCharCode(code, next);
+					skip = 1;
+				} else replace = "�";
+			} else replace = String.fromCharCode(code);
+			if (replace) {
+				result.push(value.slice(start, index), encodeURIComponent(replace));
+				start = index + skip + 1;
+				replace = "";
+			}
+			if (skip) {
+				index += skip;
+				skip = 0;
+			}
+		}
+		return result.join("") + value.slice(start);
+	}
+	var hasOwnProperty = {}.hasOwnProperty;
+	var protocolHref = /^(https?|ircs?|mailto|xmpp)$/i;
+	var protocolSrc = /^https?$/i;
+	function compile(options = {}) {
+		let tags = true;
+		const definitions = {};
+		const buffers = [[]];
+		const mediaStack = [];
+		const tightStack = [];
+		const handlers = combineHtmlExtensions([{
+			enter: {
+				blockQuote: onenterblockquote,
+				codeFenced: onentercodefenced,
+				codeFencedFenceInfo: buffer,
+				codeFencedFenceMeta: buffer,
+				codeIndented: onentercodeindented,
+				codeText: onentercodetext,
+				content: onentercontent,
+				definition: onenterdefinition,
+				definitionDestinationString: onenterdefinitiondestinationstring,
+				definitionLabelString: buffer,
+				definitionTitleString: buffer,
+				emphasis: onenteremphasis,
+				htmlFlow: onenterhtmlflow,
+				htmlText: onenterhtml,
+				image: onenterimage,
+				label: buffer,
+				link: onenterlink,
+				listItemMarker: onenterlistitemmarker,
+				listItemValue: onenterlistitemvalue,
+				listOrdered: onenterlistordered,
+				listUnordered: onenterlistunordered,
+				paragraph: onenterparagraph,
+				reference: buffer,
+				resource: onenterresource,
+				resourceDestinationString: onenterresourcedestinationstring,
+				resourceTitleString: buffer,
+				setextHeading: onentersetextheading,
+				strong: onenterstrong
+			},
+			exit: {
+				atxHeading: onexitatxheading,
+				atxHeadingSequence: onexitatxheadingsequence,
+				autolinkEmail: onexitautolinkemail,
+				autolinkProtocol: onexitautolinkprotocol,
+				blockQuote: onexitblockquote,
+				characterEscapeValue: onexitdata,
+				characterReferenceMarkerHexadecimal: onexitcharacterreferencemarker,
+				characterReferenceMarkerNumeric: onexitcharacterreferencemarker,
+				characterReferenceValue: onexitcharacterreferencevalue,
+				codeFenced: onexitflowcode,
+				codeFencedFence: onexitcodefencedfence,
+				codeFencedFenceInfo: onexitcodefencedfenceinfo,
+				codeFencedFenceMeta: resume,
+				codeFlowValue: onexitcodeflowvalue,
+				codeIndented: onexitflowcode,
+				codeText: onexitcodetext,
+				codeTextData: onexitdata,
+				data: onexitdata,
+				definition: onexitdefinition,
+				definitionDestinationString: onexitdefinitiondestinationstring,
+				definitionLabelString: onexitdefinitionlabelstring,
+				definitionTitleString: onexitdefinitiontitlestring,
+				emphasis: onexitemphasis,
+				hardBreakEscape: onexithardbreak,
+				hardBreakTrailing: onexithardbreak,
+				htmlFlow: onexithtml,
+				htmlFlowData: onexitdata,
+				htmlText: onexithtml,
+				htmlTextData: onexitdata,
+				image: onexitmedia,
+				label: onexitlabel,
+				labelText: onexitlabeltext,
+				lineEnding: onexitlineending,
+				link: onexitmedia,
+				listOrdered: onexitlistordered,
+				listUnordered: onexitlistunordered,
+				paragraph: onexitparagraph,
+				reference: resume,
+				referenceString: onexitreferencestring,
+				resource: resume,
+				resourceDestinationString: onexitresourcedestinationstring,
+				resourceTitleString: onexitresourcetitlestring,
+				setextHeading: onexitsetextheading,
+				setextHeadingLineSequence: onexitsetextheadinglinesequence,
+				setextHeadingText: onexitsetextheadingtext,
+				strong: onexitstrong,
+				thematicBreak: onexitthematicbreak
+			}
+		}].concat(options.htmlExtensions || []));
+		const data = {
+			tightStack,
+			definitions
+		};
+		const context = {
+			lineEndingIfNeeded,
+			options,
+			encode: encode$1,
+			raw,
+			tag,
+			buffer,
+			resume,
+			setData,
+			getData
+		};
+		let lineEndingStyle = options.defaultLineEnding;
+		return compile;
+		function compile(events) {
+			let index = -1;
+			let start = 0;
+			const listStack = [];
+			let head = [];
+			let body = [];
+			while (++index < events.length) {
+				if (!lineEndingStyle && (events[index][1].type === "lineEnding" || events[index][1].type === "lineEndingBlank")) lineEndingStyle = events[index][2].sliceSerialize(events[index][1]);
+				if (events[index][1].type === "listOrdered" || events[index][1].type === "listUnordered") {
+					if (events[index][0] === "enter") listStack.push(index);
+					else prepareList(events.slice(listStack.pop(), index));
+				}
+				if (events[index][1].type === "definition") {
+					if (events[index][0] === "enter") {
+						body = push(body, events.slice(start, index));
+						start = index;
+					} else {
+						head = push(head, events.slice(start, index + 1));
+						start = index + 1;
+					}
+				}
+			}
+			head = push(head, body);
+			head = push(head, events.slice(start));
+			index = -1;
+			const result = head;
+			if (handlers.enter.null) handlers.enter.null.call(context);
+			while (++index < events.length) {
+				const handler = handlers[result[index][0]];
+				if (hasOwnProperty.call(handler, result[index][1].type)) handler[result[index][1].type].call(Object.assign({ sliceSerialize: result[index][2].sliceSerialize }, context), result[index][1]);
+			}
+			if (handlers.exit.null) handlers.exit.null.call(context);
+			return buffers[0].join("");
+		}
+		function prepareList(slice) {
+			const length = slice.length;
+			let index = 0;
+			let containerBalance = 0;
+			let loose = false;
+			let atMarker;
+			while (++index < length) {
+				const event = slice[index];
+				if (event[1]._container) {
+					atMarker = void 0;
+					if (event[0] === "enter") containerBalance++;
+					else containerBalance--;
+				} else switch (event[1].type) {
+					case "listItemPrefix":
+						if (event[0] === "exit") atMarker = true;
+						break;
+					case "linePrefix": break;
+					case "lineEndingBlank":
+						if (event[0] === "enter" && !containerBalance) {
+							if (atMarker) atMarker = void 0;
+							else loose = true;
+						}
+						break;
+					default: atMarker = void 0;
+				}
+			}
+			slice[0][1]._loose = loose;
+		}
+		function setData(key, value) {
+			data[key] = value;
+		}
+		function getData(key) {
+			return data[key];
+		}
+		function buffer() {
+			buffers.push([]);
+		}
+		function resume() {
+			return buffers.pop().join("");
+		}
+		function tag(value) {
+			if (!tags) return;
+			setData("lastWasTag", true);
+			buffers[buffers.length - 1].push(value);
+		}
+		function raw(value) {
+			setData("lastWasTag");
+			buffers[buffers.length - 1].push(value);
+		}
+		function lineEnding() {
+			raw(lineEndingStyle || "\n");
+		}
+		function lineEndingIfNeeded() {
+			const buffer = buffers[buffers.length - 1];
+			const slice = buffer[buffer.length - 1];
+			const previous = slice ? slice.charCodeAt(slice.length - 1) : null;
+			if (previous === 10 || previous === 13 || previous === null) return;
+			lineEnding();
+		}
+		function encode$1(value) {
+			return getData("ignoreEncode") ? value : encode(value);
+		}
+		function onenterlistordered(token) {
+			tightStack.push(!token._loose);
+			lineEndingIfNeeded();
+			tag("<ol");
+			setData("expectFirstItem", true);
+		}
+		function onenterlistunordered(token) {
+			tightStack.push(!token._loose);
+			lineEndingIfNeeded();
+			tag("<ul");
+			setData("expectFirstItem", true);
+		}
+		function onenterlistitemvalue(token) {
+			if (getData("expectFirstItem")) {
+				const value = Number.parseInt(this.sliceSerialize(token), 10);
+				if (value !== 1) tag(" start=\"" + encode$1(String(value)) + "\"");
+			}
+		}
+		function onenterlistitemmarker() {
+			if (getData("expectFirstItem")) tag(">");
+			else onexitlistitem();
+			lineEndingIfNeeded();
+			tag("<li>");
+			setData("expectFirstItem");
+			setData("lastWasTag");
+		}
+		function onexitlistordered() {
+			onexitlistitem();
+			tightStack.pop();
+			lineEnding();
+			tag("</ol>");
+		}
+		function onexitlistunordered() {
+			onexitlistitem();
+			tightStack.pop();
+			lineEnding();
+			tag("</ul>");
+		}
+		function onexitlistitem() {
+			if (getData("lastWasTag") && !getData("slurpAllLineEndings")) lineEndingIfNeeded();
+			tag("</li>");
+			setData("slurpAllLineEndings");
+		}
+		function onenterblockquote() {
+			tightStack.push(false);
+			lineEndingIfNeeded();
+			tag("<blockquote>");
+		}
+		function onexitblockquote() {
+			tightStack.pop();
+			lineEndingIfNeeded();
+			tag("</blockquote>");
+			setData("slurpAllLineEndings");
+		}
+		function onenterparagraph() {
+			if (!tightStack[tightStack.length - 1]) {
+				lineEndingIfNeeded();
+				tag("<p>");
+			}
+			setData("slurpAllLineEndings");
+		}
+		function onexitparagraph() {
+			if (tightStack[tightStack.length - 1]) setData("slurpAllLineEndings", true);
+			else tag("</p>");
+		}
+		function onentercodefenced() {
+			lineEndingIfNeeded();
+			tag("<pre><code");
+			setData("fencesCount", 0);
+		}
+		function onexitcodefencedfenceinfo() {
+			tag(" class=\"language-" + resume() + "\"");
+		}
+		function onexitcodefencedfence() {
+			const count = getData("fencesCount") || 0;
+			if (!count) {
+				tag(">");
+				setData("slurpOneLineEnding", true);
+			}
+			setData("fencesCount", count + 1);
+		}
+		function onentercodeindented() {
+			lineEndingIfNeeded();
+			tag("<pre><code>");
+		}
+		function onexitflowcode() {
+			const count = getData("fencesCount");
+			if (count !== void 0 && count < 2 && data.tightStack.length > 0 && !getData("lastWasTag")) lineEnding();
+			if (getData("flowCodeSeenData")) lineEndingIfNeeded();
+			tag("</code></pre>");
+			if (count !== void 0 && count < 2) lineEndingIfNeeded();
+			setData("flowCodeSeenData");
+			setData("fencesCount");
+			setData("slurpOneLineEnding");
+		}
+		function onenterimage() {
+			mediaStack.push({ image: true });
+			tags = void 0;
+		}
+		function onenterlink() {
+			mediaStack.push({});
+		}
+		function onexitlabeltext(token) {
+			mediaStack[mediaStack.length - 1].labelId = this.sliceSerialize(token);
+		}
+		function onexitlabel() {
+			mediaStack[mediaStack.length - 1].label = resume();
+		}
+		function onexitreferencestring(token) {
+			mediaStack[mediaStack.length - 1].referenceId = this.sliceSerialize(token);
+		}
+		function onenterresource() {
+			buffer();
+			mediaStack[mediaStack.length - 1].destination = "";
+		}
+		function onenterresourcedestinationstring() {
+			buffer();
+			setData("ignoreEncode", true);
+		}
+		function onexitresourcedestinationstring() {
+			mediaStack[mediaStack.length - 1].destination = resume();
+			setData("ignoreEncode");
+		}
+		function onexitresourcetitlestring() {
+			mediaStack[mediaStack.length - 1].title = resume();
+		}
+		function onexitmedia() {
+			let index = mediaStack.length - 1;
+			const media = mediaStack[index];
+			const id = media.referenceId || media.labelId;
+			const context = media.destination === void 0 ? definitions[normalizeIdentifier(id)] : media;
+			tags = true;
+			while (index--) if (mediaStack[index].image) {
+				tags = void 0;
+				break;
+			}
+			if (media.image) {
+				tag("<img src=\"" + sanitizeUri(context.destination, options.allowDangerousProtocol ? void 0 : protocolSrc) + "\" alt=\"");
+				raw(media.label);
+				tag("\"");
+			} else tag("<a href=\"" + sanitizeUri(context.destination, options.allowDangerousProtocol ? void 0 : protocolHref) + "\"");
+			tag(context.title ? " title=\"" + context.title + "\"" : "");
+			if (media.image) tag(" />");
+			else {
+				tag(">");
+				raw(media.label);
+				tag("</a>");
+			}
+			mediaStack.pop();
+		}
+		function onenterdefinition() {
+			buffer();
+			mediaStack.push({});
+		}
+		function onexitdefinitionlabelstring(token) {
+			resume();
+			mediaStack[mediaStack.length - 1].labelId = this.sliceSerialize(token);
+		}
+		function onenterdefinitiondestinationstring() {
+			buffer();
+			setData("ignoreEncode", true);
+		}
+		function onexitdefinitiondestinationstring() {
+			mediaStack[mediaStack.length - 1].destination = resume();
+			setData("ignoreEncode");
+		}
+		function onexitdefinitiontitlestring() {
+			mediaStack[mediaStack.length - 1].title = resume();
+		}
+		function onexitdefinition() {
+			const id = normalizeIdentifier(mediaStack[mediaStack.length - 1].labelId);
+			resume();
+			if (!hasOwnProperty.call(definitions, id)) definitions[id] = mediaStack[mediaStack.length - 1];
+			mediaStack.pop();
+		}
+		function onentercontent() {
+			setData("slurpAllLineEndings", true);
+		}
+		function onexitatxheadingsequence(token) {
+			if (getData("headingRank")) return;
+			setData("headingRank", this.sliceSerialize(token).length);
+			lineEndingIfNeeded();
+			tag("<h" + getData("headingRank") + ">");
+		}
+		function onentersetextheading() {
+			buffer();
+			setData("slurpAllLineEndings");
+		}
+		function onexitsetextheadingtext() {
+			setData("slurpAllLineEndings", true);
+		}
+		function onexitatxheading() {
+			tag("</h" + getData("headingRank") + ">");
+			setData("headingRank");
+		}
+		function onexitsetextheadinglinesequence(token) {
+			setData("headingRank", this.sliceSerialize(token).charCodeAt(0) === 61 ? 1 : 2);
+		}
+		function onexitsetextheading() {
+			const value = resume();
+			lineEndingIfNeeded();
+			tag("<h" + getData("headingRank") + ">");
+			raw(value);
+			tag("</h" + getData("headingRank") + ">");
+			setData("slurpAllLineEndings");
+			setData("headingRank");
+		}
+		function onexitdata(token) {
+			raw(encode$1(this.sliceSerialize(token)));
+		}
+		function onexitlineending(token) {
+			if (getData("slurpAllLineEndings")) return;
+			if (getData("slurpOneLineEnding")) {
+				setData("slurpOneLineEnding");
+				return;
+			}
+			if (getData("inCodeText")) {
+				raw(" ");
+				return;
+			}
+			raw(encode$1(this.sliceSerialize(token)));
+		}
+		function onexitcodeflowvalue(token) {
+			raw(encode$1(this.sliceSerialize(token)));
+			setData("flowCodeSeenData", true);
+		}
+		function onexithardbreak() {
+			tag("<br />");
+		}
+		function onenterhtmlflow() {
+			lineEndingIfNeeded();
+			onenterhtml();
+		}
+		function onexithtml() {
+			setData("ignoreEncode");
+		}
+		function onenterhtml() {
+			if (options.allowDangerousHtml) setData("ignoreEncode", true);
+		}
+		function onenteremphasis() {
+			tag("<em>");
+		}
+		function onenterstrong() {
+			tag("<strong>");
+		}
+		function onentercodetext() {
+			setData("inCodeText", true);
+			tag("<code>");
+		}
+		function onexitcodetext() {
+			setData("inCodeText");
+			tag("</code>");
+		}
+		function onexitemphasis() {
+			tag("</em>");
+		}
+		function onexitstrong() {
+			tag("</strong>");
+		}
+		function onexitthematicbreak() {
+			lineEndingIfNeeded();
+			tag("<hr />");
+		}
+		function onexitcharacterreferencemarker(token) {
+			setData("characterReferenceType", token.type);
+		}
+		function onexitcharacterreferencevalue(token) {
+			let value = this.sliceSerialize(token);
+			value = getData("characterReferenceType") ? decodeNumericCharacterReference(value, getData("characterReferenceType") === "characterReferenceMarkerNumeric" ? 10 : 16) : decodeNamedCharacterReference(value);
+			raw(encode$1(value));
+			setData("characterReferenceType");
+		}
+		function onexitautolinkprotocol(token) {
+			const uri = this.sliceSerialize(token);
+			tag("<a href=\"" + sanitizeUri(uri, options.allowDangerousProtocol ? void 0 : protocolHref) + "\">");
+			raw(encode$1(uri));
+			tag("</a>");
+		}
+		function onexitautolinkemail(token) {
+			const uri = this.sliceSerialize(token);
+			tag("<a href=\"" + sanitizeUri("mailto:" + uri) + "\">");
+			raw(encode$1(uri));
+			tag("</a>");
 		}
 	}
 	function factorySpace(effects, ok, type, max) {
@@ -5308,14 +1884,6 @@
 			}
 			return nok(code);
 		}
-	}
-	var element = document.createElement("i");
-	function decodeNamedCharacterReference(value) {
-		const characterReference = "&" + value + ";";
-		element.innerHTML = characterReference;
-		const char = element.textContent;
-		if (char.charCodeAt(char.length - 1) === 59 && value !== "semi") return false;
-		return char === characterReference ? false : char;
 	}
 	var characterReference = {
 		name: "characterReference",
@@ -6043,9 +2611,6 @@
 			if (markdownSpace(code)) return factorySpace(effects, start, seen ? "linePrefix" : "lineSuffix")(code);
 			return ok(code);
 		}
-	}
-	function normalizeIdentifier(value) {
-		return value.replace(/[\t\n\r ]+/g, " ").replace(/^ | $/g, "").toLowerCase().toUpperCase();
 	}
 	var definition$1 = {
 		name: "definition",
@@ -7163,7 +3728,7 @@
 			return factorySpace(effects, ok, "linePrefix");
 		}
 	}
-	var thematicBreak$2 = {
+	var thematicBreak$1 = {
 		name: "thematicBreak",
 		tokenize: tokenizeThematicBreak
 	};
@@ -7196,7 +3761,7 @@
 			return atBreak(code);
 		}
 	}
-	var list$2 = {
+	var list$1 = {
 		name: "list",
 		tokenize: tokenizeListStart,
 		continuation: { tokenize: tokenizeListContinuation },
@@ -7225,7 +3790,7 @@
 				}
 				if (kind === "listUnordered") {
 					effects.enter("listItemPrefix");
-					return code === 42 || code === 45 ? effects.check(thematicBreak$2, nok, atMarker)(code) : atMarker(code);
+					return code === 42 || code === 45 ? effects.check(thematicBreak$1, nok, atMarker)(code) : atMarker(code);
 				}
 				if (!self.interrupt || code === 49) {
 					effects.enter("listItemPrefix");
@@ -7293,7 +3858,7 @@
 		function notInCurrentItem(code) {
 			self.containerState._closeFlow = true;
 			self.interrupt = void 0;
-			return factorySpace(effects, effects.attempt(list$2, ok, nok), "linePrefix", self.parser.constructs.disable.null.includes("codeIndented") ? void 0 : 4)(code);
+			return factorySpace(effects, effects.attempt(list$1, ok, nok), "linePrefix", self.parser.constructs.disable.null.includes("codeIndented") ? void 0 : 4)(code);
 		}
 	}
 	function tokenizeIndent$1(effects, ok, nok) {
@@ -7426,7 +3991,7 @@
 	}
 	var resolver = { resolveAll: createResolver() };
 	var string$1 = initializeFactory("string");
-	var text$4 = initializeFactory("text");
+	var text$3 = initializeFactory("text");
 	function initializeFactory(field) {
 		return {
 			tokenize: initializeText,
@@ -7796,22 +4361,22 @@
 		flowInitial: () => flowInitial,
 		insideSpan: () => insideSpan,
 		string: () => string,
-		text: () => text$3
+		text: () => text$2
 	});
 	var document$1 = {
-		[42]: list$2,
-		[43]: list$2,
-		[45]: list$2,
-		[48]: list$2,
-		[49]: list$2,
-		[50]: list$2,
-		[51]: list$2,
-		[52]: list$2,
-		[53]: list$2,
-		[54]: list$2,
-		[55]: list$2,
-		[56]: list$2,
-		[57]: list$2,
+		[42]: list$1,
+		[43]: list$1,
+		[45]: list$1,
+		[48]: list$1,
+		[49]: list$1,
+		[50]: list$1,
+		[51]: list$1,
+		[52]: list$1,
+		[53]: list$1,
+		[54]: list$1,
+		[55]: list$1,
+		[56]: list$1,
+		[57]: list$1,
 		[62]: blockQuote
 	};
 	var contentInitial = { [91]: definition$1 };
@@ -7822,11 +4387,11 @@
 	};
 	var flow = {
 		[35]: headingAtx,
-		[42]: thematicBreak$2,
-		[45]: [setextUnderline, thematicBreak$2],
+		[42]: thematicBreak$1,
+		[45]: [setextUnderline, thematicBreak$1],
 		[60]: htmlFlow,
 		[61]: setextUnderline,
-		[95]: thematicBreak$2,
+		[95]: thematicBreak$1,
 		[96]: codeFenced,
 		[126]: codeFenced
 	};
@@ -7834,7 +4399,7 @@
 		[38]: characterReference,
 		[92]: characterEscape
 	};
-	var text$3 = {
+	var text$2 = {
 		[-5]: lineEnding,
 		[-4]: lineEnding,
 		[-3]: lineEnding,
@@ -7860,7 +4425,7 @@
 			document: create(document$2),
 			flow: create(flow$1),
 			string: create(string$1),
-			text: create(text$4)
+			text: create(text$3)
 		};
 		return parser;
 		function create(initial) {
@@ -7869,6 +4434,10 @@
 				return createTokenizer(parser, initial, from);
 			}
 		}
+	}
+	function postprocess(events) {
+		while (!subtokenize(events));
+		return events;
 	}
 	var search = /[\0\t\n\r]/g;
 	function preprocess() {
@@ -7941,14 +4510,35 @@
 			return chunks;
 		}
 	}
-	function postprocess(events) {
-		while (!subtokenize(events));
-		return events;
+	var micromark = function(value, encoding, options) {
+		if (typeof encoding !== "string") {
+			options = encoding;
+			encoding = void 0;
+		}
+		return compile(options)(postprocess(parse(options).document().write(preprocess()(value, encoding, true))));
+	};
+	var emptyOptions$1 = {};
+	function toString(value, options) {
+		const settings = options || emptyOptions$1;
+		return one(value, typeof settings.includeImageAlt === "boolean" ? settings.includeImageAlt : true, typeof settings.includeHtml === "boolean" ? settings.includeHtml : true);
 	}
-	function decodeNumericCharacterReference(value, base) {
-		const code = Number.parseInt(value, base);
-		if (code < 9 || code === 11 || code > 13 && code < 32 || code > 126 && code < 160 || code > 55295 && code < 57344 || code > 64975 && code < 65008 || (code & 65535) === 65535 || (code & 65535) === 65534 || code > 1114111) return "�";
-		return String.fromCharCode(code);
+	function one(value, includeImageAlt, includeHtml) {
+		if (node(value)) {
+			if ("value" in value) return value.type === "html" && !includeHtml ? "" : value.value;
+			if (includeImageAlt && "alt" in value && value.alt) return value.alt;
+			if ("children" in value) return all(value.children, includeImageAlt, includeHtml);
+		}
+		if (Array.isArray(value)) return all(value, includeImageAlt, includeHtml);
+		return "";
+	}
+	function all(values, includeImageAlt, includeHtml) {
+		const result = [];
+		let index = -1;
+		while (++index < values.length) result[index] = one(values[index], includeImageAlt, includeHtml);
+		return result.join("");
+	}
+	function node(value) {
+		return Boolean(value && typeof value === "object");
 	}
 	var characterEscapeOrReference = /\\([!-/:-@[-`{-~])|&(#(?:\d{1,7}|x[\da-f]{1,6})|[\da-z]{1,31});/gi;
 	function decodeString(value) {
@@ -7965,16 +4555,16 @@
 	}
 	function stringifyPosition(value) {
 		if (!value || typeof value !== "object") return "";
-		if ("position" in value || "type" in value) return position$1(value.position);
-		if ("start" in value || "end" in value) return position$1(value);
-		if ("line" in value || "column" in value) return point$2(value);
+		if ("position" in value || "type" in value) return position(value.position);
+		if ("start" in value || "end" in value) return position(value);
+		if ("line" in value || "column" in value) return point$1(value);
 		return "";
 	}
-	function point$2(point) {
+	function point$1(point) {
 		return index(point && point.line) + ":" + index(point && point.column);
 	}
-	function position$1(pos) {
-		return point$2(pos && pos.start) + "-" + point$2(pos && pos.end);
+	function position(pos) {
+		return point$1(pos && pos.start) + "-" + point$1(pos && pos.end);
 	}
 	function index(value) {
 		return value && typeof value === "number" ? value : 1;
@@ -8126,12 +4716,12 @@
 				(tail[1] || defaultOnError).call(context, void 0, tail[0]);
 			}
 			tree.position = {
-				start: point$1(events.length > 0 ? events[0][1].start : {
+				start: point(events.length > 0 ? events[0][1].start : {
 					line: 1,
 					column: 1,
 					offset: 0
 				}),
-				end: point$1(events.length > 0 ? events[events.length - 2][1].end : {
+				end: point(events.length > 0 ? events[events.length - 2][1].end : {
 					line: 1,
 					column: 1,
 					offset: 0
@@ -8232,7 +4822,7 @@
 			this.stack[this.stack.length - 1].children.push(node);
 			this.stack.push(node);
 			this.tokenStack.push([token, errorHandler]);
-			node.position = { start: point$1(token.start) };
+			node.position = { start: point(token.start) };
 			return node;
 		}
 		function closer(and) {
@@ -8253,7 +4843,7 @@
 				if (onExitError) onExitError.call(this, token, open[0]);
 				else (open[1] || defaultOnError).call(this, token, open[0]);
 			}
-			node.position.end = point$1(token.end);
+			node.position.end = point(token.end);
 			return node;
 		}
 		function resume() {
@@ -8330,7 +4920,7 @@
 			let tail = node.children[node.children.length - 1];
 			if (!tail || tail.type !== "text") {
 				tail = text();
-				tail.position = { start: point$1(token.start) };
+				tail.position = { start: point(token.start) };
 				node.children.push(tail);
 			}
 			this.stack.push(tail);
@@ -8338,13 +4928,13 @@
 		function onexitdata(token) {
 			const tail = this.stack.pop();
 			tail.value += this.sliceSerialize(token);
-			tail.position.end = point$1(token.end);
+			tail.position.end = point(token.end);
 		}
 		function onexitlineending(token) {
 			const context = this.stack[this.stack.length - 1];
 			if (getData("atHardBreak")) {
 				const tail = context.children[context.children.length - 1];
-				tail.position.end = point$1(token.end);
+				tail.position.end = point(token.end);
 				setData("atHardBreak");
 				return;
 			}
@@ -8449,7 +5039,7 @@
 			} else value = decodeNamedCharacterReference(data);
 			const tail = this.stack.pop();
 			tail.value += value;
-			tail.position.end = point$1(token.end);
+			tail.position.end = point(token.end);
 		}
 		function onexitautolinkprotocol(token) {
 			onexitdata.call(this, token);
@@ -8567,7 +5157,7 @@
 			return { type: "thematicBreak" };
 		}
 	}
-	function point$1(d) {
+	function point(d) {
 		return {
 			line: d.line,
 			column: d.column,
@@ -8609,6 +5199,17 @@
 			start: right.start,
 			end: right.end
 		}) + ") is still open");
+	}
+	function ccount(value, character) {
+		const source = String(value);
+		if (typeof character !== "string") throw new TypeError("Expected character");
+		let count = 0;
+		let index = source.indexOf(character);
+		while (index !== -1) {
+			count++;
+			index = source.indexOf(character, index + character.length);
+		}
+		return count;
 	}
 	function escapeStringRegexp(string) {
 		if (typeof string !== "string") throw new TypeError("Expected a string");
@@ -9095,7 +5696,7 @@
 			return value;
 		}
 	}
-	footnoteReference$1.peek = footnoteReferencePeek;
+	footnoteReference.peek = footnoteReferencePeek;
 	function gfmFootnoteFromMarkdown() {
 		return {
 			enter: {
@@ -9124,7 +5725,7 @@
 			}],
 			handlers: {
 				footnoteDefinition,
-				footnoteReference: footnoteReference$1
+				footnoteReference
 			}
 		};
 	}
@@ -9167,7 +5768,7 @@
 	function exitFootnoteCall(token) {
 		this.exit(token);
 	}
-	function footnoteReference$1(node, _, context, safeOptions) {
+	function footnoteReference(node, _, context, safeOptions) {
 		const tracker = track(safeOptions);
 		let value = tracker.move("[^");
 		const exit = context.enter("footnoteReference");
@@ -9290,8 +5891,8 @@
 	function peekDelete() {
 		return "~";
 	}
-	inlineCode$1.peek = inlineCodePeek;
-	function inlineCode$1(node, _, state) {
+	inlineCode.peek = inlineCodePeek;
+	function inlineCode(node, _, state) {
 		let value = node.value || "";
 		let sequence = "`";
 		let index = -1;
@@ -9460,12 +6061,12 @@
 	}
 	function exitCodeText(token) {
 		let value = this.resume();
-		if (this.getData("inTable")) value = value.replace(/\\([\\|])/g, replace);
+		if (this.getData("inTable")) value = value.replace(/\\([\\|])/g, replace$1);
 		const node = this.stack[this.stack.length - 1];
 		node.value = value;
 		this.exit(token);
 	}
-	function replace($0, $1) {
+	function replace$1($0, $1) {
 		return $1 === "|" ? $1 : $0;
 	}
 	function gfmTableToMarkdown(options) {
@@ -9557,7 +6158,7 @@
 			return result;
 		}
 		function inlineCodeWithTable(node, parent, context) {
-			let value = inlineCode$1(node, parent, context);
+			let value = inlineCode(node, parent, context);
 			if (context.stack.includes("tableCell")) value = value.replace(/\|/g, "\\$&");
 			return value;
 		}
@@ -9573,7 +6174,7 @@
 		if (style !== "tab" && style !== "one" && style !== "mixed") throw new Error("Cannot serialize items with `" + style + "` for `options.listItemIndent`, expected `tab`, `one`, or `mixed`");
 		return style;
 	}
-	function listItem$1(node, parent, state, info) {
+	function listItem(node, parent, state, info) {
 		const listItemIndent = checkListItemIndent(state);
 		let bullet = state.bulletCurrent || checkBullet(state);
 		if (parent && parent.type === "list" && parent.ordered) bullet = (typeof parent.start === "number" && parent.start > -1 ? parent.start : 1) + (state.options.incrementListMarker === false ? 0 : parent.children.indexOf(node)) + bullet;
@@ -9643,7 +6244,7 @@
 		const checkbox = "[" + (node.checked ? "x" : " ") + "] ";
 		const tracker = track(safeOptions);
 		if (checkable) tracker.move(checkbox);
-		let value = listItem$1(node, parent, context, {
+		let value = listItem(node, parent, context, {
 			...safeOptions,
 			...tracker.current()
 		});
@@ -9671,899 +6272,22 @@
 			gfmTaskListItemToMarkdown
 		] };
 	}
-	function blockquote$1(state, node) {
-		const result = {
-			type: "element",
-			tagName: "blockquote",
-			properties: {},
-			children: state.wrap(state.all(node), true)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function hardBreak$1(state, node) {
-		const result = {
-			type: "element",
-			tagName: "br",
-			properties: {},
-			children: []
-		};
-		state.patch(node, result);
-		return [state.applyData(node, result), {
-			type: "text",
-			value: "\n"
-		}];
-	}
-	function code$2(state, node) {
-		const value = node.value ? node.value + "\n" : "";
-		const lang = node.lang ? node.lang.match(/^[^ \t]+(?=[ \t]|$)/) : null;
-		const properties = {};
-		if (lang) properties.className = ["language-" + lang];
-		let result = {
-			type: "element",
-			tagName: "code",
-			properties,
-			children: [{
-				type: "text",
-				value
-			}]
-		};
-		if (node.meta) result.data = { meta: node.meta };
-		state.patch(node, result);
-		result = state.applyData(node, result);
-		result = {
-			type: "element",
-			tagName: "pre",
-			properties: {},
-			children: [result]
-		};
-		state.patch(node, result);
-		return result;
-	}
-	function strikethrough(state, node) {
-		const result = {
-			type: "element",
-			tagName: "del",
-			properties: {},
-			children: state.all(node)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function emphasis$1(state, node) {
-		const result = {
-			type: "element",
-			tagName: "em",
-			properties: {},
-			children: state.all(node)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function normalizeUri(value) {
-		const result = [];
-		let index = -1;
-		let start = 0;
-		let skip = 0;
-		while (++index < value.length) {
-			const code = value.charCodeAt(index);
-			let replace = "";
-			if (code === 37 && asciiAlphanumeric(value.charCodeAt(index + 1)) && asciiAlphanumeric(value.charCodeAt(index + 2))) skip = 2;
-			else if (code < 128) {
-				if (!/[!#$&-;=?-Z_a-z~]/.test(String.fromCharCode(code))) replace = String.fromCharCode(code);
-			} else if (code > 55295 && code < 57344) {
-				const next = value.charCodeAt(index + 1);
-				if (code < 56320 && next > 56319 && next < 57344) {
-					replace = String.fromCharCode(code, next);
-					skip = 1;
-				} else replace = "�";
-			} else replace = String.fromCharCode(code);
-			if (replace) {
-				result.push(value.slice(start, index), encodeURIComponent(replace));
-				start = index + skip + 1;
-				replace = "";
-			}
-			if (skip) {
-				index += skip;
-				skip = 0;
-			}
-		}
-		return result.join("") + value.slice(start);
-	}
-	function footnoteReference(state, node) {
-		const id = String(node.identifier).toUpperCase();
-		const safeId = normalizeUri(id.toLowerCase());
-		const index = state.footnoteOrder.indexOf(id);
-		let counter;
-		if (index === -1) {
-			state.footnoteOrder.push(id);
-			state.footnoteCounts[id] = 1;
-			counter = state.footnoteOrder.length;
-		} else {
-			state.footnoteCounts[id]++;
-			counter = index + 1;
-		}
-		const reuseCounter = state.footnoteCounts[id];
-		const link = {
-			type: "element",
-			tagName: "a",
-			properties: {
-				href: "#" + state.clobberPrefix + "fn-" + safeId,
-				id: state.clobberPrefix + "fnref-" + safeId + (reuseCounter > 1 ? "-" + reuseCounter : ""),
-				dataFootnoteRef: true,
-				ariaDescribedBy: ["footnote-label"]
-			},
-			children: [{
-				type: "text",
-				value: String(counter)
-			}]
-		};
-		state.patch(node, link);
-		const sup = {
-			type: "element",
-			tagName: "sup",
-			properties: {},
-			children: [link]
-		};
-		state.patch(node, sup);
-		return state.applyData(node, sup);
-	}
-	function footnote(state, node) {
-		const footnoteById = state.footnoteById;
-		let no = 1;
-		while (no in footnoteById) no++;
-		const identifier = String(no);
-		footnoteById[identifier] = {
-			type: "footnoteDefinition",
-			identifier,
-			children: [{
-				type: "paragraph",
-				children: node.children
-			}],
-			position: node.position
-		};
-		return footnoteReference(state, {
-			type: "footnoteReference",
-			identifier,
-			position: node.position
-		});
-	}
-	function heading$1(state, node) {
-		const result = {
-			type: "element",
-			tagName: "h" + node.depth,
-			properties: {},
-			children: state.all(node)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function html$1(state, node) {
-		if (state.dangerous) {
-			const result = {
-				type: "raw",
-				value: node.value
-			};
-			state.patch(node, result);
-			return state.applyData(node, result);
-		}
-		return null;
-	}
-	function revert(state, node) {
-		const subtype = node.referenceType;
-		let suffix = "]";
-		if (subtype === "collapsed") suffix += "[]";
-		else if (subtype === "full") suffix += "[" + (node.label || node.identifier) + "]";
-		if (node.type === "imageReference") return {
-			type: "text",
-			value: "![" + node.alt + suffix
-		};
-		const contents = state.all(node);
-		const head = contents[0];
-		if (head && head.type === "text") head.value = "[" + head.value;
-		else contents.unshift({
-			type: "text",
-			value: "["
-		});
-		const tail = contents[contents.length - 1];
-		if (tail && tail.type === "text") tail.value += suffix;
-		else contents.push({
-			type: "text",
-			value: suffix
-		});
-		return contents;
-	}
-	function imageReference$1(state, node) {
-		const def = state.definition(node.identifier);
-		if (!def) return revert(state, node);
-		const properties = {
-			src: normalizeUri(def.url || ""),
-			alt: node.alt
-		};
-		if (def.title !== null && def.title !== void 0) properties.title = def.title;
-		const result = {
-			type: "element",
-			tagName: "img",
-			properties,
-			children: []
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function image$1(state, node) {
-		const properties = { src: normalizeUri(node.url) };
-		if (node.alt !== null && node.alt !== void 0) properties.alt = node.alt;
-		if (node.title !== null && node.title !== void 0) properties.title = node.title;
-		const result = {
-			type: "element",
-			tagName: "img",
-			properties,
-			children: []
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function inlineCode(state, node) {
-		const text = {
-			type: "text",
-			value: node.value.replace(/\r?\n|\r/g, " ")
-		};
-		state.patch(node, text);
-		const result = {
-			type: "element",
-			tagName: "code",
-			properties: {},
-			children: [text]
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function linkReference$1(state, node) {
-		const def = state.definition(node.identifier);
-		if (!def) return revert(state, node);
-		const properties = { href: normalizeUri(def.url || "") };
-		if (def.title !== null && def.title !== void 0) properties.title = def.title;
-		const result = {
-			type: "element",
-			tagName: "a",
-			properties,
-			children: state.all(node)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function link$1(state, node) {
-		const properties = { href: normalizeUri(node.url) };
-		if (node.title !== null && node.title !== void 0) properties.title = node.title;
-		const result = {
-			type: "element",
-			tagName: "a",
-			properties,
-			children: state.all(node)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function listItem(state, node, parent) {
-		const results = state.all(node);
-		const loose = parent ? listLoose(parent) : listItemLoose(node);
-		const properties = {};
-		const children = [];
-		if (typeof node.checked === "boolean") {
-			const head = results[0];
-			let paragraph;
-			if (head && head.type === "element" && head.tagName === "p") paragraph = head;
-			else {
-				paragraph = {
-					type: "element",
-					tagName: "p",
-					properties: {},
-					children: []
-				};
-				results.unshift(paragraph);
-			}
-			if (paragraph.children.length > 0) paragraph.children.unshift({
-				type: "text",
-				value: " "
-			});
-			paragraph.children.unshift({
-				type: "element",
-				tagName: "input",
-				properties: {
-					type: "checkbox",
-					checked: node.checked,
-					disabled: true
-				},
-				children: []
-			});
-			properties.className = ["task-list-item"];
-		}
-		let index = -1;
-		while (++index < results.length) {
-			const child = results[index];
-			if (loose || index !== 0 || child.type !== "element" || child.tagName !== "p") children.push({
-				type: "text",
-				value: "\n"
-			});
-			if (child.type === "element" && child.tagName === "p" && !loose) children.push(...child.children);
-			else children.push(child);
-		}
-		const tail = results[results.length - 1];
-		if (tail && (loose || tail.type !== "element" || tail.tagName !== "p")) children.push({
-			type: "text",
-			value: "\n"
-		});
-		const result = {
-			type: "element",
-			tagName: "li",
-			properties,
-			children
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function listLoose(node) {
-		let loose = false;
-		if (node.type === "list") {
-			loose = node.spread || false;
-			const children = node.children;
-			let index = -1;
-			while (!loose && ++index < children.length) loose = listItemLoose(children[index]);
-		}
-		return loose;
-	}
-	function listItemLoose(node) {
-		const spread = node.spread;
-		return spread === void 0 || spread === null ? node.children.length > 1 : spread;
-	}
-	function list$1(state, node) {
-		const properties = {};
-		const results = state.all(node);
-		let index = -1;
-		if (typeof node.start === "number" && node.start !== 1) properties.start = node.start;
-		while (++index < results.length) {
-			const child = results[index];
-			if (child.type === "element" && child.tagName === "li" && child.properties && Array.isArray(child.properties.className) && child.properties.className.includes("task-list-item")) {
-				properties.className = ["contains-task-list"];
-				break;
-			}
-		}
-		const result = {
-			type: "element",
-			tagName: node.ordered ? "ol" : "ul",
-			properties,
-			children: state.wrap(results, true)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function paragraph$1(state, node) {
-		const result = {
-			type: "element",
-			tagName: "p",
-			properties: {},
-			children: state.all(node)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function root$1(state, node) {
-		const result = {
-			type: "root",
-			children: state.wrap(state.all(node))
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function strong$1(state, node) {
-		const result = {
-			type: "element",
-			tagName: "strong",
-			properties: {},
-			children: state.all(node)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	var pointStart = point("start");
-	var pointEnd = point("end");
-	function position(node) {
-		return {
-			start: pointStart(node),
-			end: pointEnd(node)
-		};
-	}
-	function point(type) {
-		return point;
-		function point(node) {
-			const point = node && node.position && node.position[type] || {};
-			return {
-				line: point.line || null,
-				column: point.column || null,
-				offset: point.offset > -1 ? point.offset : null
-			};
-		}
-	}
-	function table(state, node) {
-		const rows = state.all(node);
-		const firstRow = rows.shift();
-		const tableContent = [];
-		if (firstRow) {
-			const head = {
-				type: "element",
-				tagName: "thead",
-				properties: {},
-				children: state.wrap([firstRow], true)
-			};
-			state.patch(node.children[0], head);
-			tableContent.push(head);
-		}
-		if (rows.length > 0) {
-			const body = {
-				type: "element",
-				tagName: "tbody",
-				properties: {},
-				children: state.wrap(rows, true)
-			};
-			const start = pointStart(node.children[1]);
-			const end = pointEnd(node.children[node.children.length - 1]);
-			if (start.line && end.line) body.position = {
-				start,
-				end
-			};
-			tableContent.push(body);
-		}
-		const result = {
-			type: "element",
-			tagName: "table",
-			properties: {},
-			children: state.wrap(tableContent, true)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function tableRow(state, node, parent) {
-		const siblings = parent ? parent.children : void 0;
-		const tagName = (siblings ? siblings.indexOf(node) : 1) === 0 ? "th" : "td";
-		const align = parent && parent.type === "table" ? parent.align : void 0;
-		const length = align ? align.length : node.children.length;
-		let cellIndex = -1;
-		const cells = [];
-		while (++cellIndex < length) {
-			const cell = node.children[cellIndex];
-			const properties = {};
-			const alignValue = align ? align[cellIndex] : void 0;
-			if (alignValue) properties.align = alignValue;
-			let result = {
-				type: "element",
-				tagName,
-				properties,
-				children: []
-			};
-			if (cell) {
-				result.children = state.all(cell);
-				state.patch(cell, result);
-				result = state.applyData(node, result);
-			}
-			cells.push(result);
-		}
-		const result = {
-			type: "element",
-			tagName: "tr",
-			properties: {},
-			children: state.wrap(cells, true)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function tableCell(state, node) {
-		const result = {
-			type: "element",
-			tagName: "td",
-			properties: {},
-			children: state.all(node)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	var tab = 9;
-	var space = 32;
-	function trimLines(value) {
-		const source = String(value);
-		const search = /\r?\n|\r/g;
-		let match = search.exec(source);
-		let last = 0;
-		const lines = [];
-		while (match) {
-			lines.push(trimLine(source.slice(last, match.index), last > 0, true), match[0]);
-			last = match.index + match[0].length;
-			match = search.exec(source);
-		}
-		lines.push(trimLine(source.slice(last), last > 0, false));
-		return lines.join("");
-	}
-	function trimLine(value, start, end) {
-		let startIndex = 0;
-		let endIndex = value.length;
-		if (start) {
-			let code = value.codePointAt(startIndex);
-			while (code === tab || code === space) {
-				startIndex++;
-				code = value.codePointAt(startIndex);
-			}
-		}
-		if (end) {
-			let code = value.codePointAt(endIndex - 1);
-			while (code === tab || code === space) {
-				endIndex--;
-				code = value.codePointAt(endIndex - 1);
-			}
-		}
-		return endIndex > startIndex ? value.slice(startIndex, endIndex) : "";
-	}
-	function text$2(state, node) {
-		const result = {
-			type: "text",
-			value: trimLines(String(node.value))
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function thematicBreak$1(state, node) {
-		const result = {
-			type: "element",
-			tagName: "hr",
-			properties: {},
-			children: []
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	var handlers = {
-		blockquote: blockquote$1,
-		break: hardBreak$1,
-		code: code$2,
-		delete: strikethrough,
-		emphasis: emphasis$1,
-		footnoteReference,
-		footnote,
-		heading: heading$1,
-		html: html$1,
-		imageReference: imageReference$1,
-		image: image$1,
-		inlineCode,
-		linkReference: linkReference$1,
-		link: link$1,
-		listItem,
-		list: list$1,
-		paragraph: paragraph$1,
-		root: root$1,
-		strong: strong$1,
-		table,
-		tableCell,
-		tableRow,
-		text: text$2,
-		thematicBreak: thematicBreak$1,
-		toml: ignore,
-		yaml: ignore,
-		definition: ignore,
-		footnoteDefinition: ignore
-	};
-	function ignore() {
-		return null;
-	}
-	var visit = (function(tree, test, visitor, reverse) {
-		if (typeof test === "function" && typeof visitor !== "function") {
-			reverse = visitor;
-			visitor = test;
-			test = null;
-		}
-		visitParents(tree, test, overload, reverse);
-		function overload(node, parents) {
-			const parent = parents[parents.length - 1];
-			return visitor(node, parent ? parent.children.indexOf(node) : null, parent);
-		}
-	});
-	function generated(node) {
-		return !node || !node.position || !node.position.start || !node.position.start.line || !node.position.start.column || !node.position.end || !node.position.end.line || !node.position.end.column;
-	}
 	var own$1 = {}.hasOwnProperty;
-	function definitions(tree) {
-		const cache = Object.create(null);
-		if (!tree || !tree.type) throw new Error("mdast-util-definitions expected node");
-		visit(tree, "definition", (definition) => {
-			const id = clean(definition.identifier);
-			if (id && !own$1.call(cache, id)) cache[id] = definition;
-		});
-		return definition;
-		function definition(identifier) {
-			const id = clean(identifier);
-			return id && own$1.call(cache, id) ? cache[id] : null;
-		}
-	}
-	function clean(value) {
-		return String(value || "").toUpperCase();
-	}
-	var own = {}.hasOwnProperty;
-	function createState(tree, options) {
+	function zwitch(key, options) {
 		const settings = options || {};
-		const dangerous = settings.allowDangerousHtml || false;
-		const footnoteById = {};
-		state.dangerous = dangerous;
-		state.clobberPrefix = settings.clobberPrefix === void 0 || settings.clobberPrefix === null ? "user-content-" : settings.clobberPrefix;
-		state.footnoteLabel = settings.footnoteLabel || "Footnotes";
-		state.footnoteLabelTagName = settings.footnoteLabelTagName || "h2";
-		state.footnoteLabelProperties = settings.footnoteLabelProperties || { className: ["sr-only"] };
-		state.footnoteBackLabel = settings.footnoteBackLabel || "Back to content";
-		state.unknownHandler = settings.unknownHandler;
-		state.passThrough = settings.passThrough;
-		state.handlers = {
-			...handlers,
-			...settings.handlers
-		};
-		state.definition = definitions(tree);
-		state.footnoteById = footnoteById;
-		state.footnoteOrder = [];
-		state.footnoteCounts = {};
-		state.patch = patch;
-		state.applyData = applyData;
-		state.one = oneBound;
-		state.all = allBound;
-		state.wrap = wrap;
-		state.augment = augment;
-		visit(tree, "footnoteDefinition", (definition) => {
-			const id = String(definition.identifier).toUpperCase();
-			if (!own.call(footnoteById, id)) footnoteById[id] = definition;
-		});
-		return state;
-		function augment(left, right) {
-			if (left && "data" in left && left.data) {
-				const data = left.data;
-				if (data.hName) {
-					if (right.type !== "element") right = {
-						type: "element",
-						tagName: "",
-						properties: {},
-						children: []
-					};
-					right.tagName = data.hName;
-				}
-				if (right.type === "element" && data.hProperties) right.properties = {
-					...right.properties,
-					...data.hProperties
-				};
-				if ("children" in right && right.children && data.hChildren) right.children = data.hChildren;
+		function one(value, ...parameters) {
+			let fn = one.invalid;
+			const handlers = one.handlers;
+			if (value && own$1.call(value, key)) {
+				const id = String(value[key]);
+				fn = own$1.call(handlers, id) ? handlers[id] : one.unknown;
 			}
-			if (left) {
-				const ctx = "type" in left ? left : { position: left };
-				if (!generated(ctx)) right.position = {
-					start: pointStart(ctx),
-					end: pointEnd(ctx)
-				};
-			}
-			return right;
+			if (fn) return fn.call(this, value, ...parameters);
 		}
-		function state(node, tagName, props, children) {
-			if (Array.isArray(props)) {
-				children = props;
-				props = {};
-			}
-			return augment(node, {
-				type: "element",
-				tagName,
-				properties: props || {},
-				children: children || []
-			});
-		}
-		function oneBound(node, parent) {
-			return one(state, node, parent);
-		}
-		function allBound(parent) {
-			return all(state, parent);
-		}
-	}
-	function patch(from, to) {
-		if (from.position) to.position = position(from);
-	}
-	function applyData(from, to) {
-		let result = to;
-		if (from && from.data) {
-			const hName = from.data.hName;
-			const hChildren = from.data.hChildren;
-			const hProperties = from.data.hProperties;
-			if (typeof hName === "string") {
-				if (result.type === "element") result.tagName = hName;
-				else result = {
-					type: "element",
-					tagName: hName,
-					properties: {},
-					children: []
-				};
-			}
-			if (result.type === "element" && hProperties) result.properties = {
-				...result.properties,
-				...hProperties
-			};
-			if ("children" in result && result.children && hChildren !== null && hChildren !== void 0) result.children = hChildren;
-		}
-		return result;
-	}
-	function one(state, node, parent) {
-		const type = node && node.type;
-		if (!type) throw new Error("Expected node, got `" + node + "`");
-		if (own.call(state.handlers, type)) return state.handlers[type](state, node, parent);
-		if (state.passThrough && state.passThrough.includes(type)) return "children" in node ? {
-			...node,
-			children: all(state, node)
-		} : node;
-		if (state.unknownHandler) return state.unknownHandler(state, node, parent);
-		return defaultUnknownHandler(state, node);
-	}
-	function all(state, parent) {
-		const values = [];
-		if ("children" in parent) {
-			const nodes = parent.children;
-			let index = -1;
-			while (++index < nodes.length) {
-				const result = one(state, nodes[index], parent);
-				if (result) {
-					if (index && nodes[index - 1].type === "break") {
-						if (!Array.isArray(result) && result.type === "text") result.value = result.value.replace(/^\s+/, "");
-						if (!Array.isArray(result) && result.type === "element") {
-							const head = result.children[0];
-							if (head && head.type === "text") head.value = head.value.replace(/^\s+/, "");
-						}
-					}
-					if (Array.isArray(result)) values.push(...result);
-					else values.push(result);
-				}
-			}
-		}
-		return values;
-	}
-	function defaultUnknownHandler(state, node) {
-		const data = node.data || {};
-		const result = "value" in node && !(own.call(data, "hProperties") || own.call(data, "hChildren")) ? {
-			type: "text",
-			value: node.value
-		} : {
-			type: "element",
-			tagName: "div",
-			properties: {},
-			children: all(state, node)
-		};
-		state.patch(node, result);
-		return state.applyData(node, result);
-	}
-	function wrap(nodes, loose) {
-		const result = [];
-		let index = -1;
-		if (loose) result.push({
-			type: "text",
-			value: "\n"
-		});
-		while (++index < nodes.length) {
-			if (index) result.push({
-				type: "text",
-				value: "\n"
-			});
-			result.push(nodes[index]);
-		}
-		if (loose && nodes.length > 0) result.push({
-			type: "text",
-			value: "\n"
-		});
-		return result;
-	}
-	function footer(state) {
-		const listItems = [];
-		let index = -1;
-		while (++index < state.footnoteOrder.length) {
-			const def = state.footnoteById[state.footnoteOrder[index]];
-			if (!def) continue;
-			const content = state.all(def);
-			const id = String(def.identifier).toUpperCase();
-			const safeId = normalizeUri(id.toLowerCase());
-			let referenceIndex = 0;
-			const backReferences = [];
-			while (++referenceIndex <= state.footnoteCounts[id]) {
-				const backReference = {
-					type: "element",
-					tagName: "a",
-					properties: {
-						href: "#" + state.clobberPrefix + "fnref-" + safeId + (referenceIndex > 1 ? "-" + referenceIndex : ""),
-						dataFootnoteBackref: true,
-						className: ["data-footnote-backref"],
-						ariaLabel: state.footnoteBackLabel
-					},
-					children: [{
-						type: "text",
-						value: "↩"
-					}]
-				};
-				if (referenceIndex > 1) backReference.children.push({
-					type: "element",
-					tagName: "sup",
-					children: [{
-						type: "text",
-						value: String(referenceIndex)
-					}]
-				});
-				if (backReferences.length > 0) backReferences.push({
-					type: "text",
-					value: " "
-				});
-				backReferences.push(backReference);
-			}
-			const tail = content[content.length - 1];
-			if (tail && tail.type === "element" && tail.tagName === "p") {
-				const tailTail = tail.children[tail.children.length - 1];
-				if (tailTail && tailTail.type === "text") tailTail.value += " ";
-				else tail.children.push({
-					type: "text",
-					value: " "
-				});
-				tail.children.push(...backReferences);
-			} else content.push(...backReferences);
-			const listItem = {
-				type: "element",
-				tagName: "li",
-				properties: { id: state.clobberPrefix + "fn-" + safeId },
-				children: state.wrap(content, true)
-			};
-			state.patch(def, listItem);
-			listItems.push(listItem);
-		}
-		if (listItems.length === 0) return;
-		return {
-			type: "element",
-			tagName: "section",
-			properties: {
-				dataFootnotes: true,
-				className: ["footnotes"]
-			},
-			children: [
-				{
-					type: "element",
-					tagName: state.footnoteLabelTagName,
-					properties: {
-						...JSON.parse(JSON.stringify(state.footnoteLabelProperties)),
-						id: "footnote-label"
-					},
-					children: [{
-						type: "text",
-						value: state.footnoteLabel
-					}]
-				},
-				{
-					type: "text",
-					value: "\n"
-				},
-				{
-					type: "element",
-					tagName: "ol",
-					properties: {},
-					children: state.wrap(listItems, true)
-				},
-				{
-					type: "text",
-					value: "\n"
-				}
-			]
-		};
-	}
-	function toHast(tree, options) {
-		const state = createState(tree, options);
-		const node = state.one(tree, null);
-		const foot = footer(state);
-		if (foot) node.children.push({
-			type: "text",
-			value: "\n"
-		}, foot);
-		return Array.isArray(node) ? {
-			type: "root",
-			children: node
-		} : node;
+		one.handlers = settings.handlers || {};
+		one.invalid = settings.invalid;
+		one.unknown = settings.unknown;
+		return one;
 	}
 	function configure(base, extension) {
 		let index = -1;
@@ -10733,6 +6457,18 @@
 	function emphasisPeek(_, _1, state) {
 		return state.options.emphasis || "*";
 	}
+	var visit = (function(tree, test, visitor, reverse) {
+		if (typeof test === "function" && typeof visitor !== "function") {
+			reverse = visitor;
+			visitor = test;
+			test = null;
+		}
+		visitParents(tree, test, overload, reverse);
+		function overload(node, parents) {
+			const parent = parents[parents.length - 1];
+			return visitor(node, parent ? parent.children.indexOf(node) : null, parent);
+		}
+	});
 	function formatHeadingAsSetext(node, state) {
 		let literalWithBreak = false;
 		visit(node, (node) => {
@@ -11097,11 +6833,11 @@
 		html,
 		image,
 		imageReference,
-		inlineCode: inlineCode$1,
+		inlineCode,
 		link,
 		linkReference,
 		list,
-		listItem: listItem$1,
+		listItem,
 		paragraph,
 		root,
 		strong,
@@ -11691,6 +7427,26 @@
 		if (events.length > 0 && !result) events[events.length - 1][1]._gfmAutolinkLiteralWalkedInto = true;
 		return result;
 	}
+	var gfmAutolinkLiteralHtml = { exit: {
+		literalAutolinkEmail,
+		literalAutolinkHttp,
+		literalAutolinkWww
+	} };
+	function literalAutolinkWww(token) {
+		anchorFromToken.call(this, token, "http://");
+	}
+	function literalAutolinkEmail(token) {
+		anchorFromToken.call(this, token, "mailto:");
+	}
+	function literalAutolinkHttp(token) {
+		anchorFromToken.call(this, token);
+	}
+	function anchorFromToken(token, protocol) {
+		const url = this.sliceSerialize(token);
+		this.tag("<a href=\"" + sanitizeUri((protocol || "") + url) + "\">");
+		this.raw(this.encode(url));
+		this.tag("</a>");
+	}
 	var indent = {
 		tokenize: tokenizeIndent,
 		partial: true
@@ -11949,6 +7705,124 @@
 			return tail && tail[1].type === "gfmFootnoteDefinitionIndent" && tail[2].sliceSerialize(tail[1], true).length === 4 ? ok(code) : nok(code);
 		}
 	}
+	var own = {}.hasOwnProperty;
+	var emptyOptions = {};
+	function defaultBackLabel(referenceIndex, rereferenceIndex) {
+		return "Back to reference " + (referenceIndex + 1) + (rereferenceIndex > 1 ? "-" + rereferenceIndex : "");
+	}
+	function gfmFootnoteHtml(options) {
+		const config = options || emptyOptions;
+		const label = config.label || "Footnotes";
+		const labelTagName = config.labelTagName || "h2";
+		const labelAttributes = config.labelAttributes === null || config.labelAttributes === void 0 ? "class=\"sr-only\"" : config.labelAttributes;
+		const backLabel = config.backLabel || defaultBackLabel;
+		const clobberPrefix = config.clobberPrefix === null || config.clobberPrefix === void 0 ? "user-content-" : config.clobberPrefix;
+		return {
+			enter: {
+				gfmFootnoteDefinition() {
+					this.getData("tightStack").push(false);
+				},
+				gfmFootnoteDefinitionLabelString() {
+					this.buffer();
+				},
+				gfmFootnoteCallString() {
+					this.buffer();
+				}
+			},
+			exit: {
+				gfmFootnoteDefinition() {
+					let definitions = this.getData("gfmFootnoteDefinitions");
+					const footnoteStack = this.getData("gfmFootnoteDefinitionStack");
+					const tightStack = this.getData("tightStack");
+					const current = footnoteStack.pop();
+					const value = this.resume();
+					if (!definitions) this.setData("gfmFootnoteDefinitions", definitions = {});
+					if (!own.call(definitions, current)) definitions[current] = value;
+					tightStack.pop();
+					this.setData("slurpOneLineEnding", true);
+					this.setData("lastWasTag");
+				},
+				gfmFootnoteDefinitionLabelString(token) {
+					let footnoteStack = this.getData("gfmFootnoteDefinitionStack");
+					if (!footnoteStack) this.setData("gfmFootnoteDefinitionStack", footnoteStack = []);
+					footnoteStack.push(normalizeIdentifier(this.sliceSerialize(token)));
+					this.resume();
+					this.buffer();
+				},
+				gfmFootnoteCallString(token) {
+					let calls = this.getData("gfmFootnoteCallOrder");
+					let counts = this.getData("gfmFootnoteCallCounts");
+					const id = normalizeIdentifier(this.sliceSerialize(token));
+					let counter;
+					this.resume();
+					if (!calls) this.setData("gfmFootnoteCallOrder", calls = []);
+					if (!counts) this.setData("gfmFootnoteCallCounts", counts = {});
+					const index = calls.indexOf(id);
+					const safeId = sanitizeUri(id.toLowerCase());
+					if (index === -1) {
+						calls.push(id);
+						counts[id] = 1;
+						counter = calls.length;
+					} else {
+						counts[id]++;
+						counter = index + 1;
+					}
+					const reuseCounter = counts[id];
+					this.tag("<sup><a href=\"#" + clobberPrefix + "fn-" + safeId + "\" id=\"" + clobberPrefix + "fnref-" + safeId + (reuseCounter > 1 ? "-" + reuseCounter : "") + "\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">" + String(counter) + "</a></sup>");
+				},
+				null() {
+					const calls = this.getData("gfmFootnoteCallOrder") || [];
+					const counts = this.getData("gfmFootnoteCallCounts") || {};
+					const definitions = this.getData("gfmFootnoteDefinitions") || {};
+					let index = -1;
+					if (calls.length > 0) {
+						this.lineEndingIfNeeded();
+						this.tag("<section data-footnotes=\"\" class=\"footnotes\"><" + labelTagName + " id=\"footnote-label\"" + (labelAttributes ? " " + labelAttributes : "") + ">");
+						this.raw(this.encode(label));
+						this.tag("</" + labelTagName + ">");
+						this.lineEndingIfNeeded();
+						this.tag("<ol>");
+					}
+					while (++index < calls.length) {
+						const id = calls[index];
+						const safeId = sanitizeUri(id.toLowerCase());
+						let referenceIndex = 0;
+						const references = [];
+						while (++referenceIndex <= counts[id]) references.push("<a href=\"#" + clobberPrefix + "fnref-" + safeId + (referenceIndex > 1 ? "-" + referenceIndex : "") + "\" data-footnote-backref=\"\" aria-label=\"" + this.encode(typeof backLabel === "string" ? backLabel : backLabel(index, referenceIndex)) + "\" class=\"data-footnote-backref\">↩" + (referenceIndex > 1 ? "<sup>" + referenceIndex + "</sup>" : "") + "</a>");
+						const reference = references.join(" ");
+						let injected = false;
+						this.lineEndingIfNeeded();
+						this.tag("<li id=\"" + clobberPrefix + "fn-" + safeId + "\">");
+						this.lineEndingIfNeeded();
+						this.tag(definitions[id].replace(/<\/p>(?:\r?\n|\r)?$/, ($0) => {
+							injected = true;
+							return " " + reference + $0;
+						}));
+						if (!injected) {
+							this.lineEndingIfNeeded();
+							this.tag(reference);
+						}
+						this.lineEndingIfNeeded();
+						this.tag("</li>");
+					}
+					if (calls.length > 0) {
+						this.lineEndingIfNeeded();
+						this.tag("</ol>");
+						this.lineEndingIfNeeded();
+						this.tag("</section>");
+					}
+				}
+			}
+		};
+	}
+	var gfmStrikethroughHtml = {
+		enter: { strikethrough() {
+			this.tag("<del>");
+		} },
+		exit: { strikethrough() {
+			this.tag("</del>");
+		} }
+	};
 	function gfmStrikethrough(options) {
 		let single = (options || {}).singleTilde;
 		const tokenizer = {
@@ -12059,6 +7933,96 @@
 				return ok(code);
 			}
 		}
+	}
+	var alignment = {
+		none: "",
+		left: " align=\"left\"",
+		right: " align=\"right\"",
+		center: " align=\"center\""
+	};
+	var gfmTableHtml = {
+		enter: {
+			table(token) {
+				const tableAlign = token._align;
+				this.lineEndingIfNeeded();
+				this.tag("<table>");
+				this.setData("tableAlign", tableAlign);
+			},
+			tableBody() {
+				this.tag("<tbody>");
+			},
+			tableData() {
+				const align = alignment[this.getData("tableAlign")[this.getData("tableColumn")]];
+				if (align === void 0) this.buffer();
+				else {
+					this.lineEndingIfNeeded();
+					this.tag("<td" + align + ">");
+				}
+			},
+			tableHead() {
+				this.lineEndingIfNeeded();
+				this.tag("<thead>");
+			},
+			tableHeader() {
+				const align = alignment[this.getData("tableAlign")[this.getData("tableColumn")]];
+				this.lineEndingIfNeeded();
+				this.tag("<th" + align + ">");
+			},
+			tableRow() {
+				this.setData("tableColumn", 0);
+				this.lineEndingIfNeeded();
+				this.tag("<tr>");
+			}
+		},
+		exit: {
+			codeTextData(token) {
+				let value = this.sliceSerialize(token);
+				if (this.getData("tableAlign")) value = value.replace(/\\([\\|])/g, replace);
+				this.raw(this.encode(value));
+			},
+			table() {
+				this.setData("tableAlign");
+				this.setData("slurpAllLineEndings");
+				this.lineEndingIfNeeded();
+				this.tag("</table>");
+			},
+			tableBody() {
+				this.lineEndingIfNeeded();
+				this.tag("</tbody>");
+			},
+			tableData() {
+				const tableAlign = this.getData("tableAlign");
+				const tableColumn = this.getData("tableColumn");
+				if (tableColumn in tableAlign) {
+					this.tag("</td>");
+					this.setData("tableColumn", tableColumn + 1);
+				} else this.resume();
+			},
+			tableHead() {
+				this.lineEndingIfNeeded();
+				this.tag("</thead>");
+			},
+			tableHeader() {
+				const tableColumn = this.getData("tableColumn");
+				this.tag("</th>");
+				this.setData("tableColumn", tableColumn + 1);
+			},
+			tableRow() {
+				const tableAlign = this.getData("tableAlign");
+				let tableColumn = this.getData("tableColumn");
+				while (tableColumn < tableAlign.length) {
+					this.lineEndingIfNeeded();
+					this.tag("<td" + alignment[tableAlign[tableColumn]] + "></td>");
+					tableColumn++;
+				}
+				this.setData("tableColumn", tableColumn);
+				this.lineEndingIfNeeded();
+				this.tag("</tr>");
+			}
+		}
+	};
+	function replace($0, $1) {
+		return $1 === "|" ? $1 : $0;
 	}
 	var EditMap = class {
 		constructor() {
@@ -12528,6 +8492,34 @@
 		const side = event[0] === "enter" ? "start" : "end";
 		return event[1][side];
 	}
+	var reFlow = /<(\/?)(iframe|noembed|noframes|plaintext|script|style|title|textarea|xmp)(?=[\t\n\f\r />])/gi;
+	var reText = new RegExp("^" + reFlow.source, "i");
+	var gfmTagfilterHtml = { exit: {
+		htmlFlowData(token) {
+			exitHtmlData.call(this, token, reFlow);
+		},
+		htmlTextData(token) {
+			exitHtmlData.call(this, token, reText);
+		}
+	} };
+	function exitHtmlData(token, filter) {
+		let value = this.sliceSerialize(token);
+		if (this.options.allowDangerousHtml) value = value.replace(filter, "&lt;$1$2");
+		this.raw(this.encode(value));
+	}
+	var gfmTaskListItemHtml = {
+		enter: { taskListCheck() {
+			this.tag("<input type=\"checkbox\" disabled=\"\" ");
+		} },
+		exit: {
+			taskListCheck() {
+				this.tag("/>");
+			},
+			taskListCheckValueChecked() {
+				this.tag("checked=\"\" ");
+			}
+		}
+	};
 	var tasklistCheck = { tokenize: tokenizeTasklistCheck };
 	var gfmTaskListItem = { text: { [91]: tasklistCheck } };
 	function tokenizeTasklistCheck(effects, ok, nok) {
@@ -12587,13 +8579,81 @@
 			gfmTaskListItem
 		]);
 	}
+	function gfmHtml(options) {
+		return combineHtmlExtensions([
+			gfmAutolinkLiteralHtml,
+			gfmFootnoteHtml(options),
+			gfmStrikethroughHtml,
+			gfmTableHtml,
+			gfmTagfilterHtml,
+			gfmTaskListItemHtml
+		]);
+	}
+	var CodeRegex = /(```[\s\S]*?(?:```|$)|`[^`\n]+`)/;
+	var MathRegex = new RegExp([
+		/(?<blockStart>^|\n)(?<indent>[ \t]*)\\\[(?<block>[\s\S]+?)\\\][ \t]*(?=\n|$)/.source,
+		/\\\[(?<display>[\s\S]+?)\\\]/.source,
+		/\\\((?<inline>[\s\S]+?)\\\)/.source,
+		/(?<dollarBlock>\$\$[\s\S]+?\$\$)/.source,
+		/(?<=^|\s)(?<dollarInline>\$[^\s$][^$\n]*\$)(?=\s|$)/.source
+	].join("|"), "g");
+	function protectMath(input) {
+		const formulas = [];
+		const sources = [];
+		const placeholder = (formula, source) => {
+			sources.push(source);
+			return `╬${formulas.push(formula) - 1}╬`;
+		};
+		const text = input.split(CodeRegex).map((part, index) => {
+			if (index % 2 === 1) return part;
+			return part.replace(MathRegex, (...args) => {
+				const match = args[0];
+				const groups = args.at(-1);
+				if (groups.block != null) {
+					const { blockStart = "", indent = "" } = groups;
+					const prefix = `${blockStart}${indent}`;
+					return `${prefix}${placeholder(`$$\n${groups.block.trim()}\n${indent}$$`, match.slice(prefix.length))}`;
+				}
+				if (groups.display != null) return placeholder(`$$${groups.display.trim()}$$`, match);
+				if (groups.inline != null) return placeholder(`$${groups.inline.trim()}$`, match);
+				return placeholder(groups.dollarBlock ?? groups.dollarInline ?? "", match);
+			});
+		}).join("");
+		const replace = (output, values, escape = (value) => value) => output.replace(/╬(\d+)╬/g, (match, index) => {
+			const value = values[Number(index)];
+			return value == null ? match : escape(value);
+		});
+		return {
+			text,
+			restore: (output, escape) => replace(output, formulas, escape),
+			restoreSource: (output) => replace(output, sources)
+		};
+	}
+	function toBracketDelimiters(formula) {
+		const display = /^\$\$([\s\S]*)\$\$$/.exec(formula);
+		if (display) return `\\[${display[1]}\\]`;
+		return `\\(${formula.slice(1, -1)}\\)`;
+	}
 	function fromMarkdown(content) {
 		return fromMarkdown$1(content, {
 			extensions: [gfm()],
 			mdastExtensions: [gfmFromMarkdown()]
 		});
 	}
-	function toMarkdown(ast) {
+	var graphemes = new Intl.Segmenter(void 0, { granularity: "grapheme" });
+	var WIDE = /[\p{Extended_Pictographic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303F\uFF01-\uFF60\uFFE0-\uFFE6]/u;
+	function displayWidth(value) {
+		let width = 0;
+		for (const { segment } of graphemes.segment(value)) width += WIDE.test(segment) ? 2 : 1;
+		return width;
+	}
+	function toMarkdown(ast, source) {
+		const slice = (node) => {
+			const start = node.position.start.offset;
+			let end = node.position.end.offset;
+			if (source[end] === ";" && /&(?:#x?[\da-f]+|\w+)$/i.test(source.slice(start, end))) end++;
+			return source.slice(start, end);
+		};
 		return toMarkdown$1(ast, {
 			bullet: "-",
 			bulletOther: "*",
@@ -12607,11 +8667,136 @@
 			ruleRepetition: 3,
 			ruleSpaces: false,
 			strong: "*",
-			extensions: [gfmToMarkdown()]
+			extensions: [gfmToMarkdown({ stringLength: displayWidth })],
+			handlers: {
+				text: (node) => node.position ? slice(node).split("\n").map((line, i) => i ? line.replace(/^[ \t>]*/, "") : line).join("\n") : node.value,
+				break: (node) => node.position ? slice(node) : "  \n"
+			}
 		});
 	}
-	function toHtml(node) {
-		return toHtml$1(toHast(node));
+	function nestHeadings(tree, depth) {
+		const headings = collectHeadings(tree);
+		const shift = depth - Math.min(...headings.map((heading) => heading.depth));
+		if (shift <= 0) return;
+		for (const heading of headings) heading.depth = Math.min(heading.depth + shift, 6);
+	}
+	function nestHeadingsInSource(source, depth) {
+		const { text: markdown, restoreSource } = protectMath(source);
+		const headings = collectHeadings(fromMarkdown(markdown));
+		const shift = depth - Math.min(...headings.map((heading) => heading.depth));
+		if (shift <= 0) return source;
+		let output = markdown;
+		for (const heading of headings.reverse()) {
+			const start = heading.position.start.offset;
+			const end = heading.position.end.offset;
+			const marker = "#".repeat(Math.min(heading.depth + shift, 6));
+			const atx = /^[ \t]*(#{1,6})/.exec(markdown.slice(start, end));
+			if (atx) {
+				const markerStart = start + atx[0].length - atx[1].length;
+				output = output.slice(0, markerStart) + marker + output.slice(start + atx[0].length);
+			} else {
+				const text = markdown.slice(start, end).split(/\r?\n/).slice(0, -1).map((line, i) => i ? line.replace(/^[ \t>]*/, "") : line).join(" ");
+				output = `${output.slice(0, start)}${marker} ${text}${output.slice(end)}`;
+			}
+		}
+		return restoreSource(output);
+	}
+	function collectHeadings(tree) {
+		const headings = [];
+		const collect = (node) => {
+			if (node.type === "heading") headings.push(node);
+			if ("children" in node) node.children.forEach(collect);
+		};
+		collect(tree);
+		return headings;
+	}
+	var words = new Intl.Segmenter(void 0, { granularity: "word" });
+	var PROMPT_TITLE_WORDS = 10;
+	var PROMPT_TITLE_LENGTH = 80;
+	function toPlainText(node) {
+		switch (node.type) {
+			case "code":
+			case "image":
+			case "imageReference": return "";
+			case "break": return "\n";
+		}
+		if ("value" in node) return node.value;
+		if ("children" in node) return node.children.map(toPlainText).join("");
+		return "";
+	}
+	function sliceGraphemes(text, length) {
+		let end = 0;
+		for (const { segment, index } of graphemes.segment(text)) {
+			if (index + segment.length > length) break;
+			end = index + segment.length;
+		}
+		return text.slice(0, end);
+	}
+	var MATH_PLACEHOLDER = /╬\d+╬/g;
+	function firstTextLine(text) {
+		for (const raw of text.split(/\r\n?|\n/)) {
+			const line = raw.replace(/\s+/g, " ").trim();
+			if (line.replace(MATH_PLACEHOLDER, "").trim()) return line;
+		}
+		return "";
+	}
+	function getPromptTitle(prompt) {
+		let codeLine = "";
+		const visit = (node) => {
+			switch (node.type) {
+				case "code":
+					codeLine ||= firstTextLine(node.value);
+					return "";
+				case "html": return firstTextLine(node.value.replace(/<!--[\s\S]*?(?:-->|$)|<[^>]*>/g, "\n"));
+				case "table": return firstTextLine(node.children[0]?.children.map(toPlainText).join(" | ") ?? "");
+				case "paragraph":
+				case "heading": return firstTextLine(toPlainText(node));
+				case "thematicBreak":
+				case "definition": return "";
+			}
+			if ("children" in node) for (const child of node.children) {
+				const line = visit(child);
+				if (line) return line;
+			}
+			return "";
+		};
+		const { text, restoreSource } = protectMath(prompt);
+		const title = restoreSource(visit(fromMarkdown(text)) || codeLine);
+		return title ? shortenTitle(title) : "";
+	}
+	function shortenTitle(text) {
+		let count = 0;
+		let end = 0;
+		for (const { segment, index, isWordLike } of words.segment(text)) {
+			if (!isWordLike) continue;
+			if (++count > PROMPT_TITLE_WORDS || index + segment.length > PROMPT_TITLE_LENGTH) break;
+			end = index + segment.length;
+		}
+		if (count <= PROMPT_TITLE_WORDS && text.length <= PROMPT_TITLE_LENGTH) return text;
+		return `${end > 0 ? text.slice(0, end) : sliceGraphemes(text, PROMPT_TITLE_LENGTH)}…`;
+	}
+	function escapeMarkdownText$1(text) {
+		return text.replace(/[\\`*[<~]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, "\\$&").replace(/&(?=#?\w+;)/g, "\\&").replace(/(^|\s)(#+)$/, "$1\\$2");
+	}
+	var dropRawHtml = { exit: {
+		htmlFlowData() {},
+		htmlTextData() {}
+	} };
+	var InlineImageRegex = /(!\[[^\]\n]*\]\()(data:image\/[\w.+-]+;base64,[\w+/=]+)/g;
+	var InlineImagePlaceholderRegex = /src="ce-inline-image-(\d+)"/g;
+	function toHtml(markdown) {
+		const images = [];
+		const html = micromark(markdown.replace(InlineImageRegex, (_, prefix, url) => {
+			return `${prefix}ce-inline-image-${images.push(url) - 1}`;
+		}), {
+			extensions: [gfm()],
+			htmlExtensions: [gfmHtml(), dropRawHtml]
+		});
+		if (images.length === 0) return html;
+		return html.replace(InlineImagePlaceholderRegex, (match, index) => {
+			const url = images[Number(index)];
+			return url ? `src="${url}"` : match;
+		});
 	}
 	function flatMap(tree, fn) {
 		function transform(node, i, parent) {
@@ -12622,6 +8807,3583 @@
 			return fn(node, i, parent);
 		}
 		return transform(tree, 0, void 0)[0];
+	}
+	var CREATE = "canmore.create_textdoc";
+	var UPDATE = "canmore.update_textdoc";
+	var COMMENT = "canmore.comment_textdoc";
+	var FULL_REWRITE_PATTERNS = [
+		".*",
+		"(?s).*",
+		"^.*$",
+		"(?s)^.*$",
+		"[\\s\\S]*",
+		"^[\\s\\S]*$"
+	];
+	function replayCanvases(mapping, startNodeId, labels) {
+		const branch = [];
+		for (let id = startNodeId; id && mapping[id]; id = mapping[id].parent) branch.unshift(id);
+		let result = mapping;
+		const documents = new Map();
+		for (const id of branch) {
+			const node = mapping[id];
+			const reply = node.message;
+			const name = reply?.author.role === "tool" ? reply.author.name : void 0;
+			if (!reply || name !== CREATE && name !== UPDATE && name !== COMMENT) continue;
+			const call = node.parent ? mapping[node.parent]?.message : void 0;
+			const recipient = call?.recipient;
+			const meta = reply.metadata?.canvas;
+			if (!call || recipient !== name || !meta || meta.is_failure || !meta.textdoc_id) continue;
+			const block = replayStep(name, call, meta, meta.textdoc_id, documents, labels);
+			if (!block) continue;
+			if (result === mapping) result = { ...mapping };
+			result[id] = {
+				...node,
+				message: {
+					...reply,
+					author: {
+						role: "assistant",
+						metadata: {}
+					},
+					recipient: "all",
+					channel: call.channel,
+					content: {
+						content_type: "text",
+						parts: [block]
+					},
+					metadata: { is_canvas_block: true }
+				}
+			};
+		}
+		return result;
+	}
+	function replayStep(name, call, meta, id, documents, labels) {
+		const body = parseCanvasJson(getCallText(call));
+		const previous = documents.get(id);
+		if (name === CREATE) {
+			const document = {
+				title: meta.title || stringField(body, "name") || "Canvas",
+				type: meta.textdoc_type || stringField(body, "type") || "document",
+				version: meta.version,
+				content: stringField(body, "content") ?? ""
+			};
+			documents.set(id, document);
+			return formatCanvas(document, labels("Canvas Created", { title: document.title }));
+		}
+		const document = previous ?? {
+			title: meta.title || "Canvas",
+			type: meta.textdoc_type || "document"
+		};
+		const known = document.content !== void 0 && (meta.from_version == null || document.version == null || meta.from_version === document.version);
+		document.version = meta.version;
+		documents.set(id, document);
+		if (name === COMMENT) {
+			if (!known) document.content = void 0;
+			return null;
+		}
+		const updates = Array.isArray(body?.updates) ? body.updates.filter(isCanvasUpdate) : [];
+		if (updates.length === 0) return null;
+		let content = known ? document.content : void 0;
+		for (const update of updates) if (content === void 0) content = FULL_REWRITE_PATTERNS.includes(update.pattern) ? expandReplacement(update.replacement, [""]) ?? void 0 : void 0;
+		else content = applyCanvasUpdate(content, update) ?? void 0;
+		document.content = content;
+		if (content !== void 0) return formatCanvas(document, labels("Canvas Updated", { title: document.title }));
+		const replacements = updates.map((update) => formatBody(document.type, expandReplacement(update.replacement, [""]) ?? update.replacement));
+		return [
+			formatLabel(labels("Canvas Updated", { title: document.title })),
+			labels("Canvas Edit Unavailable"),
+			...replacements
+		].join("\n\n");
+	}
+	function applyCanvasUpdate(content, update) {
+		const regex = toRegExp(update.pattern, update.multiple === true);
+		if (!regex) return null;
+		const matches = update.multiple === true ? [...content.matchAll(regex)] : [regex.exec(content)].filter((match) => match !== null);
+		if (matches.length === 0) return null;
+		let result = "";
+		let end = 0;
+		for (const match of matches) {
+			const replacement = expandReplacement(update.replacement, match);
+			if (replacement === null) return null;
+			result += content.slice(end, match.index) + replacement;
+			end = match.index + match[0].length;
+		}
+		return result + content.slice(end);
+	}
+	function toRegExp(pattern, global) {
+		let flags = "s";
+		let source = pattern;
+		const inline = /^\(\?([aiLmsux]+)\)/.exec(source);
+		if (inline) {
+			if (inline[1].includes("x") || inline[1].includes("L")) return null;
+			if (inline[1].includes("i")) flags += "i";
+			if (inline[1].includes("m")) flags += "m";
+			source = source.slice(inline[0].length);
+		}
+		const multiline = flags.includes("m");
+		let converted = "";
+		let inClass = false;
+		for (let i = 0; i < source.length; i++) {
+			const char = source[i];
+			if (char === "\\") {
+				const next = source[i + 1];
+				if (!inClass && next === "A") converted += "(?<![\\s\\S])";
+				else if (!inClass && next === "Z") converted += "(?![\\s\\S])";
+				else converted += char + (next ?? "");
+				i++;
+			} else if (inClass) {
+				if (char === "]") inClass = false;
+				converted += char;
+			} else if (char === "[") {
+				inClass = true;
+				converted += char;
+				if (source[i + 1] === "^") converted += source[++i];
+				if (source[i + 1] === "]") converted += source[++i];
+			} else if (source.startsWith("(?P<", i)) {
+				converted += "(?<";
+				i += 3;
+			} else if (source.startsWith("(?P=", i)) {
+				const close = source.indexOf(")", i);
+				if (close === -1) return null;
+				converted += `\\k<${source.slice(i + 4, close)}>`;
+				i = close;
+			} else if (char === "$" && !multiline) converted += "(?=\\n?(?![\\s\\S]))";
+			else converted += char;
+		}
+		try {
+			return new RegExp(converted, global ? `${flags}g` : flags);
+		} catch {
+			return null;
+		}
+	}
+	var TEMPLATE_ESCAPES = {
+		"n": "\n",
+		"t": "	",
+		"r": "\r",
+		"f": "\f",
+		"v": "\v",
+		"a": "\x07",
+		"b": "\b",
+		"\\": "\\"
+	};
+	function expandReplacement(template, match) {
+		const groups = "groups" in match ? match.groups : void 0;
+		let result = "";
+		for (let i = 0; i < template.length; i++) {
+			const char = template[i];
+			if (char !== "\\") {
+				result += char;
+				continue;
+			}
+			const next = template[++i];
+			if (next === void 0) return null;
+			if (next === "g") {
+				const reference = /^<([^>]+)>/.exec(template.slice(i + 1));
+				if (!reference) return null;
+				const key = reference[1];
+				if (/^\d+$/.test(key)) {
+					if (Number(key) >= match.length) return null;
+					result += match[Number(key)] ?? "";
+				} else {
+					if (!groups || !(key in groups)) return null;
+					result += groups[key] ?? "";
+				}
+				i += reference[0].length;
+			} else if (next === "0") {
+				const octal = /^[0-7]{0,2}/.exec(template.slice(i + 1))[0];
+				result += String.fromCharCode(Number.parseInt(`0${octal}`, 8));
+				i += octal.length;
+			} else if (/\d/.test(next)) {
+				const digits = /^\d/.test(template[i + 1] ?? "") ? next + template[i + 1] : next;
+				const number = Number(digits);
+				if (number >= match.length) return null;
+				result += match[number] ?? "";
+				i += digits.length - 1;
+			} else if (next in TEMPLATE_ESCAPES) result += TEMPLATE_ESCAPES[next];
+			else if (/[A-Za-z]/.test(next)) return null;
+			else result += char + next;
+		}
+		return result;
+	}
+	function getCallText(call) {
+		if (call.content.content_type === "text") return call.content.parts.join("");
+		if (call.content.content_type === "code") return call.content.text;
+		return "";
+	}
+	function parseCanvasJson(text) {
+		for (const candidate of [text, escapeControlCharactersInStrings(text)]) try {
+			const value = JSON.parse(candidate);
+			if (value && typeof value === "object" && !Array.isArray(value)) return value;
+		} catch {}
+		return null;
+	}
+	function escapeControlCharactersInStrings(text) {
+		let result = "";
+		let inString = false;
+		for (let i = 0; i < text.length; i++) {
+			const char = text[i];
+			if (inString && char === "\\") {
+				result += char + (text[++i] ?? "");
+				continue;
+			}
+			if (char === "\"") inString = !inString;
+			if (inString && char === "\n") result += "\\n";
+			else if (inString && char === "\r") result += "\\r";
+			else if (inString && char === "	") result += "\\t";
+			else result += char;
+		}
+		return result;
+	}
+	function stringField(body, key) {
+		const value = body?.[key];
+		return typeof value === "string" ? value : void 0;
+	}
+	function isCanvasUpdate(value) {
+		if (!value || typeof value !== "object") return false;
+		const { pattern, replacement } = value;
+		return typeof pattern === "string" && typeof replacement === "string";
+	}
+	function formatLabel(label) {
+		return `**${escapeMarkdownText$1(label)}**`;
+	}
+	function formatCanvas(document, label) {
+		return `${formatLabel(label)}\n\n${formatBody(document.type, document.content ?? "")}`;
+	}
+	function formatBody(type, content) {
+		if (!type.startsWith("code/")) return content;
+		const language = type.slice(5);
+		const fence = "`".repeat(Math.max(3, ...[...content.matchAll(/`+/g)].map((run) => run[0].length + 1)));
+		return `${fence}${language === "react" ? "jsx" : language}\n${content}\n${fence}`;
+	}
+	var DB_NAME = "chatgpt-exporter";
+	var STORE_NAME = "images";
+	var EXPIRY_MS = 2592e6;
+	var dbPromise = null;
+	function promisify(request) {
+		return new Promise((resolve, reject) => {
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error);
+		});
+	}
+	function openDb() {
+		dbPromise ??= new Promise((resolve) => {
+			const request = indexedDB.open(DB_NAME, 1);
+			request.onupgradeneeded = () => {
+				request.result.createObjectStore(STORE_NAME).createIndex("savedAt", "savedAt");
+			};
+			request.onsuccess = () => {
+				pruneExpired(request.result);
+				resolve(request.result);
+			};
+			request.onerror = () => resolve(null);
+		}).catch(() => null);
+		return dbPromise;
+	}
+	function pruneExpired(db) {
+		try {
+			const cursorRequest = db.transaction(STORE_NAME, "readwrite").objectStore(STORE_NAME).index("savedAt").openCursor(IDBKeyRange.upperBound(Date.now() - EXPIRY_MS));
+			cursorRequest.onsuccess = () => {
+				const cursor = cursorRequest.result;
+				if (!cursor) return;
+				cursor.delete();
+				cursor.continue();
+			};
+		} catch (error) {
+			console.warn("[Exporter] Failed to prune image cache", error);
+		}
+	}
+	async function getCachedImage(pointer) {
+		try {
+			const db = await openDb();
+			if (!db) return null;
+			const entry = await promisify(db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(pointer));
+			if (!entry || Date.now() - entry.savedAt > EXPIRY_MS) return null;
+			return entry.dataUrl;
+		} catch {
+			return null;
+		}
+	}
+	async function setCachedImage(pointer, dataUrl) {
+		try {
+			const db = await openDb();
+			if (!db) return;
+			const entry = {
+				dataUrl,
+				savedAt: Date.now()
+			};
+			await promisify(db.transaction(STORE_NAME, "readwrite").objectStore(STORE_NAME).put(entry, pointer));
+		} catch (error) {
+			console.warn("[Exporter] Failed to cache image", error);
+		}
+	}
+	var generateKey = (args) => JSON.stringify(args);
+	function memorize(fn) {
+		const cache = new Map();
+		const memorized = (...args) => {
+			const key = generateKey(args);
+			if (cache.has(key)) return cache.get(key);
+			const result = fn(...args);
+			cache.set(key, result);
+			return result;
+		};
+		return memorized;
+	}
+	var aliases = [["text-davinci-002", "GPT-3.5"], ["gpt-4-browsing", "GPT-4 (Browser)"]];
+	function getModelName(slug) {
+		const alias = aliases.find(([prefix]) => slug.startsWith(prefix));
+		if (alias) return alias[1];
+		const gpt = /^gpt-(\d+)(o)?(?:-(\d)(?=-|$))?/.exec(slug);
+		if (gpt) {
+			const [, major, omni = "", minor] = gpt;
+			return `GPT-${major}${minor ? `.${minor}` : ""}${omni}`;
+		}
+		const reasoning = /^o\d+/.exec(slug);
+		if (reasoning) return reasoning[0];
+		return "";
+	}
+	var urlcat = typeof import_dist.default === "function" ? import_dist.default : import_dist.default.default;
+	var sessionApi = urlcat(baseUrl, "/api/auth/session");
+	var conversationApi = (id) => urlcat(apiUrl, "/conversation/:id", { id });
+	var shareConversationApi = (id) => urlcat(apiUrl, "/share/:id", { id });
+	var conversationsApi = (offset, limit) => urlcat(apiUrl, "/conversations", {
+		offset,
+		limit
+	});
+	var fileDownloadApi = (id) => urlcat(apiUrl, "/files/download/:id", {
+		id,
+		post_id: "",
+		inline: false
+	});
+	var interpreterDownloadApi = (id, messageId, path) => urlcat(apiUrl, "/conversation/:id/interpreter/download", {
+		id,
+		message_id: messageId,
+		sandbox_path: path
+	});
+	var projectsApi = (cursor) => urlcat(apiUrl, "/gizmos/snorlax/sidebar", {
+		conversations_per_gizmo: 0,
+		cursor
+	});
+	var projectConversationsApi = (gizmo, cursor, limit) => urlcat(apiUrl, "/gizmos/:gizmo/conversations", {
+		gizmo,
+		cursor,
+		limit
+	});
+	var accountsCheckApi = urlcat(apiUrl, "/accounts/check/v4-2023-04-27");
+	async function getCurrentChatId() {
+		if (isSharePage()) {
+			const shareId = getChatIdFromUrl();
+			if (!shareId) throw new Error("No share id found.");
+			return `__share__${shareId}`;
+		}
+		if (isTemporaryChat()) {
+			const temporaryChatId = getTemporaryChatId();
+			if (!temporaryChatId) throw new Error("No temporary chat id found.");
+			return temporaryChatId;
+		}
+		const chatId = getChatIdFromUrl();
+		if (chatId) return chatId;
+		const conversations = await fetchConversations();
+		if (conversations && conversations.items.length > 0) return conversations.items[0].id;
+		throw new Error("No chat id found.");
+	}
+	var ImagePointerRegex = /^(?:sediment|file-service):\/\/(.+)$/;
+	var SandboxLinkRegex = /^sandbox:(\/mnt\/data\/.+)$/;
+	async function downloadApiFile(url) {
+		const details = await fetchApi(url);
+		if (details.status === "error") throw new Error(details.error_message || details.error_code);
+		const response = await fetch(details.download_url);
+		if (!response.ok) throw new Error(`Download failed with status ${response.status}`);
+		let fileId = null;
+		try {
+			fileId = new URL(details.download_url, baseUrl).searchParams.get("id");
+		} catch {}
+		return {
+			blob: await response.blob(),
+			fileName: details.file_name,
+			fileId,
+			contentType: response.headers.get("content-type")
+		};
+	}
+	function fetchAttachmentFile(fileId) {
+		return downloadApiFile(fileDownloadApi(fileId));
+	}
+	function fetchSandboxFile(conversationId, messageId, link) {
+		const path = SandboxLinkRegex.exec(link)?.[1];
+		if (!path) return Promise.reject(new Error(`Not a sandbox link: ${link}`));
+		return downloadApiFile(interpreterDownloadApi(conversationId, messageId, decodeLinkPath(path)));
+	}
+	function decodeLinkPath(path) {
+		try {
+			return decodeURIComponent(path);
+		} catch {
+			return path;
+		}
+	}
+	function isSandboxLink(src) {
+		return SandboxLinkRegex.test(src);
+	}
+	function getConversationId(conversation) {
+		return conversation.id ?? conversation.conversation_id;
+	}
+	async function fetchImage(src, conversationId, messageId) {
+		const pointer = ImagePointerRegex.exec(src)?.[1];
+		const isSandbox = isSandboxLink(src);
+		if (!pointer && !isSandbox) return null;
+		if (isSandbox && (!conversationId || !messageId)) return null;
+		const cacheKey = isSandbox ? `${conversationId}/${messageId}/${src}` : src;
+		const cached = await getCachedImage(cacheKey);
+		if (cached) return cached;
+		let file;
+		try {
+			file = pointer ? await fetchAttachmentFile(pointer) : await fetchSandboxFile(conversationId, messageId, src);
+		} catch (error) {
+			console.error("Failed to fetch image asset", error);
+			return null;
+		}
+		const mimeType = await sniffImageType(file.blob) ?? file.contentType ?? "application/octet-stream";
+		const dataUrl = (await blobToDataURL(file.blob)).replace(/^data:.*?;/, `data:${mimeType};`);
+		await setCachedImage(cacheKey, dataUrl);
+		return dataUrl;
+	}
+	var ImageSignatures = [
+		["image/png", [
+			137,
+			80,
+			78,
+			71
+		]],
+		["image/jpeg", [
+			255,
+			216,
+			255
+		]],
+		["image/gif", [
+			71,
+			73,
+			70,
+			56
+		]],
+		["image/webp", [
+			82,
+			73,
+			70,
+			70,
+			null,
+			null,
+			null,
+			null,
+			87,
+			69,
+			66,
+			80
+		]]
+	];
+	async function sniffImageType(blob) {
+		const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+		return ImageSignatures.find(([, signature]) => signature.every((byte, i) => byte === null || bytes[i] === byte))?.[0] ?? null;
+	}
+	async function withImageAssets(conversation) {
+		const copy = structuredClone(conversation);
+		await replaceImageAssets(copy);
+		return copy;
+	}
+	var MarkdownImageRegex = /!\[[^\]\n]*\]\((sandbox:\/mnt\/data\/(?:[^()\s]|\([^()\s]*\))+|data:image\/[\w.+-]+;base64,[\w+/=]+)(?:\s+"[^"\n]*")?\)/g;
+	function replaceMarkdownImageUrl(text, url, newUrl) {
+		return text.replace(MarkdownImageRegex, (match, matchedUrl) => {
+			if (matchedUrl !== url) return match;
+			const start = match.indexOf("](") + 2;
+			return match.slice(0, start) + newUrl + match.slice(start + url.length);
+		});
+	}
+	function collectMarkdownImages(message, parts) {
+		if (message.author.role !== "assistant") return [];
+		return parts.flatMap((part, index) => {
+			if (typeof part !== "string") return [];
+			return Array.from(part.matchAll(MarkdownImageRegex), ([, url]) => ({
+				src: url,
+				messageId: isSandboxLink(url) ? message.id : void 0,
+				replace: (src) => {
+					parts[index] = replaceMarkdownImageUrl(parts[index], url, src);
+				}
+			}));
+		});
+	}
+	function collectImageSources(conversation) {
+		const isImagePart = (part) => {
+			return typeof part === "object" && part !== null && part.content_type === "image_asset_pointer" && typeof part.asset_pointer === "string";
+		};
+		return Object.values(conversation.mapping).flatMap((node) => {
+			const message = node.message;
+			if (!message) return [];
+			if (message.content.content_type === "text") return collectMarkdownImages(message, Array.isArray(message.content.parts) ? message.content.parts : []);
+			if (message.content.content_type === "multimodal_text") {
+				const parts = Array.isArray(message.content.parts) ? message.content.parts : [];
+				return [...parts.filter(isImagePart).map((part) => ({
+					src: part.asset_pointer,
+					replace: (src) => {
+						part.asset_pointer = src;
+					}
+				})), ...collectMarkdownImages(message, parts)];
+			}
+			if (message.content.content_type === "execution_output") return (message.metadata?.aggregate_result?.messages ?? []).filter((msg) => msg.message_type === "image").map((msg) => ({
+				src: msg.image_url,
+				replace: (src) => {
+					msg.image_url = src;
+				}
+			}));
+			return [];
+		});
+	}
+	var IMAGE_SOURCE_CONCURRENCY = 4;
+	async function runConcurrently(items, concurrency, task) {
+		let nextIndex = 0;
+		const worker = async () => {
+			while (nextIndex < items.length) await task(items[nextIndex++]);
+		};
+		await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+	}
+	async function replaceImageSources(conversation, resolve) {
+		const keyOf = (image) => image.messageId ? `${image.messageId}\n${image.src}` : image.src;
+		const imagesByKey = new Map();
+		for (const image of collectImageSources(conversation)) {
+			const images = imagesByKey.get(keyOf(image));
+			if (images) images.push(image);
+			else imagesByKey.set(keyOf(image), [image]);
+		}
+		await runConcurrently(Array.from(imagesByKey.values()), IMAGE_SOURCE_CONCURRENCY, async (images) => {
+			try {
+				const newSrc = await resolve(images[0].src, images[0]);
+				if (newSrc) images.forEach((image) => image.replace(newSrc));
+			} catch (error) {
+				console.error("Failed to fetch image asset", error);
+			}
+		});
+	}
+	function replaceImageAssets(conversation) {
+		const conversationId = getConversationId(conversation);
+		return replaceImageSources(conversation, (src, { messageId }) => fetchImage(src, conversationId, messageId));
+	}
+	async function fetchConversation(chatId) {
+		if (chatId.startsWith("__share__")) {
+			const id = chatId.replace("__share__", "");
+			return {
+				id,
+				...await loadShareConversation(getConversationFromSharePage(), () => fetchApi(shareConversationApi(id)))
+			};
+		}
+		return {
+			id: chatId,
+			...await fetchApi(conversationApi(chatId))
+		};
+	}
+	async function fetchProjects() {
+		let cursor = null;
+		const allItems = [];
+		while (true) {
+			const { items, cursor: nextCursor = null } = await fetchApi(projectsApi(cursor));
+			cursor = nextCursor;
+			allItems.push(...items);
+			if (nextCursor === null) break;
+		}
+		return allItems.map((gizmo) => gizmo.gizmo.gizmo);
+	}
+	async function fetchConversations(offset = 0, limit = 20, project = null) {
+		if (project) return fetchProjectConversations(project, offset, limit);
+		return fetchApi(conversationsApi(offset, limit));
+	}
+	async function fetchProjectConversations(project, cursor = 0, limit = 20) {
+		const { items, cursor: nextCursor } = await fetchApi(projectConversationsApi(project, cursor, limit));
+		return {
+			has_missing_conversations: false,
+			items,
+			limit,
+			offset: typeof cursor === "number" ? cursor : 0,
+			total: null,
+			cursor: nextCursor ?? null
+		};
+	}
+	async function fetchConversationsPage(project, offset, limit) {
+		return fetchConversations(offset, limit, project);
+	}
+	async function fetchAllConversations(project = null, maxConversations = 1e3, onBatch, onHasMore, onError) {
+		const conversations = [];
+		const limit = project === null ? 100 : 50;
+		let offset = 0;
+		let cursor = 0;
+		while (true) try {
+			const result = project === null ? await fetchConversations(offset, limit) : await fetchProjectConversations(project, cursor, limit);
+			if (!result.items) {
+				console.warn("fetchAllConversations received no items at offset:", offset);
+				break;
+			}
+			conversations.push(...result.items);
+			if (result.items.length === 0) break;
+			onBatch?.(result.items);
+			if (result.total == null && result.cursor == null) break;
+			if (result.total !== null && offset + limit >= result.total) break;
+			if (conversations.length >= maxConversations) break;
+			if (result.cursor != null) cursor = result.cursor;
+			else offset += limit;
+		} catch (error) {
+			console.error("Error fetching conversations batch:", error);
+			onError?.(error);
+			break;
+		}
+		const result = conversations.slice(0, maxConversations);
+		onHasMore?.(result.length >= maxConversations);
+		return result;
+	}
+	async function fetchHiddenProjectConversations(projects, inMainList, maxConversations, onBatch) {
+		const found = [];
+		for (const project of projects) {
+			let cursor = 0;
+			let firstPage = true;
+			while (found.length < maxConversations) {
+				const page = await fetchProjectConversations(project.id, cursor, 50);
+				const items = page.items ?? [];
+				const missing = items.filter((c) => !inMainList(c.id));
+				if (firstPage && items.length > 0 && missing.length === 0) break;
+				firstPage = false;
+				if (missing.length > 0) {
+					found.push(...missing);
+					onBatch?.(missing);
+				}
+				if (items.length === 0 || page.cursor == null) break;
+				cursor = page.cursor;
+			}
+		}
+		return found;
+	}
+	async function archiveConversation(chatId) {
+		const { success } = await fetchApi(conversationApi(chatId), {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ is_archived: true })
+		});
+		return success;
+	}
+	async function deleteConversation(chatId) {
+		const { success } = await fetchApi(conversationApi(chatId), {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ is_visible: false })
+		});
+		return success;
+	}
+	var RateLimitError = class extends Error {
+		retryAfterMs;
+		retryAfterFromServer;
+		constructor(retryAfterHeader) {
+			super("Too Many Requests (429)");
+			this.name = "RateLimitError";
+			const secs = retryAfterHeader != null ? Number.parseInt(retryAfterHeader, 10) : NaN;
+			this.retryAfterFromServer = Number.isFinite(secs) && secs > 0;
+			this.retryAfterMs = this.retryAfterFromServer ? secs * 1e3 : 3e4;
+		}
+	};
+	var RATE_LIMIT_HEADERS = [
+		"retry-after",
+		"x-ratelimit-limit-requests",
+		"x-ratelimit-remaining-requests",
+		"x-ratelimit-reset-requests",
+		"x-ratelimit-limit-tokens",
+		"x-ratelimit-remaining-tokens",
+		"x-ratelimit-reset-tokens"
+	];
+	function logRateLimitHeaders(response) {
+		const found = {};
+		for (const h of RATE_LIMIT_HEADERS) {
+			const val = response.headers.get(h);
+			if (val != null) found[h] = val;
+		}
+		if (Object.keys(found).length > 0) console.info("[Exporter] Rate-limit headers:", found);
+	}
+	async function fetchApi(url, options) {
+		const accessToken = await getAccessToken();
+		const accountId = await getTeamAccountId();
+		const response = await fetch(url, {
+			...options,
+			headers: {
+				"Authorization": `Bearer ${accessToken}`,
+				"X-Authorization": `Bearer ${accessToken}`,
+				...accountId ? { "Chatgpt-Account-Id": accountId } : {},
+				...options?.headers
+			}
+		});
+		logRateLimitHeaders(response);
+		if (!response.ok) {
+			if (response.status === 429) throw new RateLimitError(response.headers.get("Retry-After"));
+			throw new Error(response.statusText);
+		}
+		return response.json();
+	}
+	async function probeApi() {
+		const accessToken = await getAccessToken();
+		const accountId = await getTeamAccountId();
+		const url = conversationsApi(0, 1);
+		const response = await fetch(url, { headers: {
+			"Authorization": `Bearer ${accessToken}`,
+			"X-Authorization": `Bearer ${accessToken}`,
+			...accountId ? { "Chatgpt-Account-Id": accountId } : {}
+		} });
+		const rateLimitHeaders = {};
+		for (const h of RATE_LIMIT_HEADERS) {
+			const val = response.headers.get(h);
+			if (val != null) rateLimitHeaders[h] = val;
+		}
+		if (!response.ok) {
+			if (response.status === 429) {
+				const secs = response.headers.get("retry-after");
+				return {
+					ok: false,
+					retryAfterMs: secs ? Number.parseInt(secs, 10) * 1e3 : 6e4,
+					rateLimitHeaders
+				};
+			}
+			return {
+				ok: false,
+				rateLimitHeaders
+			};
+		}
+		return {
+			ok: true,
+			rateLimitHeaders
+		};
+	}
+	async function _fetchSession() {
+		const response = await fetch(sessionApi);
+		if (!response.ok) throw new Error(response.statusText);
+		return response.json();
+	}
+	var fetchSession = memorize(_fetchSession);
+	async function getAccessToken() {
+		return (await fetchSession()).accessToken;
+	}
+	async function _fetchAccountsCheck() {
+		const accessToken = await getAccessToken();
+		const response = await fetch(accountsCheckApi, { headers: {
+			"Authorization": `Bearer ${accessToken}`,
+			"X-Authorization": `Bearer ${accessToken}`
+		} });
+		if (!response.ok) throw new Error(response.statusText);
+		return response.json();
+	}
+	var fetchAccountsCheck = memorize(_fetchAccountsCheck);
+	var getCookie = (key) => document.cookie.match(`(^|;)\\s*${key}\\s*=\\s*([^;]+)`)?.pop() || "";
+	async function getTeamAccountId() {
+		const accountsCheck = await fetchAccountsCheck();
+		const workspaceId = getCookie("_account");
+		if (workspaceId) {
+			const account = accountsCheck.accounts[workspaceId];
+			if (account) return account.account.account_id;
+		}
+		return null;
+	}
+	function getFileAttachments(message) {
+		return (message.metadata?.attachments ?? []).filter((attachment) => attachment.name && !attachment.mime_type?.startsWith("image/"));
+	}
+	function getFileAttachmentNames(message) {
+		return getFileAttachments(message).map((attachment) => attachment.name);
+	}
+	function shouldSkipMessageInExport(message) {
+		if (!message || !message.content) return true;
+		if (message.recipient != null && message.recipient !== "all") return true;
+		if (message.content.content_type === "thoughts") return true;
+		if (message.content.content_type === "reasoning_recap") return true;
+		if (message.metadata?.is_visually_hidden_from_conversation) return true;
+		if (message.metadata?.is_thinking_preamble_message) return true;
+		if (message.author.role === "assistant" && message.content.content_type === "text" && !message.content.parts.join("").trim()) return true;
+		if (message.author.role === "tool") {
+			if (message.author.name === "file_search") return true;
+			if (message.metadata?.command === "context_stuff") return true;
+			const hasExecutionImages = message.content.content_type === "execution_output" && !!message.metadata?.aggregate_result?.messages?.some((msg) => msg.message_type === "image");
+			const hasMultimodalImage = message.content.content_type === "multimodal_text" && message.content.parts.some((part) => {
+				return typeof part !== "string" && part.content_type === "image_asset_pointer";
+			});
+			if (!hasExecutionImages && !hasMultimodalImage) return true;
+		}
+		return false;
+	}
+	function processConversation(conversation, options) {
+		const title = conversation.title || "ChatGPT Conversation";
+		const createTime = conversation.create_time;
+		const updateTime = conversation.update_time;
+		const startNodeId = conversation.current_node || Object.values(conversation.mapping).find((node) => !node.children || node.children.length === 0)?.id;
+		if (!startNodeId) throw new Error("Failed to find start node.");
+		const flagged = flagOfficialExportPreambles(conversation.mapping, startNodeId);
+		const mapping = options?.canvasLabels ? replayCanvases(flagged, startNodeId, options.canvasLabels) : flagged;
+		const conversationNodes = extractConversationResult(mapping, startNodeId);
+		const { model, modelSlug } = extractModel(mapping, conversationNodes);
+		const mergedConversationNodes = mergeContinuationNodes(conversationNodes);
+		if (options?.enableThinking) attachThinkingToNodes(mapping, mergedConversationNodes, startNodeId);
+		return {
+			id: conversation.id,
+			title,
+			model,
+			modelSlug,
+			createTime,
+			updateTime,
+			conversationNodes: mergedConversationNodes
+		};
+	}
+	function flagOfficialExportPreambles(mapping, startNodeId) {
+		let result = mapping;
+		let childMessage;
+		let currentNodeId = startNodeId;
+		while (currentNodeId) {
+			const node = mapping[currentNodeId];
+			if (!node) break;
+			const { message } = node;
+			const childType = childMessage?.content.content_type;
+			if (message && message.recipient == null && message.author.role === "assistant" && message.content.content_type === "text" && (childType === "thoughts" || childType === "reasoning_recap")) {
+				if (result === mapping) result = { ...mapping };
+				result[currentNodeId] = {
+					...node,
+					message: {
+						...message,
+						metadata: {
+							...message.metadata,
+							is_thinking_preamble_message: true
+						}
+					}
+				};
+			}
+			childMessage = message;
+			currentNodeId = node.parent;
+		}
+		return result;
+	}
+	function extractModel(conversationMapping, conversationNodes) {
+		const modelSlug = (conversationNodes.findLast((node) => node.message?.metadata?.model_slug) ?? Object.values(conversationMapping).find((node) => node.message?.metadata?.model_slug))?.message?.metadata?.model_slug ?? "";
+		return {
+			model: getModelName(modelSlug),
+			modelSlug
+		};
+	}
+	function extractConversationResult(conversationMapping, startNodeId) {
+		const result = [];
+		let currentNodeId = startNodeId;
+		while (currentNodeId) {
+			const node = conversationMapping[currentNodeId];
+			if (!node) break;
+			if (node.parent === void 0) break;
+			if (node.message?.author.role !== "system" && node.message?.content.content_type !== "model_editable_context" && node.message?.content.content_type !== "user_editable_context" && !shouldSkipMessageInExport(node.message)) result.unshift(copyNode(node));
+			currentNodeId = node.parent;
+		}
+		return result;
+	}
+	function copyNode(node) {
+		const { message } = node;
+		if (!message) return { ...node };
+		const content = message.content.content_type === "text" ? {
+			...message.content,
+			parts: getInteractiveFallbackParts(message) ?? [...message.content.parts]
+		} : message.content;
+		return {
+			...node,
+			message: {
+				...message,
+				content,
+				metadata: message.metadata && { ...message.metadata }
+			}
+		};
+	}
+	function getInteractiveFallbackParts(message) {
+		const markdown = message.metadata?.model_dil_v2?.fallbackMarkdown;
+		if (typeof markdown !== "string" || !markdown.trim() || message.content.content_type !== "text") return null;
+		const markup = message.content.parts.join("");
+		const leading = markup.slice(0, markup.length - markup.trimStart().length);
+		const trailing = markup.slice(markup.trimEnd().length);
+		return [leading + markdown.replaceAll(/<escape>([\s\S]*?)<\/escape>/g, "$1") + trailing];
+	}
+	function mergeContinuationNodes(nodes) {
+		const result = [];
+		const endsWithCanvas = new Set();
+		for (const node of nodes) {
+			const prevNode = result[result.length - 1];
+			if (prevNode?.message?.author.role === "assistant" && node.message?.author.role === "assistant" && prevNode.message.recipient === "all" && node.message.recipient === "all" && prevNode.message.content.content_type === "text" && node.message.content.content_type === "text" && !node.message.metadata?.automation_id) {
+				const isCanvas = !!node.message.metadata?.is_canvas_block;
+				const separator = prevNode.message.channel !== node.message.channel || isCanvas || endsWithCanvas.has(prevNode) ? "\n\n" : "";
+				if (isCanvas) endsWithCanvas.add(prevNode);
+				else endsWithCanvas.delete(prevNode);
+				prevNode.message.content.parts[prevNode.message.content.parts.length - 1] += separator + node.message.content.parts[0];
+				prevNode.message.content.parts.push(...node.message.content.parts.slice(1));
+				if (node.message.metadata) {
+					const prevMeta = prevNode.message.metadata ??= {};
+					if (node.message.metadata.citations?.length) prevMeta.citations = [...prevMeta.citations || [], ...node.message.metadata.citations];
+					if (node.message.metadata.content_references?.length) prevMeta.content_references = [...prevMeta.content_references || [], ...node.message.metadata.content_references];
+					const componentResults = node.message.metadata.model_dil_v2?.appData?.opGenui?.componentResults;
+					if (componentResults) {
+						const prevResults = prevMeta.model_dil_v2?.appData?.opGenui?.componentResults;
+						prevMeta.model_dil_v2 = {
+							...prevMeta.model_dil_v2,
+							appData: { opGenui: { componentResults: {
+								...prevResults,
+								...componentResults
+							} } }
+						};
+					}
+				}
+			} else {
+				result.push(node);
+				if (node.message?.metadata?.is_canvas_block) endsWithCanvas.add(node);
+			}
+		}
+		return result;
+	}
+	function hasThinkingContent(thinking) {
+		return thinking.thoughts.length > 0 || thinking.activities != null && thinking.activities.length > 0;
+	}
+	function attachThinkingToNodes(mapping, resultNodes, startNodeId) {
+		const resultNodeIds = new Set(resultNodes.map((n) => n.id));
+		let currentNodeId = startNodeId;
+		let targetNodeId = null;
+		let thinking = { thoughts: [] };
+		while (currentNodeId) {
+			const node = mapping[currentNodeId];
+			if (!node || node.parent === void 0) break;
+			const message = node.message;
+			if (message?.content) {
+				const ct = message.content.content_type;
+				if (resultNodeIds.has(node.id) && message.author.role !== "user") {
+					if (hasThinkingContent(thinking)) {
+						const saveToId = targetNodeId ?? node.id;
+						const target = resultNodes.find((n) => n.id === saveToId);
+						if (target) target.thinking = thinking;
+					}
+					targetNodeId = node.id;
+					thinking = { thoughts: [] };
+				} else if (ct === "reasoning_recap") {
+					const duration = message.metadata?.finished_duration_sec;
+					if (typeof duration === "number") thinking.durationSeconds = duration;
+					else {
+						const match = message.content.content.match(/(\d+)/);
+						if (match) thinking.durationSeconds = Number.parseInt(match[1]);
+					}
+				} else if (ct === "thoughts") thinking.thoughts.unshift(...message.content.thoughts.filter((thought) => thought.content || thought.summary).map((thought) => ({
+					summary: thought.summary,
+					content: thought.content
+				})));
+				else if (ct === "text" && message.metadata?.is_thinking_preamble_message) {
+					const content = message.content.parts.join("\n");
+					if (content) thinking.thoughts.unshift({
+						summary: "",
+						content
+					});
+				} else if (message.metadata?.reasoning_title) {
+					if (!thinking.activities) thinking.activities = [];
+					const title = message.metadata.reasoning_title;
+					const index = thinking.activities.indexOf(title);
+					if (index !== -1) thinking.activities.splice(index, 1);
+					thinking.activities.unshift(title);
+				} else if (message.author.role === "user" && !message.metadata?.is_visually_hidden_from_conversation) {
+					if (targetNodeId && hasThinkingContent(thinking)) {
+						const target = resultNodes.find((n) => n.id === targetNodeId);
+						if (target) target.thinking = thinking;
+					}
+					targetNodeId = null;
+					thinking = { thoughts: [] };
+				}
+			}
+			currentNodeId = node.parent;
+		}
+		if (targetNodeId && hasThinkingContent(thinking)) {
+			const target = resultNodes.find((n) => n.id === targetNodeId);
+			if (target) target.thinking = thinking;
+		}
+	}
+	var t$1;
+	var r;
+	var u;
+	var i;
+	var o$1 = 0;
+	var f = [];
+	var c = [];
+	var e = l$1.__b;
+	var a = l$1.__r;
+	var v = l$1.diffed;
+	var l = l$1.__c;
+	var m = l$1.unmount;
+	function d(t, u) {
+		l$1.__h && l$1.__h(r, t, o$1 || u), o$1 = 0;
+		var i = r.__H || (r.__H = {
+			__: [],
+			__h: []
+		});
+		return t >= i.__.length && i.__.push({ __V: c }), i.__[t];
+	}
+	function h(n) {
+		return o$1 = 1, s(B$1, n);
+	}
+	function s(n, u, i) {
+		var o = d(t$1++, 2);
+		if (o.t = n, !o.__c && (o.__ = [i ? i(u) : B$1(void 0, u), function(n) {
+			var t = o.__N ? o.__N[0] : o.__[0], r = o.t(t, n);
+			t !== r && (o.__N = [r, o.__[1]], o.__c.setState({}));
+		}], o.__c = r, !r.u)) {
+			var f = function(n, t, r) {
+				if (!o.__c.__H) return !0;
+				var u = o.__c.__H.__.filter(function(n) {
+					return n.__c;
+				});
+				if (u.every(function(n) {
+					return !n.__N;
+				})) return !c || c.call(this, n, t, r);
+				var i = !1;
+				return u.forEach(function(n) {
+					if (n.__N) {
+						var t = n.__[0];
+						n.__ = n.__N, n.__N = void 0, t !== n.__[0] && (i = !0);
+					}
+				}), !(!i && o.__c.props === n) && (!c || c.call(this, n, t, r));
+			};
+			r.u = !0;
+			var c = r.shouldComponentUpdate, e = r.componentWillUpdate;
+			r.componentWillUpdate = function(n, t, r) {
+				if (this.__e) {
+					var u = c;
+					c = void 0, f(n, t, r), c = u;
+				}
+				e && e.call(this, n, t, r);
+			}, r.shouldComponentUpdate = f;
+		}
+		return o.__N || o.__;
+	}
+	function p(u, i) {
+		var o = d(t$1++, 3);
+		!l$1.__s && z$1(o.__H, i) && (o.__ = u, o.i = i, r.__H.__h.push(o));
+	}
+	function y(u, i) {
+		var o = d(t$1++, 4);
+		!l$1.__s && z$1(o.__H, i) && (o.__ = u, o.i = i, r.__h.push(o));
+	}
+	function _$1(n) {
+		return o$1 = 5, F$1(function() {
+			return { current: n };
+		}, []);
+	}
+	function F$1(n, r) {
+		var u = d(t$1++, 7);
+		return z$1(u.__H, r) ? (u.__V = n(), u.i = r, u.__h = n, u.__V) : u.__;
+	}
+	function T$1(n, t) {
+		return o$1 = 8, F$1(function() {
+			return n;
+		}, t);
+	}
+	function q$1(n) {
+		var u = r.context[n.__c], i = d(t$1++, 9);
+		return i.c = n, u ? (i.__ ?? (i.__ = !0, u.sub(r)), u.props.value) : n.__;
+	}
+	function V$1() {
+		var n = d(t$1++, 11);
+		if (!n.__) {
+			for (var u = r.__v; null !== u && !u.__m && null !== u.__;) u = u.__;
+			var i = u.__m || (u.__m = [0, 0]);
+			n.__ = "P" + i[0] + "-" + i[1]++;
+		}
+		return n.__;
+	}
+	function b() {
+		for (var t; t = f.shift();) if (t.__P && t.__H) try {
+			t.__H.__h.forEach(k), t.__H.__h.forEach(w$1), t.__H.__h = [];
+		} catch (r) {
+			t.__H.__h = [], l$1.__e(r, t.__v);
+		}
+	}
+	l$1.__b = function(n) {
+		r = null, e && e(n);
+	}, l$1.__r = function(n) {
+		a && a(n), t$1 = 0;
+		var i = (r = n.__c).__H;
+		i && (u === r ? (i.__h = [], r.__h = [], i.__.forEach(function(n) {
+			n.__N && (n.__ = n.__N), n.__V = c, n.__N = n.i = void 0;
+		})) : (i.__h.forEach(k), i.__h.forEach(w$1), i.__h = [], t$1 = 0)), u = r;
+	}, l$1.diffed = function(t) {
+		v && v(t);
+		var o = t.__c;
+		o && o.__H && (o.__H.__h.length && (1 !== f.push(o) && i === l$1.requestAnimationFrame || ((i = l$1.requestAnimationFrame) || j$1)(b)), o.__H.__.forEach(function(n) {
+			n.i && (n.__H = n.i), n.__V !== c && (n.__ = n.__V), n.i = void 0, n.__V = c;
+		})), u = r = null;
+	}, l$1.__c = function(t, r) {
+		r.some(function(t) {
+			try {
+				t.__h.forEach(k), t.__h = t.__h.filter(function(n) {
+					return !n.__ || w$1(n);
+				});
+			} catch (u) {
+				r.some(function(n) {
+					n.__h && (n.__h = []);
+				}), r = [], l$1.__e(u, t.__v);
+			}
+		}), l && l(t, r);
+	}, l$1.unmount = function(t) {
+		m && m(t);
+		var r, u = t.__c;
+		u && u.__H && (u.__H.__.forEach(function(n) {
+			try {
+				k(n);
+			} catch (n) {
+				r = n;
+			}
+		}), u.__H = void 0, r && l$1.__e(r, u.__v));
+	};
+	var g$1 = "function" == typeof requestAnimationFrame;
+	function j$1(n) {
+		var t, r = function() {
+			clearTimeout(u), g$1 && cancelAnimationFrame(t), setTimeout(n);
+		}, u = setTimeout(r, 100);
+		g$1 && (t = requestAnimationFrame(r));
+	}
+	function k(n) {
+		var t = r, u = n.__c;
+		"function" == typeof u && (n.__c = void 0, u()), r = t;
+	}
+	function w$1(n) {
+		var t = r;
+		n.__c = n.__(), r = t;
+	}
+	function z$1(n, t) {
+		return !n || n.length !== t.length || t.some(function(t, r) {
+			return t !== n[r];
+		});
+	}
+	function B$1(n, t) {
+		return "function" == typeof t ? t(n) : t;
+	}
+	function g(n, t) {
+		for (var e in t) n[e] = t[e];
+		return n;
+	}
+	function C(n, t) {
+		for (var e in n) if ("__source" !== e && !(e in t)) return !0;
+		for (var r in t) if ("__source" !== r && n[r] !== t[r]) return !0;
+		return !1;
+	}
+	function E(n, t) {
+		return n === t && (0 !== n || 1 / n == 1 / t) || n != n && t != t;
+	}
+	function w(n) {
+		this.props = n;
+	}
+	(w.prototype = new b$1()).isPureReactComponent = !0, w.prototype.shouldComponentUpdate = function(n, t) {
+		return C(this.props, n) || C(this.state, t);
+	};
+	var R = l$1.__b;
+	l$1.__b = function(n) {
+		n.type && n.type.__f && n.ref && (n.props.ref = n.ref, n.ref = null), R && R(n);
+	};
+	"undefined" != typeof Symbol && Symbol.for;
+	var T = l$1.__e;
+	l$1.__e = function(n, t, e, r) {
+		if (n.then) {
+			for (var u, o = t; o = o.__;) if ((u = o.__c) && u.__c) return t.__e ?? (t.__e = e.__e, t.__k = e.__k), u.__c(n, t);
+		}
+		T(n, t, e, r);
+	};
+	var F = l$1.unmount;
+	function I(n, t, e) {
+		return n && (n.__c && n.__c.__H && (n.__c.__H.__.forEach(function(n) {
+			"function" == typeof n.__c && n.__c();
+		}), n.__c.__H = null), null != (n = g({}, n)).__c && (n.__c.__P === e && (n.__c.__P = t), n.__c = null), n.__k = n.__k && n.__k.map(function(n) {
+			return I(n, t, e);
+		})), n;
+	}
+	function L(n, t, e) {
+		return n && (n.__v = null, n.__k = n.__k && n.__k.map(function(n) {
+			return L(n, t, e);
+		}), n.__c && n.__c.__P === t && (n.__e && e.insertBefore(n.__e, n.__d), n.__c.__e = !0, n.__c.__P = e)), n;
+	}
+	function U() {
+		this.__u = 0, this.t = null, this.__b = null;
+	}
+	function D(n) {
+		var t = n.__.__c;
+		return t && t.__a && t.__a(n);
+	}
+	function V() {
+		this.u = null, this.o = null;
+	}
+	l$1.unmount = function(n) {
+		var t = n.__c;
+		t && t.__R && t.__R(), t && !0 === n.__h && (n.type = null), F && F(n);
+	}, (U.prototype = new b$1()).__c = function(n, t) {
+		var e = t.__c, r = this;
+		r.t ??= [], r.t.push(e);
+		var u = D(r.__v), o = !1, i = function() {
+			o || (o = !0, e.__R = null, u ? u(l) : l());
+		};
+		e.__R = i;
+		var l = function() {
+			if (!--r.__u) {
+				if (r.state.__a) {
+					var n = r.state.__a;
+					r.__v.__k[0] = L(n, n.__c.__P, n.__c.__O);
+				}
+				var t;
+				for (r.setState({ __a: r.__b = null }); t = r.t.pop();) t.forceUpdate();
+			}
+		}, c = !0 === t.__h;
+		r.__u++ || c || r.setState({ __a: r.__b = r.__v.__k[0] }), n.then(i, i);
+	}, U.prototype.componentWillUnmount = function() {
+		this.t = [];
+	}, U.prototype.render = function(n, e) {
+		if (this.__b) {
+			if (this.__v.__k) {
+				var r = document.createElement("div"), o = this.__v.__k[0].__c;
+				this.__v.__k[0] = I(this.__b, r, o.__O = o.__P);
+			}
+			this.__b = null;
+		}
+		var i = e.__a && y$1(k$1, null, n.fallback);
+		return i && (i.__h = null), [y$1(k$1, null, e.__a ? null : n.children), i];
+	};
+	var W = function(n, t, e) {
+		if (++e[1] === e[0] && n.o.delete(t), n.props.revealOrder && ("t" !== n.props.revealOrder[0] || !n.o.size)) for (e = n.u; e;) {
+			for (; e.length > 3;) e.pop()();
+			if (e[1] < e[0]) break;
+			n.u = e = e[2];
+		}
+	};
+	function P(n) {
+		return this.getChildContext = function() {
+			return n.context;
+		}, n.children;
+	}
+	function j(n) {
+		var e = this, r = n.i;
+		e.componentWillUnmount = function() {
+			D$1(null, e.l), e.l = null, e.i = null;
+		}, e.i && e.i !== r && e.componentWillUnmount(), e.l || (e.i = r, e.l = {
+			nodeType: 1,
+			parentNode: r,
+			childNodes: [],
+			appendChild: function(n) {
+				this.childNodes.push(n), e.i.appendChild(n);
+			},
+			insertBefore: function(n, t) {
+				this.childNodes.push(n), e.i.appendChild(n);
+			},
+			removeChild: function(n) {
+				this.childNodes.splice(this.childNodes.indexOf(n) >>> 1, 1), e.i.removeChild(n);
+			}
+		}), D$1(y$1(P, { context: e.context }, n.__v), e.l);
+	}
+	function z(n, e) {
+		var r = y$1(j, {
+			__v: n,
+			i: e
+		});
+		return r.containerInfo = e, r;
+	}
+	(V.prototype = new b$1()).__a = function(n) {
+		var t = this, e = D(t.__v), r = t.o.get(n);
+		return r[0]++, function(u) {
+			var o = function() {
+				t.props.revealOrder ? (r.push(u), W(t, n, r)) : u();
+			};
+			e ? e(o) : o();
+		};
+	}, V.prototype.render = function(n) {
+		this.u = null, this.o = new Map();
+		var t = C$1(n.children);
+		n.revealOrder && "b" === n.revealOrder[0] && t.reverse();
+		for (var e = t.length; e--;) this.o.set(t[e], this.u = [
+			1,
+			0,
+			this.u
+		]);
+		return n.children;
+	}, V.prototype.componentDidUpdate = V.prototype.componentDidMount = function() {
+		var n = this;
+		this.o.forEach(function(t, e) {
+			W(n, e, t);
+		});
+	};
+	var B = "undefined" != typeof Symbol && Symbol.for && Symbol.for("react.element") || 60103;
+	var H = /^(?:accent|alignment|arabic|baseline|cap|clip(?!PathU)|color|dominant|fill|flood|font|glyph(?!R)|horiz|image(!S)|letter|lighting|marker(?!H|W|U)|overline|paint|pointer|shape|stop|strikethrough|stroke|text(?!L)|transform|underline|unicode|units|v|vector|vert|word|writing|x(?!C))[A-Z]/;
+	var Z = /^on(Ani|Tra|Tou|BeforeInp|Compo)/;
+	var Y = /[A-Z0-9]/g;
+	var $ = "undefined" != typeof document;
+	var q = function(n) {
+		return ("undefined" != typeof Symbol && "symbol" == typeof Symbol() ? /fil|che|rad/ : /fil|che|ra/).test(n);
+	};
+	b$1.prototype.isReactComponent = {}, [
+		"componentWillMount",
+		"componentWillReceiveProps",
+		"componentWillUpdate"
+	].forEach(function(t) {
+		Object.defineProperty(b$1.prototype, t, {
+			configurable: !0,
+			get: function() {
+				return this["UNSAFE_" + t];
+			},
+			set: function(n) {
+				Object.defineProperty(this, t, {
+					configurable: !0,
+					writable: !0,
+					value: n
+				});
+			}
+		});
+	});
+	var K = l$1.event;
+	function Q() {}
+	function X() {
+		return this.cancelBubble;
+	}
+	function nn() {
+		return this.defaultPrevented;
+	}
+	l$1.event = function(n) {
+		return K && (n = K(n)), n.persist = Q, n.isPropagationStopped = X, n.isDefaultPrevented = nn, n.nativeEvent = n;
+	};
+	var en = {
+		enumerable: !1,
+		configurable: !0,
+		get: function() {
+			return this.class;
+		}
+	};
+	var rn = l$1.vnode;
+	l$1.vnode = function(n) {
+		"string" == typeof n.type && function(n) {
+			var t = n.props, e = n.type, u = {};
+			for (var o in t) {
+				var i = t[o];
+				if (!("value" === o && "defaultValue" in t && null == i || $ && "children" === o && "noscript" === e || "class" === o || "className" === o)) {
+					var l = o.toLowerCase();
+					"defaultValue" === o && "value" in t && null == t.value ? o = "value" : "download" === o && !0 === i ? i = "" : "ondoubleclick" === l ? o = "ondblclick" : "onchange" !== l || "input" !== e && "textarea" !== e || q(t.type) ? "onfocus" === l ? o = "onfocusin" : "onblur" === l ? o = "onfocusout" : Z.test(o) ? o = l : -1 === e.indexOf("-") && H.test(o) ? o = o.replace(Y, "-$&").toLowerCase() : null === i && (i = void 0) : l = o = "oninput", "oninput" === l && u[o = l] && (o = "oninputCapture"), u[o] = i;
+				}
+			}
+			"select" == e && u.multiple && Array.isArray(u.value) && (u.value = C$1(t.children).forEach(function(n) {
+				n.props.selected = -1 != u.value.indexOf(n.props.value);
+			})), "select" == e && null != u.defaultValue && (u.value = C$1(t.children).forEach(function(n) {
+				n.props.selected = u.multiple ? -1 != u.defaultValue.indexOf(n.props.value) : u.defaultValue == n.props.value;
+			})), t.class && !t.className ? (u.class = t.class, Object.defineProperty(u, "className", en)) : (t.className && !t.class || t.class && t.className) && (u.class = u.className = t.className), n.props = u;
+		}(n), n.$$typeof = B, rn && rn(n);
+	};
+	var un = l$1.__r;
+	l$1.__r = function(n) {
+		un && un(n), n.__c;
+	};
+	var on = l$1.diffed;
+	l$1.diffed = function(n) {
+		on && on(n);
+		var t = n.props, e = n.__e;
+		null != e && "textarea" === n.type && "value" in t && t.value !== e.value && (e.value = null == t.value ? "" : t.value);
+	};
+	function En(n, t) {
+		var e = t(), r = h({ h: {
+			__: e,
+			v: t
+		} }), u = r[0].h, o = r[1];
+		return y(function() {
+			u.__ = e, u.v = t, E(u.__, t()) || o({ h: u });
+		}, [
+			n,
+			e,
+			t
+		]), p(function() {
+			return E(u.__, u.v()) || o({ h: u }), n(function() {
+				E(u.__, u.v()) || o({ h: u });
+			});
+		}, [n]), e;
+	}
+	var ar_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "تصدير",
+		Setting: "الإعدادات",
+		Language: "اللغة",
+		"Copy Text": "نسخ النص",
+		"Copied!": "تم النسخ!",
+		Screenshot: "لقطة شاشة",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "أرشفة",
+		Save: "حفظ",
+		Delete: "حذف",
+		Cancel: "إلغاء",
+		"Select All": "تحديد الكل",
+		"Select...": "تحديد...",
+		"Select Not Exported": "تحديد غير المُصدَّرة",
+		"Select Updated": "تحديد المحدَّثة",
+		"Select Not Exported or Updated": "تحديد غير المُصدَّرة أو المحدَّثة",
+		"Save to Folder": "حفظ في مجلد",
+		"Save to Folder Description": "اكتب الملفات مباشرةً في المجلد الذي تختاره، مع استبدال النسخ القديمة، بدلًا من تنزيل ملف ZIP. تتضمن أسماء الملفات معرّف المحادثة، فتحتفظ كل محادثة بملف واحد.",
+		"Export Failed": "تعذّر التصدير: {{error}}",
+		"Shift Select Hint": "نصيحة: اضغط Shift مع النقر لتحديد نطاق",
+		Export: "تصدير",
+		Error: "خطأ",
+		Loading: "جارٍ التحميل",
+		Preview: "معاينة",
+		"File Name": "اسم الملف",
+		"Export All": "تصدير الكل",
+		"Exporter Settings": "إعدادات المُصدِّر",
+		"Export Dialog Title": "تصدير المحادثات",
+		"Invalid File Format": "تنسيق الملف غير صالح",
+		"Export from official export file": "تصدير من ملف التصدير الرسمي",
+		"Export from API": "تصدير من واجهة برمجة التطبيقات (API)",
+		"Available variables": "المتغيرات المتاحة",
+		"Conversation Timestamp": "الطابع الزمني للمحادثة",
+		"Conversation Timestamp Description": "سيظهر في الصفحة.",
+		"Enable on HTML": "تفعيل في ملفات HTML",
+		"Enable on Markdown": "تفعيل في ملفات Markdown",
+		"Use 24-hour format": "استخدام تنسيق 24 ساعةً (مثال: 23:59)",
+		"Export Format": "تنسيق التصدير",
+		"Export Metadata": "تصدير البيانات الوصفية",
+		"Export Metadata Description": "إضافة البيانات الوصفية إلى ملفات Markdown و HTML المُصدَّرة.",
+		"Export Thinking Process": "تصدير عملية التفكير",
+		"Export Thinking Process Description": "تضمين عملية التفكير أو الاستدلال الخاصة بالنموذج في ملفات Markdown و HTML المُصدَّرة.",
+		"Export Sources": "تصدير المصادر",
+		"Export Sources Description": "تضمين قائمة المصادر التي تظهر في نهاية كل إجابة، في ملفات Markdown و HTML المُصدَّرة.",
+		"Prompt Headings": "عناوين الموجّهات",
+		"Prompt Headings Description": "في ملفات Markdown المُصدَّرة، يُكتب عنوان لكل موجّه بأول كلماته، فيعرض مخطط المستند موجّهاتك بدلًا من You و ChatGPT.",
+		"Prompt Heading Fallback": "الموجّه {{n}}",
+		Images: "الصور",
+		"Images Description": "طريقة حفظ الصور في ملفات Markdown و JSON (ZIP). عند تجاهلها يظهر [image] في Markdown بدلًا منها. ملفات HTML تضمّن الصور دائمًا.",
+		"Images Embed": "تضمين داخل الملف (base64)",
+		"Images Omit": "تجاهل الصور",
+		"Images Files": "حفظ كملفات منفصلة (.zip)",
+		"Export Files": "حفظ الملفات",
+		"Export Files Description": "حفظ الملفات التي رفعتها، والملفات التي أنشأها ChatGPT مثل PDF أو DOCX، داخل مجلد files في ملفات Markdown و JSON (ZIP) المُصدَّرة.",
+		Sources: "المصادر",
+		"Canvas Created": "Canvas: {{title}}",
+		"Canvas Updated": "Canvas: {{title}} (مُعدَّل)",
+		"Canvas Edit Unavailable": "تعذّر تطبيق هذا التعديل على النص السابق، لذلك يظهر النص الجديد فقط.",
+		"OpenAI Official Format": "تنسيق OpenAI الرسمي",
+		"Conversation Archive Alert": "هل أنت متأكد من أرشفة جميع المحادثات المحددة؟",
+		"Conversation Archived Message": "تمت أرشفة جميع المحادثات المحددة. يرجى تحديث الصفحة لرؤية التغييرات.",
+		"Conversation Delete Alert": "هل أنت متأكد من حذف جميع المحادثات المحددة؟",
+		"Conversation Deleted Message": "تم حذف جميع المحادثات المحددة. يرجى تحديث الصفحة لرؤية التغييرات.",
+		"Please start a conversation first": "يرجى بدء محادثة أولًا.",
+		"Temporary chat could not be captured": "تعذّر قراءة هذه المحادثة المؤقتة. ربما بدأت قبل تحميل المُصدِّر. يمكنك مع ذلك تصديرها كلقطة شاشة PNG.",
+		"Select Project": "تحديد مشروع",
+		"(no project)": "(بدون مشروع)",
+		"Export All Limit": "حد تصدير الكل",
+		"Export All Limit Description": "حدِّد أقصى عدد من المحادثات يُحمَّل. تعمل عمليات التصدير على دفعات من 100 محادثة للبقاء ضمن حدود معدل واجهة برمجة التطبيقات.",
+		"Select a source to load conversations": "حدِّد مشروعًا أعلاه لتحميل المحادثات.",
+		Search: "بحث",
+		"No results": "لا توجد نتائج",
+		"Batch progress": "الدفعة {{current}} من {{total}}",
+		"All conversations": "جميع المحادثات",
+		"Load more conversations": "تحميل {{n}} أخرى",
+		"Load more conversations remaining": "تحميل {{n}} أخرى · المتبقي {{remaining}}",
+		"Export Complete": "تم التصدير",
+		"Export Cancelled": "أُلغي التصدير",
+		"Export Stopped": "توقّف التصدير",
+		"Export Stopped Reason": "توقّف التصدير بعد هذا الخطأ: {{error}}",
+		"Export Report Total": "إجمالي المحادثات: {{n}}",
+		"Export Report Succeeded": "تم التصدير بنجاح: {{n}}",
+		"Export Report Failed": "فشل: {{n}}",
+		"Export Report All Succeeded": "تم تصدير جميع المحادثات، وعددها {{n}}، بنجاح.",
+		"Export Report Failed Records": "السجلات التي فشلت:",
+		"Export Report Title Label": "العنوان",
+		"Export Report Id Label": "المعرّف",
+		"Export Report Reason Label": "السبب",
+		"Export Report File Label": "الملف",
+		"Export Report Files Skipped": "ملفات لم تُحفظ: {{n}}",
+		"Export Report Files Skipped Records": "ملفات لم تُحفظ:",
+		"Files Not Saved": "تعذّر حفظ بعض الملفات. يحتفظ التصدير بروابطها الأصلية.\n\n{{list}}",
+		"Download Failures JSON": "أخطاء التنزيل (JSON)",
+		"Download Failures TXT": "أخطاء التنزيل (TXT)",
+		"List Rate Limited Wait": "تم تقييد الطلبات من واجهة برمجة التطبيقات · انتظر {{n}} ث ثم أعد المحاولة",
+		"List Rate Limited": "تم تقييد الطلبات من واجهة برمجة التطبيقات · أعد المحاولة بعد قليل",
+		"List Load Failed": "تعذّر تحميل المحادثات",
+		"List Column Title": "العنوان",
+		"List Column Created": "تاريخ الإنشاء",
+		"List Column Updated": "تاريخ التحديث",
+		"Created Time": "تاريخ الإنشاء: {{time}}",
+		"Updated Time": "تاريخ التحديث: {{time}}",
+		Starred: "مميّزة بنجمة",
+		"Select by Export Status": "تحديد المحادثات حسب حالة التصدير",
+		"Stop Export Hint": "إيقاف التصدير. تبقى الدفعات التي نُزِّلت.",
+		"Export In Progress": "التصدير جارٍ",
+		"Close During Export Hint": "انقر على «إلغاء» لإيقاف التصدير",
+		Close: "إغلاق",
+		Add: "إضافة",
+		Remove: "إزالة",
+		"Test API": "اختبار API",
+		"Test API Description": "التحقق مما إذا كانت واجهة برمجة التطبيقات تقيّد الطلبات حاليًا",
+		"Test API Headers": "ترويسات حد المعدل: {{headers}}",
+		"Test API Testing": "جارٍ الاختبار…",
+		"Test API Ready": "واجهة API جاهزة",
+		"Test API Rate Limited": "تم تقييد الطلبات",
+		"Test API Rate Limited Wait": "تم تقييد الطلبات · انتظر {{n}} ث",
+		"Batch Note": "عدد التنزيلات: {{n}} · {{size}} محادثة لكل تنزيل",
+		"Export Rate Limited Wait": "تم تقييد الطلبات · انتظار {{n}} ث"
+	};
+	var en_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "Export",
+		Setting: "Setting",
+		Language: "Language",
+		"Copy Text": "Copy Text",
+		"Copied!": "Copied!",
+		Screenshot: "Screenshot",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "Archive",
+		Save: "Save",
+		Delete: "Delete",
+		Cancel: "Cancel",
+		"Select All": "Select All",
+		"Select...": "Select...",
+		"Select Not Exported": "Select Not Exported",
+		"Select Updated": "Select Updated",
+		"Select Not Exported or Updated": "Select Not Exported or Updated",
+		"Save to Folder": "Save to Folder",
+		"Save to Folder Description": "Write the files straight into a folder you choose, replacing older copies, instead of downloading a ZIP. File names include the chat id, so each conversation keeps one file.",
+		"Export Failed": "Export failed: {{error}}",
+		"Shift Select Hint": "Tip: Shift+click to select a range",
+		Export: "Export",
+		Error: "Error",
+		Loading: "Loading",
+		Preview: "Preview",
+		"File Name": "File Name",
+		"Export All": "Export All",
+		"Exporter Settings": "Exporter Settings",
+		"Export Dialog Title": "Export Conversations",
+		"Invalid File Format": "Invalid File Format",
+		"Export from official export file": "Export from official export file",
+		"Export from API": "Export from API",
+		"Available variables": "Available variables",
+		"Conversation Timestamp": "Conversation Timestamp",
+		"Conversation Timestamp Description": "Will show on the page.",
+		"Enable on HTML": "Enable on HTML files",
+		"Enable on Markdown": "Enable on Markdown files",
+		"Use 24-hour format": "Use 24-hour format (eg. 23:59)",
+		"Export Format": "Export Format",
+		"Export Metadata": "Export Metadata",
+		"Export Metadata Description": "Add metadata to exported Markdown and HTML files.",
+		"Export Thinking Process": "Export Thinking Process",
+		"Export Thinking Process Description": "Include the model's thinking/reasoning process in exported Markdown and HTML files.",
+		"Export Sources": "Export Sources",
+		"Export Sources Description": "Include the source list shown at the end of each answer in exported Markdown and HTML files.",
+		"Prompt Headings": "Prompt Headings",
+		"Prompt Headings Description": "In Markdown exports, head each prompt with its first few words, so the document outline lists your prompts instead of You and ChatGPT.",
+		"Prompt Heading Fallback": "Prompt {{n}}",
+		Images: "Images",
+		"Images Description": "How images are saved in Markdown and JSON (ZIP) exports. When left out, Markdown shows [image] instead. HTML always embeds images.",
+		"Images Embed": "Embed in the file (base64)",
+		"Images Omit": "Leave out images",
+		"Images Files": "Save as separate files (.zip)",
+		"Export Files": "Save Files",
+		"Export Files Description": "Save the files you uploaded and the files ChatGPT generated, such as PDF or DOCX, into a files folder in Markdown and JSON (ZIP) exports.",
+		Sources: "Sources",
+		"Canvas Created": "Canvas: {{title}}",
+		"Canvas Updated": "Canvas: {{title}} (edited)",
+		"Canvas Edit Unavailable": "This edit could not be applied to the earlier text, so only the new text is shown.",
+		"OpenAI Official Format": "OpenAI Official Format",
+		"Conversation Archive Alert": "Are you sure you want to archive all selected conversations?",
+		"Conversation Archived Message": "All selected conversations have been archived. Please refresh the page to see the changes.",
+		"Conversation Delete Alert": "Are you sure you want to delete all selected conversations?",
+		"Conversation Deleted Message": "All selected conversations have been deleted. Please refresh the page to see the changes.",
+		"Please start a conversation first": "Please start a conversation first.",
+		"Temporary chat could not be captured": "This temporary chat could not be read. It may have started before the exporter was loaded. You can still export it as a PNG screenshot.",
+		"Select Project": "Select Project",
+		"(no project)": "(no project)",
+		"Export All Limit": "Export All Limit",
+		"Export All Limit Description": "Set the maximum number of conversations to load. Exports run in waves of 100 conversations to stay within API rate limits.",
+		"Select a source to load conversations": "Select a project above to load conversations.",
+		Search: "Search",
+		"No results": "No results",
+		"Batch progress": "Batch {{current}}/{{total}}",
+		"All conversations": "All conversations",
+		"Load more conversations": "Load {{n}} more",
+		"Load more conversations remaining": "Load {{n}} more · {{remaining}} left",
+		"Export Complete": "Export complete",
+		"Export Cancelled": "Export cancelled",
+		"Export Stopped": "Export stopped",
+		"Export Stopped Reason": "The export stopped after this error: {{error}}",
+		"Export Report Total": "Total conversations: {{n}}",
+		"Export Report Succeeded": "Exported successfully: {{n}}",
+		"Export Report Failed": "Failed: {{n}}",
+		"Export Report All Succeeded": "All {{n}} conversations were exported successfully.",
+		"Export Report Failed Records": "Failed records:",
+		"Export Report Title Label": "Title",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "Reason",
+		"Export Report File Label": "File",
+		"Export Report Files Skipped": "Files not saved: {{n}}",
+		"Export Report Files Skipped Records": "Files not saved:",
+		"Files Not Saved": "Some files could not be saved. The export keeps their original links.\n\n{{list}}",
+		"Download Failures JSON": "Download Failures (JSON)",
+		"Download Failures TXT": "Download Failures (TXT)",
+		"List Rate Limited Wait": "Rate limited by the API · wait {{n}}s and try again",
+		"List Rate Limited": "Rate limited by the API · try again in a moment",
+		"List Load Failed": "Failed to load conversations",
+		"List Column Title": "Title",
+		"List Column Created": "Created",
+		"List Column Updated": "Updated",
+		"Created Time": "Created: {{time}}",
+		"Updated Time": "Updated: {{time}}",
+		Starred: "Starred",
+		"Select by Export Status": "Select conversations by export status",
+		"Stop Export Hint": "Stop the export. Batches already downloaded are kept.",
+		"Export In Progress": "Export in progress",
+		"Close During Export Hint": "Click Cancel to stop the export",
+		Close: "Close",
+		Add: "Add",
+		Remove: "Remove",
+		"Test API": "Test API",
+		"Test API Description": "Check if the API is currently rate-limiting requests",
+		"Test API Headers": "Rate-limit headers: {{headers}}",
+		"Test API Testing": "Testing…",
+		"Test API Ready": "API ready",
+		"Test API Rate Limited": "Rate limited",
+		"Test API Rate Limited Wait": "Rate limited · wait {{n}}s",
+		"Batch Note": "{{n}} downloads · {{size}} conversations each",
+		"Export Rate Limited Wait": "Rate limited · waiting {{n}}s"
+	};
+	var es_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "Exportar",
+		Setting: "Ajustes",
+		Language: "Idioma",
+		"Copy Text": "Copiar Texto",
+		"Copied!": "¡Copiado!",
+		Screenshot: "Captura",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "Archivo",
+		Save: "Guardar",
+		Delete: "Borrar",
+		Cancel: "Cancelar",
+		"Select All": "Seleccionar Todos",
+		"Select...": "Selección…",
+		"Select Not Exported": "Seleccionar conversaciones no exportadas",
+		"Select Updated": "Seleccionar conversaciones actualizadas",
+		"Select Not Exported or Updated": "Seleccionar conversaciones no exportadas o actualizadas",
+		"Save to Folder": "Guardar en una carpeta",
+		"Save to Folder Description": "Escribe los archivos directamente en la carpeta que elijas, reemplazando las copias anteriores, en lugar de descargar un ZIP. Los nombres incluyen el id del chat, así que cada conversación conserva un solo archivo.",
+		"Export Failed": "La exportación falló: {{error}}",
+		"Shift Select Hint": "Consejo: Shift+clic para seleccionar un rango",
+		Export: "Exportar",
+		Error: "Error",
+		Loading: "Cargando",
+		Preview: "Previsualizar",
+		"File Name": "Nombre del Archivo",
+		"Export All": "Exportar Todos",
+		"Exporter Settings": "Ajustes De Exportación",
+		"Export Dialog Title": "Exportar Conversaciones",
+		"Invalid File Format": "Formato de archivo inválido",
+		"Export from official export file": "Exportar desde archivo de exportación oficial",
+		"Export from API": "Exportar desde API",
+		"Available variables": "Variables Disponibles",
+		"Conversation Timestamp": "Marca de Tiempo",
+		"Conversation Timestamp Description": "Aparecerá en la página.",
+		"Enable on HTML": "Habilitar en archivos HTML",
+		"Enable on Markdown": "Habilitar en archivos Markdown",
+		"Use 24-hour format": "Usar formato de 24 horas (ej. 23:59)",
+		"Export Format": "Formato de Exportación",
+		"Export Metadata": "Exportar Metadatos",
+		"Export Metadata Description": "Añadir Metadatos a los archivos Markdown y HTML exportados.",
+		"Export Thinking Process": "Exportar Proceso de Pensamiento",
+		"Export Thinking Process Description": "Incluir el proceso de pensamiento/razonamiento del modelo en los archivos Markdown y HTML exportados.",
+		"Export Sources": "Exportar fuentes",
+		"Export Sources Description": "Incluir la lista de fuentes que se muestra al final de cada respuesta en los archivos Markdown y HTML exportados.",
+		"Prompt Headings": "Encabezados de prompts",
+		"Prompt Headings Description": "En las exportaciones Markdown, encabezar cada prompt con sus primeras palabras, para que el esquema del documento muestre tus prompts en lugar de You y ChatGPT.",
+		"Prompt Heading Fallback": "Prompt {{n}}",
+		Images: "Imágenes",
+		"Images Description": "Cómo se guardan las imágenes en las exportaciones Markdown y JSON (ZIP). Si se omiten, Markdown muestra [image] en su lugar. HTML siempre incrusta las imágenes.",
+		"Images Embed": "Incrustar en el archivo (base64)",
+		"Images Omit": "Omitir imágenes",
+		"Images Files": "Guardar como archivos separados (.zip)",
+		"Export Files": "Guardar archivos",
+		"Export Files Description": "Guarda los archivos que subiste y los que generó ChatGPT, como PDF o DOCX, en una carpeta files en las exportaciones Markdown y JSON (ZIP).",
+		Sources: "Fuentes",
+		"Canvas Created": "Lienzo: {{title}}",
+		"Canvas Updated": "Lienzo: {{title}} (editado)",
+		"Canvas Edit Unavailable": "Esta edición no se pudo aplicar al texto anterior, así que solo se muestra el texto nuevo.",
+		"OpenAI Official Format": "Formato Oficial de OpenAI",
+		"Conversation Archive Alert": "¿Estás seguro que quieres archivar todas las conversaciones seleccionadas?",
+		"Conversation Archived Message": "Todos las conversaciones seleccionadas se han archivado. Por favor refresca la página para ver los cambios.",
+		"Conversation Delete Alert": "¿Estás seguro que quieres borrar todas las conversaciones seleccionadas?",
+		"Conversation Deleted Message": "Todos las conversaciones seleccionadas se han borrado. Por favor refresca la página para ver los cambios.",
+		"Please start a conversation first": "Por favor empieza una conversación antes.",
+		"Temporary chat could not be captured": "No se pudo leer este chat temporal. Es posible que haya comenzado antes de que se cargara el exportador. Aún puedes exportarlo como una captura de pantalla PNG.",
+		"Select Project": "Seleccionar proyecto",
+		"(no project)": "(sin proyecto)",
+		"Export All Limit": "Límite de Exportar Todos",
+		"Export All Limit Description": "Establece el número máximo de conversaciones a cargar en el diálogo 'Exportar Todos'.",
+		"Select a source to load conversations": "Selecciona un proyecto arriba para cargar conversaciones.",
+		Search: "Buscar",
+		"No results": "Sin resultados",
+		"Batch progress": "Lote {{current}}/{{total}}",
+		"All conversations": "Todas las conversaciones",
+		"Load more conversations": "Cargar {{n}} más",
+		"Load more conversations remaining": "Cargar {{n}} más · quedan {{remaining}}",
+		"Export Complete": "Exportación completada",
+		"Export Cancelled": "Exportación cancelada",
+		"Export Stopped": "Exportación detenida",
+		"Export Stopped Reason": "La exportación se detuvo por este error: {{error}}",
+		"Export Report Total": "Conversaciones en total: {{n}}",
+		"Export Report Succeeded": "Exportadas: {{n}}",
+		"Export Report Failed": "Fallidas: {{n}}",
+		"Export Report All Succeeded": "Se exportaron las {{n}} conversaciones.",
+		"Export Report Failed Records": "Conversaciones fallidas:",
+		"Export Report Title Label": "Título",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "Motivo",
+		"Export Report File Label": "Archivo",
+		"Export Report Files Skipped": "Archivos no guardados: {{n}}",
+		"Export Report Files Skipped Records": "Archivos no guardados:",
+		"Files Not Saved": "No se pudieron guardar algunos archivos. La exportación conserva sus enlaces originales.\n\n{{list}}",
+		"Download Failures JSON": "Descargar fallos (JSON)",
+		"Download Failures TXT": "Descargar fallos (TXT)",
+		"List Rate Limited Wait": "Límite de solicitudes de la API · espera {{n}} s y vuelve a intentarlo",
+		"List Rate Limited": "Límite de solicitudes de la API · vuelve a intentarlo en un momento",
+		"List Load Failed": "No se pudieron cargar las conversaciones",
+		"List Column Title": "Título",
+		"List Column Created": "Creado",
+		"List Column Updated": "Actualizado",
+		"Created Time": "Creado: {{time}}",
+		"Updated Time": "Actualizado: {{time}}",
+		Starred: "Destacada",
+		"Select by Export Status": "Seleccionar conversaciones por estado de exportación",
+		"Stop Export Hint": "Detener la exportación. Los lotes ya descargados se conservan.",
+		"Export In Progress": "Exportación en curso",
+		"Close During Export Hint": "Haz clic en Cancelar para detener la exportación",
+		Close: "Cerrar",
+		Add: "Añadir",
+		Remove: "Eliminar",
+		"Test API": "Probar API",
+		"Test API Description": "Comprobar si la API está limitando las solicitudes ahora",
+		"Test API Headers": "Cabeceras de límite: {{headers}}",
+		"Test API Testing": "Probando…",
+		"Test API Ready": "API lista",
+		"Test API Rate Limited": "Límite de solicitudes",
+		"Test API Rate Limited Wait": "Límite de solicitudes · espera {{n}} s",
+		"Batch Note": "{{n}} descargas · {{size}} conversaciones cada una",
+		"Export Rate Limited Wait": "Límite de solicitudes · esperando {{n}} s"
+	};
+	var fr_default = {
+		title: "Exportateur ChatGPT",
+		ExportHelper: "Exporter",
+		Setting: "Paramètre",
+		Language: "Langue",
+		"Copy Text": "Copier le texte",
+		"Copied!": "Copié !",
+		Screenshot: "Capture",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "Archiver",
+		Save: "Enregistrer",
+		Delete: "Supprimer",
+		Cancel: "Annuler",
+		"Select All": "Tout sélectionner",
+		"Select...": "Sélection…",
+		"Select Not Exported": "Sélectionner les conversations non exportées",
+		"Select Updated": "Sélectionner les conversations mises à jour",
+		"Select Not Exported or Updated": "Sélectionner les conversations non exportées ou mises à jour",
+		"Save to Folder": "Enregistrer dans un dossier",
+		"Save to Folder Description": "Écrit les fichiers directement dans le dossier choisi, en remplaçant les anciennes copies, au lieu de télécharger un ZIP. Les noms incluent l’id du chat, chaque conversation garde donc un seul fichier.",
+		"Export Failed": "L’export a échoué : {{error}}",
+		"Shift Select Hint": "Astuce : Maj+clic pour sélectionner une plage",
+		Export: "Exporter",
+		Error: "Erreur",
+		Loading: "Chargement",
+		Preview: "Aperçu",
+		"File Name": "Nom du fichier",
+		"Export All": "Tout exporter",
+		"Exporter Settings": "Paramètres de l'exportateur",
+		"Export Dialog Title": "Exporter les conversations",
+		"Invalid File Format": "Format de fichier invalide",
+		"Export from official export file": "Exporter depuis un fichier officiel",
+		"Export from API": "Exporter depuis l'API",
+		"Available variables": "Variables disponibles",
+		"Conversation Timestamp": "Horodatage de la conversation",
+		"Conversation Timestamp Description": "S'affichera sur la page.",
+		"Enable on HTML": "Activer sur les fichiers HTML",
+		"Enable on Markdown": "Activer sur les fichiers Markdown",
+		"Use 24-hour format": "Utiliser le format 24 heures (ex. 23:59)",
+		"Export Format": "Format d'exportation",
+		"Export Metadata": "Exporter les métadonnées",
+		"Export Metadata Description": "Ajouter des métadonnées aux fichiers Markdown et HTML exportés.",
+		"Export Thinking Process": "Exporter le processus de réflexion",
+		"Export Thinking Process Description": "Inclure le processus de réflexion/raisonnement du modèle dans les fichiers Markdown et HTML exportés.",
+		"Export Sources": "Exporter les sources",
+		"Export Sources Description": "Inclure la liste des sources affichée à la fin de chaque réponse dans les fichiers Markdown et HTML exportés.",
+		"Prompt Headings": "Titres des prompts",
+		"Prompt Headings Description": "Dans les exports Markdown, ajouter un titre avec les premiers mots de chaque prompt, pour que le plan du document liste vos prompts au lieu de You et ChatGPT.",
+		"Prompt Heading Fallback": "Prompt {{n}}",
+		Images: "Images",
+		"Images Description": "Comment les images sont enregistrées dans les exports Markdown et JSON (ZIP). Si elles sont omises, Markdown affiche [image] à la place. HTML intègre toujours les images.",
+		"Images Embed": "Intégrer dans le fichier (base64)",
+		"Images Omit": "Omettre les images",
+		"Images Files": "Enregistrer en fichiers séparés (.zip)",
+		"Export Files": "Enregistrer les fichiers",
+		"Export Files Description": "Enregistre les fichiers que vous avez envoyés et ceux générés par ChatGPT, comme des PDF ou DOCX, dans un dossier files des exports Markdown et JSON (ZIP).",
+		Sources: "Sources",
+		"Canvas Created": "Canevas : {{title}}",
+		"Canvas Updated": "Canevas : {{title}} (modifié)",
+		"Canvas Edit Unavailable": "Cette modification n’a pas pu être appliquée au texte précédent, seul le nouveau texte est affiché.",
+		"OpenAI Official Format": "Format officiel OpenAI",
+		"Conversation Archive Alert": "Êtes-vous sûr de vouloir archiver toutes les conversations sélectionnées ?",
+		"Conversation Archived Message": "Toutes les conversations sélectionnées ont été archivées. Veuillez actualiser la page pour voir les changements.",
+		"Conversation Delete Alert": "Êtes-vous sûr de vouloir supprimer toutes les conversations sélectionnées ?",
+		"Conversation Deleted Message": "Toutes les conversations sélectionnées ont été supprimées. Veuillez actualiser la page pour voir les changements.",
+		"Please start a conversation first": "Veuillez commencer une conversation d'abord.",
+		"Temporary chat could not be captured": "Ce chat éphémère n'a pas pu être lu. Il a peut-être commencé avant le chargement de l'exportateur. Vous pouvez toujours l'exporter en capture d'écran PNG.",
+		"Select Project": "Sélectionner un projet",
+		"(no project)": "(aucun projet)",
+		"Export All Limit": "Limite d'Exportation Multiple",
+		"Export All Limit Description": "Définit le nombre maximal de conversations à charger dans la boîte de dialogue 'Tout exporter'.",
+		"Select a source to load conversations": "Sélectionnez un projet ci-dessus pour charger les conversations.",
+		Search: "Rechercher",
+		"No results": "Aucun résultat",
+		"Batch progress": "Lot {{current}}/{{total}}",
+		"All conversations": "Toutes les conversations",
+		"Load more conversations": "Charger {{n}} de plus",
+		"Load more conversations remaining": "Charger {{n}} de plus · {{remaining}} restantes",
+		"Export Complete": "Export terminé",
+		"Export Cancelled": "Export annulé",
+		"Export Stopped": "Export interrompu",
+		"Export Stopped Reason": "L’export s’est arrêté après cette erreur : {{error}}",
+		"Export Report Total": "Conversations au total : {{n}}",
+		"Export Report Succeeded": "Exportées : {{n}}",
+		"Export Report Failed": "Échecs : {{n}}",
+		"Export Report All Succeeded": "Les {{n}} conversations ont été exportées.",
+		"Export Report Failed Records": "Conversations en échec :",
+		"Export Report Title Label": "Titre",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "Raison",
+		"Export Report File Label": "Fichier",
+		"Export Report Files Skipped": "Fichiers non enregistrés : {{n}}",
+		"Export Report Files Skipped Records": "Fichiers non enregistrés :",
+		"Files Not Saved": "Certains fichiers n'ont pas pu être enregistrés. L'export garde leurs liens d'origine.\n\n{{list}}",
+		"Download Failures JSON": "Télécharger les échecs (JSON)",
+		"Download Failures TXT": "Télécharger les échecs (TXT)",
+		"List Rate Limited Wait": "Limite de requêtes de l'API atteinte · attendez {{n}} s et réessayez",
+		"List Rate Limited": "Limite de requêtes de l'API atteinte · réessayez dans un instant",
+		"List Load Failed": "Impossible de charger les conversations",
+		"List Column Title": "Titre",
+		"List Column Created": "Créé",
+		"List Column Updated": "Mis à jour",
+		"Created Time": "Créé : {{time}}",
+		"Updated Time": "Mis à jour : {{time}}",
+		Starred: "Favori",
+		"Select by Export Status": "Sélectionner les conversations selon leur état d'exportation",
+		"Stop Export Hint": "Arrêter l'exportation. Les lots déjà téléchargés sont conservés.",
+		"Export In Progress": "Exportation en cours",
+		"Close During Export Hint": "Cliquez sur Annuler pour arrêter l'exportation",
+		Close: "Fermer",
+		Add: "Ajouter",
+		Remove: "Supprimer",
+		"Test API": "Tester l'API",
+		"Test API Description": "Vérifier si l'API limite actuellement les requêtes",
+		"Test API Headers": "En-têtes de limite : {{headers}}",
+		"Test API Testing": "Test en cours…",
+		"Test API Ready": "API prête",
+		"Test API Rate Limited": "Limite de requêtes atteinte",
+		"Test API Rate Limited Wait": "Limite de requêtes atteinte · attendez {{n}} s",
+		"Batch Note": "{{n}} téléchargements · {{size}} conversations chacun",
+		"Export Rate Limited Wait": "Limite de requêtes atteinte · attente de {{n}} s"
+	};
+	var id_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "Ekspor",
+		Setting: "Pengaturan",
+		Language: "Bahasa",
+		"Copy Text": "Salin Teks",
+		"Copied!": "Disalin!",
+		Screenshot: "Screenshot",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "Arsip",
+		Save: "Simpan",
+		Delete: "Hapus",
+		Cancel: "Batal",
+		"Select All": "Pilih Semua",
+		"Select...": "Pilih massal…",
+		"Select Not Exported": "Pilih percakapan yang belum diekspor",
+		"Select Updated": "Pilih percakapan yang diperbarui",
+		"Select Not Exported or Updated": "Pilih percakapan yang belum diekspor atau diperbarui",
+		"Save to Folder": "Simpan ke folder",
+		"Save to Folder Description": "Tulis file langsung ke folder pilihan Anda, menggantikan salinan lama, alih-alih mengunduh ZIP. Nama file menyertakan id chat, jadi setiap percakapan hanya punya satu file.",
+		"Export Failed": "Ekspor gagal: {{error}}",
+		"Shift Select Hint": "Tips: Shift+klik untuk memilih rentang",
+		Export: "Ekspor",
+		Error: "Kesalahan",
+		Loading: "Memuat",
+		Preview: "Pratinjau",
+		"File Name": "Nama File",
+		"Export All": "Ekspor Semua",
+		"Exporter Settings": "Pengaturan Pengekspor",
+		"Export Dialog Title": "Ekspor Percakapan",
+		"Invalid File Format": "Format File Tidak Valid",
+		"Export from official export file": "Ekspor dari file ekspor resmi",
+		"Export from API": "Ekspor dari API",
+		"Available variables": "Variabel yang Tersedia",
+		"Conversation Timestamp": "Timestamp Percakapan",
+		"Conversation Timestamp Description": "Akan ditampilkan pada halaman.",
+		"Enable on HTML": "Aktifkan pada file HTML",
+		"Enable on Markdown": "Aktifkan pada file Markdown",
+		"Use 24-hour format": "Gunakan format 24 jam (contohnya: 23:59)",
+		"Export Format": "Format Ekspor",
+		"Export Metadata": "Ekspor Metada",
+		"Export Metadata Description": "Tambahkan metadata ke file Markdown dan HTML yang diekspor.",
+		"Export Thinking Process": "Ekspor Proses Berpikir",
+		"Export Thinking Process Description": "Sertakan proses berpikir/penalaran model dalam file Markdown dan HTML yang diekspor.",
+		"Export Sources": "Ekspor Sumber",
+		"Export Sources Description": "Sertakan daftar sumber yang ditampilkan di akhir setiap jawaban dalam file Markdown dan HTML yang diekspor.",
+		"Prompt Headings": "Judul Prompt",
+		"Prompt Headings Description": "Pada ekspor Markdown, beri setiap prompt judul berisi beberapa kata pertamanya, sehingga kerangka dokumen menampilkan prompt Anda, bukan You dan ChatGPT.",
+		"Prompt Heading Fallback": "Prompt {{n}}",
+		Images: "Gambar",
+		"Images Description": "Cara gambar disimpan dalam ekspor Markdown dan JSON (ZIP). Jika dihilangkan, Markdown menampilkan [image] sebagai gantinya. HTML selalu menyematkan gambar.",
+		"Images Embed": "Sematkan di file (base64)",
+		"Images Omit": "Hilangkan gambar",
+		"Images Files": "Simpan sebagai file terpisah (.zip)",
+		"Export Files": "Simpan File",
+		"Export Files Description": "Simpan file yang Anda unggah dan file yang dibuat ChatGPT, seperti PDF atau DOCX, ke folder files dalam ekspor Markdown dan JSON (ZIP).",
+		Sources: "Sumber",
+		"Canvas Created": "Kanvas: {{title}}",
+		"Canvas Updated": "Kanvas: {{title}} (diedit)",
+		"Canvas Edit Unavailable": "Suntingan ini tidak dapat diterapkan ke teks sebelumnya, jadi hanya teks baru yang ditampilkan.",
+		"OpenAI Official Format": "Format Resmi OpenAI",
+		"Conversation Archive Alert": "Apakah Anda yakin ingin mengarsipkan semua percakapan yang dipilih?",
+		"Conversation Archived Message": "Semua percakapan yang dipilih telah diarsipkan. Harap segarkan halaman untuk melihat perubahan.",
+		"Conversation Delete Alert": "Apakah Anda yakin ingin menghapus semua percakapan yang dipilih?",
+		"Conversation Deleted Message": "Semua percakapan yang dipilih telah dihapus. Harap segarkan halaman untuk melihat perubahan.",
+		"Please start a conversation first": "Harap mulai percakapan terlebih dahulu.",
+		"Temporary chat could not be captured": "Obrolan sementara ini tidak dapat dibaca. Mungkin obrolan dimulai sebelum pengekspor dimuat. Anda masih dapat mengekspornya sebagai tangkapan layar PNG.",
+		"Select Project": "Pilih Proyek",
+		"(no project)": "(tidak ada proyek)",
+		"Export All Limit": "Batas Ekspor Semua",
+		"Export All Limit Description": "Atur jumlah maksimum percakapan yang akan dimuat dalam dialog 'Ekspor Semua'.",
+		"Select a source to load conversations": "Pilih proyek di atas untuk memuat percakapan.",
+		Search: "Cari",
+		"No results": "Tidak ada hasil",
+		"Batch progress": "Kelompok {{current}}/{{total}}",
+		"All conversations": "Semua percakapan",
+		"Load more conversations": "Muat {{n}} lagi",
+		"Load more conversations remaining": "Muat {{n}} lagi · tersisa {{remaining}}",
+		"Export Complete": "Ekspor selesai",
+		"Export Cancelled": "Ekspor dibatalkan",
+		"Export Stopped": "Ekspor dihentikan",
+		"Export Stopped Reason": "Ekspor berhenti karena galat ini: {{error}}",
+		"Export Report Total": "Total percakapan: {{n}}",
+		"Export Report Succeeded": "Berhasil diekspor: {{n}}",
+		"Export Report Failed": "Gagal: {{n}}",
+		"Export Report All Succeeded": "Semua {{n}} percakapan berhasil diekspor.",
+		"Export Report Failed Records": "Percakapan yang gagal:",
+		"Export Report Title Label": "Judul",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "Alasan",
+		"Export Report File Label": "File",
+		"Export Report Files Skipped": "File tidak disimpan: {{n}}",
+		"Export Report Files Skipped Records": "File yang tidak disimpan:",
+		"Files Not Saved": "Beberapa file tidak dapat disimpan. Ekspor tetap menyimpan tautan aslinya.\n\n{{list}}",
+		"Download Failures JSON": "Unduh daftar gagal (JSON)",
+		"Download Failures TXT": "Unduh daftar gagal (TXT)",
+		"List Rate Limited Wait": "Dibatasi oleh API · tunggu {{n}} dtk lalu coba lagi",
+		"List Rate Limited": "Dibatasi oleh API · coba lagi sebentar lagi",
+		"List Load Failed": "Gagal memuat percakapan",
+		"List Column Title": "Judul",
+		"List Column Created": "Dibuat",
+		"List Column Updated": "Diperbarui",
+		"Created Time": "Dibuat: {{time}}",
+		"Updated Time": "Diperbarui: {{time}}",
+		Starred: "Berbintang",
+		"Select by Export Status": "Pilih percakapan berdasarkan status ekspor",
+		"Stop Export Hint": "Hentikan ekspor. Batch yang sudah diunduh tetap disimpan.",
+		"Export In Progress": "Ekspor sedang berjalan",
+		"Close During Export Hint": "Klik Batal untuk menghentikan ekspor",
+		Close: "Tutup",
+		Add: "Tambah",
+		Remove: "Hapus",
+		"Test API": "Uji API",
+		"Test API Description": "Periksa apakah API sedang membatasi permintaan",
+		"Test API Headers": "Header batas: {{headers}}",
+		"Test API Testing": "Menguji…",
+		"Test API Ready": "API siap",
+		"Test API Rate Limited": "Dibatasi oleh API",
+		"Test API Rate Limited Wait": "Dibatasi oleh API · tunggu {{n}} dtk",
+		"Batch Note": "{{n}} unduhan · masing-masing {{size}} percakapan",
+		"Export Rate Limited Wait": "Dibatasi oleh API · menunggu {{n}} dtk"
+	};
+	var jp_default = {
+		title: "ChatGPTエクスポーター",
+		ExportHelper: "エクスポート",
+		Setting: "設定",
+		Language: "言語",
+		"Copy Text": "テキストをコピー",
+		"Copied!": "コピーしました！",
+		Screenshot: "キャプチャ",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "アーカイブ",
+		Save: "保存",
+		Delete: "削除",
+		Cancel: "キャンセル",
+		"Select All": "すべて選択",
+		"Select...": "一括選択…",
+		"Select Not Exported": "未エクスポートの会話を選択",
+		"Select Updated": "更新された会話を選択",
+		"Select Not Exported or Updated": "未エクスポートまたは更新された会話を選択",
+		"Save to Folder": "フォルダに保存",
+		"Save to Folder Description": "ZIP をダウンロードする代わりに、選んだフォルダへ直接ファイルを書き込み、古いコピーを置き換えます。ファイル名にチャット ID が入るため、会話ごとにファイルは 1 つです。",
+		"Export Failed": "エクスポートに失敗しました: {{error}}",
+		"Shift Select Hint": "ヒント: Shift+クリックで範囲選択",
+		Export: "エクスポート",
+		Error: "エラー",
+		Loading: "読み込み中",
+		Preview: "プレビュー",
+		"File Name": "ファイル名",
+		"Export All": "すべてエクスポート",
+		"Exporter Settings": "エクスポーター設定",
+		"Export Dialog Title": "会話をエクスポート",
+		"Invalid File Format": "無効なファイル形式",
+		"Export from official export file": "公式エクスポートファイルからエクスポートする",
+		"Export from API": "APIからエクスポートする",
+		"Available variables": "使用可能な変数",
+		"Conversation Timestamp": "会話のタイムスタンプ",
+		"Conversation Timestamp Description": "ページに表示されます。",
+		"Enable on HTML": "HTML ファイルで有効にする",
+		"Enable on Markdown": "Markdown ファイルで有効にする",
+		"Use 24-hour format": "24時間形式を使用する (例: 23:59)",
+		"Export Format": "エクスポートフォーマット",
+		"Export Metadata": "メタデータをエクスポート",
+		"Export Metadata Description": "エクスポートされたMarkdownおよびHTMLファイルにメタデータを追加します。",
+		"Export Thinking Process": "思考プロセスをエクスポート",
+		"Export Thinking Process Description": "エクスポートされたMarkdownおよびHTMLファイルにモデルの思考・推論プロセスを含めます。",
+		"Export Sources": "ソースをエクスポート",
+		"Export Sources Description": "各回答の末尾に表示されるソース一覧を、エクスポートされた Markdown および HTML ファイルに含めます。",
+		"Prompt Headings": "プロンプトの見出し",
+		"Prompt Headings Description": "Markdown のエクスポートで、各プロンプトの最初の数語を見出しにします。文書のアウトラインに You と ChatGPT ではなくプロンプトが並びます。",
+		"Prompt Heading Fallback": "プロンプト {{n}}",
+		Images: "画像",
+		"Images Description": "Markdown と JSON (ZIP) のエクスポートでの画像の保存方法。省略した場合、Markdown では代わりに [image] と表示されます。HTML では常に画像が埋め込まれます。",
+		"Images Embed": "ファイルに埋め込む (base64)",
+		"Images Omit": "画像を省略",
+		"Images Files": "別ファイルとして保存 (.zip)",
+		"Export Files": "ファイルを保存",
+		"Export Files Description": "アップロードしたファイルと ChatGPT が生成したファイル (PDF や DOCX など) を、Markdown と JSON (ZIP) のエクスポートの files フォルダに保存します。",
+		Sources: "出典",
+		"Canvas Created": "キャンバス：{{title}}",
+		"Canvas Updated": "キャンバス：{{title}}（編集済み）",
+		"Canvas Edit Unavailable": "この編集を前の内容に適用できなかったため、新しいテキストのみを表示します。",
+		"OpenAI Official Format": "OpenAI公式フォーマット",
+		"Conversation Archive Alert": "選択したすべての会話をアーカイブしてもよろしいですか？",
+		"Conversation Archived Message": "選択したすべての会話がアーカイブされました。変更を表示するには、ページを更新してください。",
+		"Conversation Delete Alert": "選択したすべての会話を削除してもよろしいですか？",
+		"Conversation Deleted Message": "選択したすべての会話が削除されました。変更を表示するには、ページを更新してください。",
+		"Please start a conversation first": "まず会話を開始してください。",
+		"Temporary chat could not be captured": "この一時チャットを読み取れませんでした。エクスポーターが読み込まれる前に開始された可能性があります。PNG スクリーンショットとしてエクスポートすることは可能です。",
+		"Select Project": "プロジェクトを選択",
+		"(no project)": "（プロジェクトなし）",
+		"Export All Limit": "すべてエクスポートの上限",
+		"Export All Limit Description": "「すべてエクスポート」ダイアログで読み込む会話の最大数を設定します。",
+		"Select a source to load conversations": "上からプロジェクトを選択して会話を読み込んでください。",
+		Search: "検索",
+		"No results": "結果なし",
+		"Batch progress": "バッチ {{current}}/{{total}}",
+		"All conversations": "すべての会話",
+		"Load more conversations": "さらに {{n}} 件読み込む",
+		"Load more conversations remaining": "さらに {{n}} 件読み込む · 残り {{remaining}} 件",
+		"Export Complete": "エクスポート完了",
+		"Export Cancelled": "エクスポートをキャンセルしました",
+		"Export Stopped": "エクスポートを中断しました",
+		"Export Stopped Reason": "次のエラーでエクスポートが中断されました: {{error}}",
+		"Export Report Total": "会話の総数: {{n}}",
+		"Export Report Succeeded": "成功: {{n}}",
+		"Export Report Failed": "失敗: {{n}}",
+		"Export Report All Succeeded": "{{n}} 件の会話をすべてエクスポートしました。",
+		"Export Report Failed Records": "失敗した会話:",
+		"Export Report Title Label": "タイトル",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "理由",
+		"Export Report File Label": "ファイル",
+		"Export Report Files Skipped": "保存できなかったファイル: {{n}}",
+		"Export Report Files Skipped Records": "保存できなかったファイル:",
+		"Files Not Saved": "一部のファイルを保存できませんでした。エクスポートには元のリンクが残ります。\n\n{{list}}",
+		"Download Failures JSON": "失敗一覧をダウンロード (JSON)",
+		"Download Failures TXT": "失敗一覧をダウンロード (TXT)",
+		"List Rate Limited Wait": "リクエストが多すぎます · {{n}} 秒後に再試行してください",
+		"List Rate Limited": "リクエストが多すぎます · しばらくしてから再試行してください",
+		"List Load Failed": "会話を読み込めませんでした",
+		"List Column Title": "タイトル",
+		"List Column Created": "作成日",
+		"List Column Updated": "更新日",
+		"Created Time": "作成日: {{time}}",
+		"Updated Time": "更新日: {{time}}",
+		Starred: "スター付き",
+		"Select by Export Status": "エクスポート状況で会話を選択",
+		"Stop Export Hint": "エクスポートを停止します。ダウンロード済みのバッチは残ります。",
+		"Export In Progress": "エクスポート中",
+		"Close During Export Hint": "エクスポートを止めるには「キャンセル」をクリックしてください",
+		Close: "閉じる",
+		Add: "追加",
+		Remove: "削除",
+		"Test API": "API をテスト",
+		"Test API Description": "API が現在リクエストを制限しているか確認します",
+		"Test API Headers": "レート制限ヘッダー: {{headers}}",
+		"Test API Testing": "テスト中…",
+		"Test API Ready": "API 利用可能",
+		"Test API Rate Limited": "リクエストが多すぎます",
+		"Test API Rate Limited Wait": "リクエストが多すぎます · {{n}} 秒待機",
+		"Batch Note": "{{n}} 回のダウンロード · 各 {{size}} 件の会話",
+		"Export Rate Limited Wait": "リクエストが多すぎます · {{n}} 秒待機中"
+	};
+	var ru_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "Export",
+		Setting: "Параметры",
+		Language: "Язык",
+		"Copy Text": "Копировать текст",
+		"Copied!": "Скопировано!",
+		Screenshot: "Скриншот",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "Архивировать",
+		Save: "Сохранить",
+		Delete: "Удалить",
+		Cancel: "Отмена",
+		"Select All": "Выбрать все",
+		"Select...": "Выбрать…",
+		"Select Not Exported": "Выбрать неэкспортированные разговоры",
+		"Select Updated": "Выбрать обновлённые разговоры",
+		"Select Not Exported or Updated": "Выбрать неэкспортированные или обновлённые разговоры",
+		"Save to Folder": "Сохранить в папку",
+		"Save to Folder Description": "Записывает файлы прямо в выбранную папку, заменяя старые копии, вместо загрузки ZIP. В имена файлов входит id чата, поэтому у каждого разговора остаётся один файл.",
+		"Export Failed": "Не удалось экспортировать: {{error}}",
+		"Shift Select Hint": "Совет: Shift+клик выбирает диапазон",
+		Export: "Экспорт",
+		Error: "Ошибка",
+		Loading: "Загрузка",
+		Preview: "Предпросмотр",
+		"File Name": "Имя файла",
+		"Export All": "Экспортировать все",
+		"Exporter Settings": "Параметры экспорта",
+		"Export Dialog Title": "Экспортировать беседы",
+		"Invalid File Format": "Неверный формат файла",
+		"Export from official export file": "Экспорт из официального файла",
+		"Export from API": "Экспорт из API",
+		"Available variables": "Доступные переменные",
+		"Conversation Timestamp": "Временная метка разговора",
+		"Conversation Timestamp Description": "Будет отображаться на странице.",
+		"Enable on HTML": "Включить для HTML-файлов",
+		"Enable on Markdown": "Включить для файлов Markdown",
+		"Use 24-hour format": "Использовать 24-часовой формат (например, 23:59)",
+		"Export Format": "Формат экспорта",
+		"Export Metadata": "Экспорт метаданных",
+		"Export Metadata Description": "Добавляйте метаданные в экспортированные файлы Markdown и HTML.",
+		"Export Thinking Process": "Экспорт процесса мышления",
+		"Export Thinking Process Description": "Включить процесс мышления/рассуждения модели в экспортированные файлы Markdown и HTML.",
+		"Export Sources": "Экспорт источников",
+		"Export Sources Description": "Включить список источников, показанный в конце каждого ответа, в экспортированные файлы Markdown и HTML.",
+		"Prompt Headings": "Заголовки запросов",
+		"Prompt Headings Description": "В экспорте Markdown начинать каждый запрос с заголовка из его первых слов, чтобы в структуре документа были ваши запросы, а не You и ChatGPT.",
+		"Prompt Heading Fallback": "Запрос {{n}}",
+		Images: "Изображения",
+		"Images Description": "Как сохранять изображения при экспорте в Markdown и JSON (ZIP). Если изображения пропущены, в Markdown вместо них будет [image]. HTML всегда встраивает изображения.",
+		"Images Embed": "Встроить в файл (base64)",
+		"Images Omit": "Не включать изображения",
+		"Images Files": "Сохранить отдельными файлами (.zip)",
+		"Export Files": "Сохранять файлы",
+		"Export Files Description": "Сохранять загруженные вами файлы и файлы, созданные ChatGPT, например PDF или DOCX, в папку files при экспорте в Markdown и JSON (ZIP).",
+		Sources: "Источники",
+		"Canvas Created": "Холст: {{title}}",
+		"Canvas Updated": "Холст: {{title}} (изменён)",
+		"Canvas Edit Unavailable": "Эту правку не удалось применить к предыдущему тексту, поэтому показан только новый текст.",
+		"OpenAI Official Format": "Официальный формат OpenAI",
+		"Conversation Archive Alert": "Вы уверены, что хотите архивировать все выбранные разговоры?",
+		"Conversation Archived Message": "Все выбранные разговоры были заархивированы. Пожалуйста, обновите страницу, чтобы увидеть изменения.",
+		"Conversation Delete Alert": "Вы уверены, что хотите удалить все выбранные разговоры?",
+		"Conversation Deleted Message": "Все выбранные разговоры были удалены. Пожалуйста, обновите страницу, чтобы увидеть изменения.",
+		"Please start a conversation first": "Пожалуйста, начните разговор первым.",
+		"Temporary chat could not be captured": "Не удалось прочитать этот временный чат. Возможно, он был начат до загрузки экспортёра. Вы всё ещё можете экспортировать его как PNG-скриншот.",
+		"Select Project": "Выберите проект",
+		"(no project)": "(нет проекта)",
+		"Export All Limit": "Лимит экспорта всех",
+		"Export All Limit Description": "Установите максимальное количество бесед для загрузки в диалоге 'Экспортировать все'.",
+		"Select a source to load conversations": "Выберите проект выше, чтобы загрузить беседы.",
+		Search: "Поиск",
+		"No results": "Нет результатов",
+		"Batch progress": "Партия {{current}}/{{total}}",
+		"All conversations": "Все разговоры",
+		"Load more conversations": "Загрузить ещё {{n}}",
+		"Load more conversations remaining": "Загрузить ещё {{n}} · осталось {{remaining}}",
+		"Export Complete": "Экспорт завершён",
+		"Export Cancelled": "Экспорт отменён",
+		"Export Stopped": "Экспорт остановлен",
+		"Export Stopped Reason": "Экспорт остановлен из-за ошибки: {{error}}",
+		"Export Report Total": "Всего разговоров: {{n}}",
+		"Export Report Succeeded": "Экспортировано: {{n}}",
+		"Export Report Failed": "С ошибкой: {{n}}",
+		"Export Report All Succeeded": "Все разговоры ({{n}}) экспортированы.",
+		"Export Report Failed Records": "Разговоры с ошибкой:",
+		"Export Report Title Label": "Название",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "Причина",
+		"Export Report File Label": "Файл",
+		"Export Report Files Skipped": "Не сохранено файлов: {{n}}",
+		"Export Report Files Skipped Records": "Несохранённые файлы:",
+		"Files Not Saved": "Некоторые файлы не удалось сохранить. В экспорте остаются их исходные ссылки.\n\n{{list}}",
+		"Download Failures JSON": "Скачать список ошибок (JSON)",
+		"Download Failures TXT": "Скачать список ошибок (TXT)",
+		"List Rate Limited Wait": "Слишком много запросов к API · подождите {{n}} с и попробуйте снова",
+		"List Rate Limited": "Слишком много запросов к API · попробуйте чуть позже",
+		"List Load Failed": "Не удалось загрузить беседы",
+		"List Column Title": "Название",
+		"List Column Created": "Создано",
+		"List Column Updated": "Обновлено",
+		"Created Time": "Создано: {{time}}",
+		"Updated Time": "Обновлено: {{time}}",
+		Starred: "Избранное",
+		"Select by Export Status": "Выбрать беседы по статусу экспорта",
+		"Stop Export Hint": "Остановить экспорт. Уже загруженные пакеты сохранятся.",
+		"Export In Progress": "Идёт экспорт",
+		"Close During Export Hint": "Нажмите «Отмена», чтобы остановить экспорт",
+		Close: "Закрыть",
+		Add: "Добавить",
+		Remove: "Удалить",
+		"Test API": "Проверить API",
+		"Test API Description": "Проверить, ограничивает ли API запросы сейчас",
+		"Test API Headers": "Заголовки лимита: {{headers}}",
+		"Test API Testing": "Проверка…",
+		"Test API Ready": "API доступен",
+		"Test API Rate Limited": "Слишком много запросов",
+		"Test API Rate Limited Wait": "Слишком много запросов · подождите {{n}} с",
+		"Batch Note": "Загрузок: {{n}} · по {{size}} бесед в каждой",
+		"Export Rate Limited Wait": "Слишком много запросов · ожидание {{n}} с"
+	};
+	var tr_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "Dışa Aktar",
+		Setting: "Ayarlar",
+		Language: "Dil",
+		"Copy Text": "Metni Kopyala",
+		"Copied!": "Kopyalandı!",
+		Screenshot: "Ekran Alıntısı",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "Arşiv",
+		Save: "Kaydet",
+		Delete: "Sil",
+		Cancel: "İptal",
+		"Select All": "Tümünü Seç",
+		"Select...": "Toplu seçim…",
+		"Select Not Exported": "Dışa aktarılmamış konuşmaları seç",
+		"Select Updated": "Güncellenen konuşmaları seç",
+		"Select Not Exported or Updated": "Dışa aktarılmamış veya güncellenen konuşmaları seç",
+		"Save to Folder": "Klasöre kaydet",
+		"Save to Folder Description": "ZIP indirmek yerine dosyaları seçtiğiniz klasöre doğrudan yazar ve eski kopyaların yerine koyar. Dosya adları sohbet kimliğini içerir, böylece her konuşmanın tek bir dosyası olur.",
+		"Export Failed": "Dışa aktarma başarısız oldu: {{error}}",
+		"Shift Select Hint": "İpucu: Aralık seçmek için Shift+tık",
+		Export: "Dışa Aktar",
+		Error: "Hata",
+		Loading: "Yükleniyor",
+		Preview: "Önizleme",
+		"File Name": "Dosya Adı",
+		"Export All": "Tümünü Dışa Aktar",
+		"Exporter Settings": "Dışa Aktarma Ayarları",
+		"Export Dialog Title": "Konuşmaları Dışa Aktar",
+		"Invalid File Format": "Dosya Biçimi Geçersiz",
+		"Export from official export file": "Resmi dışa aktarma dosyasından dışa aktar",
+		"Export from API": "API'den dışa aktar",
+		"Available variables": "Kullanılabilir değişkenler",
+		"Conversation Timestamp": "Konuşma zaman bilgisi",
+		"Conversation Timestamp Description": "Sayfada gösterilir.",
+		"Enable on HTML": "HTML dosyalarında etkinleştir",
+		"Enable on Markdown": "Markdown dosyalarında etkinleştir",
+		"Use 24-hour format": "24 saat biçimini kullan (örn. 23:59)",
+		"Export Format": "Dışa Aktarma Formatı",
+		"Export Metadata": "Üst veriyi dışa aktar",
+		"Export Metadata Description": "Dışa aktarılan Markdown ve HTML dosyalarına üst veri ekle",
+		"Export Thinking Process": "Düşünme Sürecini Dışa Aktar",
+		"Export Thinking Process Description": "Dışa aktarılan Markdown ve HTML dosyalarına modelin düşünme/akıl yürütme sürecini dahil et.",
+		"Export Sources": "Kaynakları Dışa Aktar",
+		"Export Sources Description": "Her yanıtın sonunda gösterilen kaynak listesini dışa aktarılan Markdown ve HTML dosyalarına dahil et.",
+		"Prompt Headings": "İstem Başlıkları",
+		"Prompt Headings Description": "Markdown dışa aktarımlarında her istemin başına ilk birkaç kelimesinden bir başlık ekle, böylece belge ana hattında You ve ChatGPT yerine istemleriniz listelenir.",
+		"Prompt Heading Fallback": "İstem {{n}}",
+		Images: "Görseller",
+		"Images Description": "Markdown ve JSON (ZIP) dışa aktarımlarında görsellerin nasıl kaydedileceği. Görseller çıkarıldığında Markdown yerine [image] gösterir. HTML görselleri her zaman gömer.",
+		"Images Embed": "Dosyaya göm (base64)",
+		"Images Omit": "Görselleri çıkar",
+		"Images Files": "Ayrı dosyalar olarak kaydet (.zip)",
+		"Export Files": "Dosyaları Kaydet",
+		"Export Files Description": "Yüklediğiniz dosyaları ve ChatGPT'nin oluşturduğu PDF veya DOCX gibi dosyaları, Markdown ve JSON (ZIP) dışa aktarımlarında files klasörüne kaydeder.",
+		Sources: "Kaynaklar",
+		"Canvas Created": "Tuval: {{title}}",
+		"Canvas Updated": "Tuval: {{title}} (düzenlendi)",
+		"Canvas Edit Unavailable": "Bu düzenleme önceki metne uygulanamadı, bu yüzden yalnızca yeni metin gösteriliyor.",
+		"OpenAI Official Format": "OpenAI Resmi Format",
+		"Conversation Archive Alert": "Seçilen tüm konuşmaları arşivlemek istediğinizden emin misiniz?",
+		"Conversation Archived Message": "Seçilen tüm konuşmalar arşivlendi. Değişiklikleri görmek için sayfayı yenileyin.",
+		"Conversation Delete Alert": "Seçilen tüm konuşmaları silmek istediğinizden emin misiniz?",
+		"Conversation Deleted Message": "Seçilen tüm konuşmalar silindi. Değişiklikleri görmek için sayfayı yenileyin.",
+		"Please start a conversation first": "Lütfen önce bir konuşma başlatın.",
+		"Temporary chat could not be captured": "Bu geçici sohbet okunamadı. Dışa aktarıcı yüklenmeden önce başlamış olabilir. Yine de PNG ekran görüntüsü olarak dışa aktarabilirsiniz.",
+		"Select Project": "Proje Seç",
+		"(no project)": "(proje yok)",
+		"Export All Limit": "Tümünü Dışa Aktarma Limiti",
+		"Export All Limit Description": "'Tümünü Dışa Aktar' iletişim kutusunda yüklenecek maksimum konuşma sayısını ayarlayın.",
+		"Select a source to load conversations": "Konuşmaları yüklemek için yukarıdan bir proje seçin.",
+		Search: "Ara",
+		"No results": "Sonuç yok",
+		"Batch progress": "Grup {{current}}/{{total}}",
+		"All conversations": "Tüm konuşmalar",
+		"Load more conversations": "{{n}} tane daha yükle",
+		"Load more conversations remaining": "{{n}} tane daha yükle · {{remaining}} kaldı",
+		"Export Complete": "Dışa aktarma tamamlandı",
+		"Export Cancelled": "Dışa aktarma iptal edildi",
+		"Export Stopped": "Dışa aktarma durduruldu",
+		"Export Stopped Reason": "Dışa aktarma şu hata nedeniyle durdu: {{error}}",
+		"Export Report Total": "Toplam konuşma: {{n}}",
+		"Export Report Succeeded": "Dışa aktarılan: {{n}}",
+		"Export Report Failed": "Başarısız: {{n}}",
+		"Export Report All Succeeded": "{{n}} konuşmanın tümü dışa aktarıldı.",
+		"Export Report Failed Records": "Başarısız konuşmalar:",
+		"Export Report Title Label": "Başlık",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "Neden",
+		"Export Report File Label": "Dosya",
+		"Export Report Files Skipped": "Kaydedilemeyen dosyalar: {{n}}",
+		"Export Report Files Skipped Records": "Kaydedilemeyen dosyalar:",
+		"Files Not Saved": "Bazı dosyalar kaydedilemedi. Dışa aktarım, orijinal bağlantılarını korur.\n\n{{list}}",
+		"Download Failures JSON": "Başarısızları indir (JSON)",
+		"Download Failures TXT": "Başarısızları indir (TXT)",
+		"List Rate Limited Wait": "API istek sınırına ulaşıldı · {{n}} sn bekleyip tekrar deneyin",
+		"List Rate Limited": "API istek sınırına ulaşıldı · biraz sonra tekrar deneyin",
+		"List Load Failed": "Sohbetler yüklenemedi",
+		"List Column Title": "Başlık",
+		"List Column Created": "Oluşturulma",
+		"List Column Updated": "Güncellenme",
+		"Created Time": "Oluşturulma: {{time}}",
+		"Updated Time": "Güncellenme: {{time}}",
+		Starred: "Yıldızlı",
+		"Select by Export Status": "Konuşmaları dışa aktarma durumuna göre seç",
+		"Stop Export Hint": "Dışa aktarmayı durdur. İndirilmiş gruplar korunur.",
+		"Export In Progress": "Dışa aktarma sürüyor",
+		"Close During Export Hint": "Dışa aktarmayı durdurmak için İptal'e tıklayın",
+		Close: "Kapat",
+		Add: "Ekle",
+		Remove: "Kaldır",
+		"Test API": "API'yi test et",
+		"Test API Description": "API'nin şu anda istekleri sınırlayıp sınırlamadığını kontrol et",
+		"Test API Headers": "Sınır başlıkları: {{headers}}",
+		"Test API Testing": "Test ediliyor…",
+		"Test API Ready": "API hazır",
+		"Test API Rate Limited": "İstek sınırına ulaşıldı",
+		"Test API Rate Limited Wait": "İstek sınırına ulaşıldı · {{n}} sn bekleyin",
+		"Batch Note": "{{n}} indirme · her birinde {{size}} konuşma",
+		"Export Rate Limited Wait": "İstek sınırına ulaşıldı · {{n}} sn bekleniyor"
+	};
+	var zh_Hans_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "导出助手",
+		Setting: "设置",
+		Language: "语言",
+		"Copy Text": "复制文字",
+		"Copied!": "已复制!",
+		Screenshot: "截屏",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "归档",
+		Save: "保存",
+		Delete: "删除",
+		Cancel: "取消",
+		"Select All": "全选",
+		"Select...": "批量选择…",
+		"Select Not Exported": "选择未导出的对话",
+		"Select Updated": "选择有更新的对话",
+		"Select Not Exported or Updated": "选择未导出或有更新的对话",
+		"Save to Folder": "保存到文件夹",
+		"Save to Folder Description": "不下载 ZIP，直接把文件写入你选择的文件夹，并替换旧的副本。文件名会包含对话 ID，每个对话只保留一个文件。",
+		"Export Failed": "导出失败：{{error}}",
+		"Shift Select Hint": "提示：Shift+点击可选择范围",
+		Export: "导出",
+		Error: "错误",
+		Loading: "加载中",
+		Preview: "预览",
+		"File Name": "文件名",
+		"Export All": "批量导出",
+		"Exporter Settings": "导出设置",
+		"Export Dialog Title": "导出对话",
+		"Invalid File Format": "无效的文件格式",
+		"Export from official export file": "从官方导出文件导出",
+		"Export from API": "从 API 导出",
+		"Available variables": "可用变量",
+		"Conversation Timestamp": "对话时间戳",
+		"Conversation Timestamp Description": "会显示在页面上。",
+		"Enable on HTML": "在 HTML 文件上启用",
+		"Enable on Markdown": "在 Markdown 文件上启用",
+		"Use 24-hour format": "使用24小时制 (例如 23:59)",
+		"Export Format": "导出格式",
+		"Export Metadata": "导出元数据",
+		"Export Metadata Description": "会添加至 Markdown 以及 HTML 导出。",
+		"Export Thinking Process": "导出思考过程",
+		"Export Thinking Process Description": "在导出的 Markdown 和 HTML 文件中包含模型的思考/推理过程。",
+		"Export Sources": "导出来源",
+		"Export Sources Description": "在导出的 Markdown 和 HTML 文件中包含每个回答末尾显示的来源列表。",
+		"Prompt Headings": "提问标题",
+		"Prompt Headings Description": "在 Markdown 导出中，用每条提问开头的几个词作为标题，让文档大纲列出你的提问，而不是 You 和 ChatGPT。",
+		"Prompt Heading Fallback": "提问 {{n}}",
+		Images: "图片",
+		"Images Description": "Markdown 和 JSON (ZIP) 导出时图片的保存方式。省略时，Markdown 会以 [image] 代替。HTML 始终嵌入图片。",
+		"Images Embed": "嵌入文件 (base64)",
+		"Images Omit": "省略图片",
+		"Images Files": "另存为单独文件 (.zip)",
+		"Export Files": "保存文件",
+		"Export Files Description": "在 Markdown 和 JSON (ZIP) 导出中，把你上传的文件和 ChatGPT 生成的文件（如 PDF、DOCX）保存到 files 文件夹。",
+		Sources: "来源",
+		"Canvas Created": "画布：{{title}}",
+		"Canvas Updated": "画布：{{title}}（已编辑）",
+		"Canvas Edit Unavailable": "无法将这次编辑应用到之前的内容，因此只显示新的文字。",
+		"OpenAI Official Format": "OpenAI 官方格式",
+		"Conversation Archive Alert": "确定要归档所有选取的对话？",
+		"Conversation Archived Message": "所有所选的对话已归档。请刷新页面。",
+		"Conversation Delete Alert": "确定要删除所有选取的对话？",
+		"Conversation Deleted Message": "所有所选的对话已删除。请刷新页面。",
+		"Please start a conversation first": "请先开始对话。",
+		"Temporary chat could not be captured": "无法读取此临时聊天，它可能在导出工具加载前就已开始。你仍可以将其导出为 PNG 截图。",
+		"Select Project": "选择项目",
+		"(no project)": "（无项目）",
+		"Export All Limit": "批量导出上限",
+		"Export All Limit Description": "设置“批量导出”对话框中加载的最大对话数量。",
+		"Select a source to load conversations": "请在上方选择一个项目以加载对话。",
+		Search: "搜索",
+		"No results": "无结果",
+		"Batch progress": "第 {{current}}/{{total}} 批",
+		"All conversations": "全部对话",
+		"Load more conversations": "再加载 {{n}} 条",
+		"Load more conversations remaining": "再加载 {{n}} 条 · 剩余 {{remaining}} 条",
+		"Export Complete": "导出完成",
+		"Export Cancelled": "已取消导出",
+		"Export Stopped": "导出已中止",
+		"Export Stopped Reason": "导出因以下错误中止：{{error}}",
+		"Export Report Total": "总对话数：{{n}}",
+		"Export Report Succeeded": "成功导出：{{n}}",
+		"Export Report Failed": "失败数量：{{n}}",
+		"Export Report All Succeeded": "全部 {{n}} 条对话已成功导出。",
+		"Export Report Failed Records": "失败记录：",
+		"Export Report Title Label": "对话标题",
+		"Export Report Id Label": "对话 ID",
+		"Export Report Reason Label": "失败原因",
+		"Export Report File Label": "文件",
+		"Export Report Files Skipped": "未保存的文件：{{n}}",
+		"Export Report Files Skipped Records": "未保存的文件：",
+		"Files Not Saved": "部分文件无法保存，导出中保留它们的原始链接。\n\n{{list}}",
+		"Download Failures JSON": "下载失败记录 (JSON)",
+		"Download Failures TXT": "下载失败记录 (TXT)",
+		"List Rate Limited Wait": "请求过于频繁 · 请等待 {{n}} 秒后重试",
+		"List Rate Limited": "请求过于频繁 · 请稍后重试",
+		"List Load Failed": "无法加载对话",
+		"List Column Title": "标题",
+		"List Column Created": "创建时间",
+		"List Column Updated": "更新时间",
+		"Created Time": "创建时间：{{time}}",
+		"Updated Time": "更新时间：{{time}}",
+		Starred: "已加星标",
+		"Select by Export Status": "按导出状态选择对话",
+		"Stop Export Hint": "停止导出，已下载的批次会保留。",
+		"Export In Progress": "正在导出",
+		"Close During Export Hint": "点击“取消”以停止导出",
+		Close: "关闭",
+		Add: "添加",
+		Remove: "移除",
+		"Test API": "测试 API",
+		"Test API Description": "检查 API 目前是否在限制请求频率",
+		"Test API Headers": "限流 header：{{headers}}",
+		"Test API Testing": "测试中…",
+		"Test API Ready": "API 可用",
+		"Test API Rate Limited": "请求过于频繁",
+		"Test API Rate Limited Wait": "请求过于频繁 · 请等待 {{n}} 秒",
+		"Batch Note": "分 {{n}} 次下载 · 每次 {{size}} 个对话",
+		"Export Rate Limited Wait": "请求过于频繁 · 等待 {{n}} 秒"
+	};
+	var zh_Hant_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "Export",
+		Setting: "設定",
+		Language: "語言",
+		"Copy Text": "複製文字",
+		"Copied!": "已複製!",
+		Screenshot: "截圖",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "封存",
+		Save: "保存",
+		Delete: "刪除",
+		Cancel: "取消",
+		"Select All": "全選",
+		"Select...": "批次選取…",
+		"Select Not Exported": "選取未匯出的對話",
+		"Select Updated": "選取有更新的對話",
+		"Select Not Exported or Updated": "選取未匯出或有更新的對話",
+		"Save to Folder": "儲存到資料夾",
+		"Save to Folder Description": "不下載 ZIP，直接把檔案寫入你選擇的資料夾，並取代舊的副本。檔名會包含對話 ID，每個對話只保留一個檔案。",
+		"Export Failed": "匯出失敗：{{error}}",
+		"Shift Select Hint": "提示：Shift+點擊可選取範圍",
+		Export: "匯出",
+		Error: "錯誤",
+		Loading: "載入中",
+		Preview: "預覽",
+		"File Name": "檔案名稱",
+		"Export All": "批量匯出",
+		"Exporter Settings": "設定",
+		"Export Dialog Title": "匯出對話",
+		"Invalid File Format": "無效的檔案格式",
+		"Export from official export file": "從官方匯出檔案匯出",
+		"Export from API": "從 API 匯出",
+		"Available variables": "可用變數",
+		"Conversation Timestamp": "對話時間戳",
+		"Conversation Timestamp Description": "會顯示在頁面上。",
+		"Enable on HTML": "在 HTML 檔案上啟用",
+		"Enable on Markdown": "在 Markdown 檔案上啟用",
+		"Use 24-hour format": "使用24小時制 (例如 23:59)",
+		"Export Format": "匯出格式",
+		"Export Metadata": "匯出元資料",
+		"Export Metadata Description": "會添加至 Markdown 以及 HTML 匯出。",
+		"Export Thinking Process": "匯出思考過程",
+		"Export Thinking Process Description": "在匯出的 Markdown 和 HTML 檔案中包含模型的思考/推理過程。",
+		"Export Sources": "匯出來源",
+		"Export Sources Description": "在匯出的 Markdown 和 HTML 檔案中包含每個回答末尾顯示的來源列表。",
+		"Prompt Headings": "提問標題",
+		"Prompt Headings Description": "在 Markdown 匯出中，以每則提問開頭的幾個字作為標題，讓文件大綱列出你的提問，而不是 You 與 ChatGPT。",
+		"Prompt Heading Fallback": "提問 {{n}}",
+		Images: "圖片",
+		"Images Description": "Markdown 和 JSON (ZIP) 匯出時圖片的儲存方式。省略時，Markdown 會以 [image] 代替。HTML 一律嵌入圖片。",
+		"Images Embed": "嵌入檔案 (base64)",
+		"Images Omit": "省略圖片",
+		"Images Files": "另存為獨立檔案 (.zip)",
+		"Export Files": "儲存檔案",
+		"Export Files Description": "在 Markdown 和 JSON (ZIP) 匯出中，把你上傳的檔案和 ChatGPT 產生的檔案（如 PDF、DOCX）存到 files 資料夾。",
+		Sources: "來源",
+		"Canvas Created": "畫布：{{title}}",
+		"Canvas Updated": "畫布：{{title}}（已編輯）",
+		"Canvas Edit Unavailable": "無法將這次編輯套用到之前的內容，因此只顯示新的文字。",
+		"OpenAI Official Format": "OpenAI 官方格式",
+		"Conversation Archive Alert": "確定要封存所有選取的對話？",
+		"Conversation Archived Message": "所有選取的對話已封存。請重新整理頁面。",
+		"Conversation Delete Alert": "確定要刪除所有選取的對話？",
+		"Conversation Deleted Message": "所有選取的對話已刪除。請重新整理頁面。",
+		"Please start a conversation first": "請先開始對話。",
+		"Temporary chat could not be captured": "無法讀取此暫存對話，它可能在匯出工具載入前就已開始。你仍可以將其匯出為 PNG 截圖。",
+		"Select Project": "選擇專案",
+		"(no project)": "（無專案）",
+		"Export All Limit": "批量匯出上限",
+		"Export All Limit Description": "設定「批量匯出」對話方塊中載入的最大對話數量。",
+		"Select a source to load conversations": "請在上方選擇一個專案以載入對話。",
+		Search: "搜尋",
+		"No results": "無結果",
+		"Batch progress": "第 {{current}}/{{total}} 批",
+		"All conversations": "全部對話",
+		"Load more conversations": "再載入 {{n}} 筆",
+		"Load more conversations remaining": "再載入 {{n}} 筆 · 剩餘 {{remaining}} 筆",
+		"Export Complete": "匯出完成",
+		"Export Cancelled": "已取消匯出",
+		"Export Stopped": "匯出已中止",
+		"Export Stopped Reason": "匯出因以下錯誤中止：{{error}}",
+		"Export Report Total": "總對話數：{{n}}",
+		"Export Report Succeeded": "成功匯出：{{n}}",
+		"Export Report Failed": "失敗數量：{{n}}",
+		"Export Report All Succeeded": "全部 {{n}} 筆對話已成功匯出。",
+		"Export Report Failed Records": "失敗記錄：",
+		"Export Report Title Label": "對話標題",
+		"Export Report Id Label": "對話 ID",
+		"Export Report Reason Label": "失敗原因",
+		"Export Report File Label": "檔案",
+		"Export Report Files Skipped": "未儲存的檔案：{{n}}",
+		"Export Report Files Skipped Records": "未儲存的檔案：",
+		"Files Not Saved": "部分檔案無法儲存，匯出中保留它們的原始連結。\n\n{{list}}",
+		"Download Failures JSON": "下載失敗記錄 (JSON)",
+		"Download Failures TXT": "下載失敗記錄 (TXT)",
+		"List Rate Limited Wait": "請求太頻繁 · 請等 {{n}} 秒後再試",
+		"List Rate Limited": "請求太頻繁 · 請稍後再試",
+		"List Load Failed": "無法載入對話",
+		"List Column Title": "標題",
+		"List Column Created": "建立時間",
+		"List Column Updated": "更新時間",
+		"Created Time": "建立時間：{{time}}",
+		"Updated Time": "更新時間：{{time}}",
+		Starred: "已加星號",
+		"Select by Export Status": "依匯出狀態選取對話",
+		"Stop Export Hint": "停止匯出，已下載的批次會保留。",
+		"Export In Progress": "正在匯出",
+		"Close During Export Hint": "按「取消」停止匯出",
+		Close: "關閉",
+		Add: "新增",
+		Remove: "移除",
+		"Test API": "測試 API",
+		"Test API Description": "檢查 API 目前是否在限制請求頻率",
+		"Test API Headers": "限流 header：{{headers}}",
+		"Test API Testing": "測試中…",
+		"Test API Ready": "API 可用",
+		"Test API Rate Limited": "請求太頻繁",
+		"Test API Rate Limited Wait": "請求太頻繁 · 請等 {{n}} 秒",
+		"Batch Note": "分 {{n}} 次下載 · 每次 {{size}} 個對話",
+		"Export Rate Limited Wait": "請求太頻繁 · 等待 {{n}} 秒"
+	};
+	var GMStorage = class {
+		static supported = typeof _GM_getValue === "function" && typeof _GM_setValue === "function" && typeof _GM_deleteValue === "function";
+		static get(key) {
+			const item = _GM_getValue(key, "");
+			if (item) try {
+				return JSON.parse(item);
+			} catch {
+				return null;
+			}
+			return null;
+		}
+		static set(key, value) {
+			_GM_setValue(key, JSON.stringify(value));
+		}
+		static delete(key) {
+			_GM_deleteValue(key);
+		}
+	};
+	var LocalStorage = class {
+		static supported = typeof localStorage === "object";
+		static get(key) {
+			const item = localStorage.getItem(key);
+			if (item) try {
+				return JSON.parse(item);
+			} catch {
+				return null;
+			}
+			return null;
+		}
+		static set(key, value) {
+			const item = JSON.stringify(value);
+			localStorage.setItem(key, item);
+		}
+		static delete(key) {
+			localStorage.removeItem(key);
+		}
+	};
+	var MemoryStorage = class {
+		static map = new Map();
+		static supported = true;
+		static get(key) {
+			const item = this.map.get(key);
+			if (!item) return null;
+			return item;
+		}
+		static set(key, value) {
+			this.map.set(key, value);
+		}
+		static delete(key) {
+			this.map.delete(key);
+		}
+	};
+	var ScriptStorage = class {
+		static get(key) {
+			if (GMStorage.supported) try {
+				return GMStorage.get(key);
+			} catch {}
+			if (LocalStorage.supported) try {
+				return LocalStorage.get(key);
+			} catch {}
+			return MemoryStorage.get(key);
+		}
+		static set(key, value) {
+			if (GMStorage.supported) try {
+				return GMStorage.set(key, value);
+			} catch {}
+			if (LocalStorage.supported) try {
+				return LocalStorage.set(key, value);
+			} catch {}
+			return MemoryStorage.set(key, value);
+		}
+		static delete(key) {
+			if (GMStorage.supported) try {
+				return GMStorage.delete(key);
+			} catch {}
+			if (LocalStorage.supported) try {
+				return LocalStorage.delete(key);
+			} catch {}
+			return MemoryStorage.delete(key);
+		}
+	};
+	var EN_US = {
+		name: "English",
+		code: "en-US",
+		resource: en_default
+	};
+	var AR = {
+		name: "العربية",
+		code: "ar",
+		dir: "rtl",
+		resource: ar_default
+	};
+	var ES = {
+		name: "Español",
+		code: "es",
+		resource: es_default
+	};
+	var FR = {
+		name: "Français",
+		code: "fr",
+		resource: fr_default
+	};
+	var ID_ID = {
+		name: "Indonesia",
+		code: "id-ID",
+		resource: id_default
+	};
+	var JA_JP = {
+		name: "日本語",
+		code: "ja-JP",
+		resource: jp_default
+	};
+	var RU = {
+		name: "Русский",
+		code: "ru",
+		resource: ru_default
+	};
+	var TR_TR = {
+		name: "Türkçe",
+		code: "tr-TR",
+		resource: tr_default
+	};
+	var ZH_Hans = {
+		name: "简体中文",
+		code: "zh-Hans",
+		resource: zh_Hans_default
+	};
+	var ZH_Hant = {
+		name: "繁體中文",
+		code: "zh-Hant",
+		resource: zh_Hant_default
+	};
+	var LOCALES = [
+		EN_US,
+		AR,
+		ES,
+		FR,
+		ID_ID,
+		JA_JP,
+		RU,
+		TR_TR,
+		ZH_Hans,
+		ZH_Hant
+	];
+	var LanguageMapping = {
+		"en": EN_US.code,
+		"en-US": EN_US.code,
+		"ar": AR.code,
+		"ar-SA": AR.code,
+		"ar-EG": AR.code,
+		"es": ES.code,
+		"es-ES": ES.code,
+		"es-AR": ES.code,
+		"es-CL": ES.code,
+		"es-CO": ES.code,
+		"es-MX": ES.code,
+		"es-US": ES.code,
+		"fr": FR.code,
+		"fr-FR": FR.code,
+		"id": ID_ID.code,
+		"id-ID": ID_ID.code,
+		"ja": JA_JP.code,
+		"ja-JP": JA_JP.code,
+		"ru": RU.code,
+		"ru-RU": RU.code,
+		"tr": TR_TR.code,
+		"tr-TR": TR_TR.code,
+		"zh": ZH_Hans.code,
+		"zh-CN": ZH_Hans.code,
+		"zh-MO": ZH_Hans.code,
+		"zh-SG": ZH_Hans.code,
+		"zh-Hans": ZH_Hans.code,
+		"zh-HK": ZH_Hant.code,
+		"zh-TW": ZH_Hant.code,
+		"zh-Hant": ZH_Hant.code
+	};
+	var resources = LOCALES.reduce((acc, cur) => {
+		acc[cur.code] = cur.resource;
+		return acc;
+	}, {});
+	function standardizeLanguage(language) {
+		if (!language) return null;
+		if (language in LanguageMapping) return LanguageMapping[language];
+		const shortLang = language.split("-")[0];
+		if (shortLang in LanguageMapping) return LanguageMapping[shortLang];
+		return null;
+	}
+	function getNavigatorLanguage() {
+		const { language, languages } = navigator;
+		if (language) return language;
+		if (languages && languages.length) return languages[0];
+		return null;
+	}
+	function getOaiLanguage() {
+		return (window?.localStorage?.getItem("oai/apps/locale"))?.replace(/^"(.*)"$/, "$1") ?? null;
+	}
+	function getDefaultLanguage() {
+		const storedLanguage = ScriptStorage.get(KEY_LANGUAGE);
+		const oaiLanguage = getOaiLanguage();
+		const browserLanguage = getNavigatorLanguage();
+		return standardizeLanguage(storedLanguage) ?? standardizeLanguage(oaiLanguage) ?? standardizeLanguage(browserLanguage) ?? EN_US.code;
+	}
+	var language = getDefaultLanguage();
+	var listeners = new Set();
+	function t(key, options) {
+		const template = resources[language]?.[key] ?? resources[EN_US.code][key] ?? key;
+		if (!options) return template;
+		return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, name) => String(options[name] ?? ""));
+	}
+	function changeLanguage(lng) {
+		if (lng === language) return;
+		language = lng;
+		ScriptStorage.set(KEY_LANGUAGE, lng);
+		listeners.forEach((listener) => listener());
+	}
+	function subscribe$2(listener) {
+		listeners.add(listener);
+		return () => listeners.delete(listener);
+	}
+	var i18n = {
+		t,
+		changeLanguage,
+		get language() {
+			return language;
+		},
+		get dir() {
+			return LOCALES.find((locale) => locale.code === language)?.dir ?? "ltr";
+		}
+	};
+	var translators = new Map();
+	function getTranslator(lng) {
+		let translator = translators.get(lng);
+		if (!translator) {
+			translator = (key, options) => t(key, options);
+			translators.set(lng, translator);
+		}
+		return translator;
+	}
+	function useTranslation() {
+		return {
+			t: getTranslator(En(subscribe$2, () => language)),
+			i18n
+		};
+	}
+	var template_default = "<!DOCTYPE html>\n<html lang=\"{{lang}}\" data-theme=\"{{theme}}\">\n<head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" href=\"https://chat.openai.com/favicon.ico\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>{{title}}</title>\n    <link\n        rel=\"stylesheet\"\n        href=\"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github-dark.min.css\"\n        integrity=\"sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH\"\n        crossorigin=\"anonymous\"\n    >\n    <script\n        defer\n        src=\"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js\"\n        integrity=\"sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix\"\n        crossorigin=\"anonymous\"\n    ><\/script>\n    <link\n        rel=\"stylesheet\"\n        href=\"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.1/katex.min.css\"\n        integrity=\"sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG\"\n        crossorigin=\"anonymous\"\n    >\n    <script\n        defer\n        src=\"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.1/katex.min.js\"\n        integrity=\"sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE\"\n        crossorigin=\"anonymous\"\n    ><\/script>\n    <script\n        defer\n        src=\"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.1/contrib/auto-render.min.js\"\n        integrity=\"sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz\"\n        crossorigin=\"anonymous\"\n    ><\/script>\n    <script>\n        document.addEventListener(\"DOMContentLoaded\", function() {\n            if (window.hljs) window.hljs.highlightAll()\n            if (window.renderMathInElement) {\n                renderMathInElement(document.body, {\n                    delimiters: [\n                        { left: \"\\\\[\", right: \"\\\\]\", display: true },\n                        { left: \"\\\\(\", right: \"\\\\)\", display: false }\n                    ],\n                    throwOnError: false,\n                    ignoredClasses: [\"no-katex\"]\n                })\n            }\n        })\n    <\/script>\n\n    <style>\n        :root {\n            --page-text: #0d0d0d;\n            --page-bg: #fff;\n            --td-borders: #374151;\n            --th-borders: #4b5563;\n            --tw-prose-code: var(--page-text);\n            --tw-prose-counters: #9b9b9b;\n            --tw-prose-headings: var(--page-text);\n            --tw-prose-hr: rgba(0,0,0,.25);\n            --tw-prose-links: var(--page-text);\n            --tw-prose-quotes: var(--page-text);\n            --meta-title: #616c77;\n            --toggle-border: #e2e8f0;\n        }\n\n        [data-theme=\"dark\"] {\n            --page-text: #ececec;\n            --page-bg: #212121;\n            --tw-prose-code: var(--page-text);\n            --tw-prose-counters: #9b9b9b;\n            --tw-prose-headings: var(--page-text);\n            --tw-prose-hr: hsla(0,0%,100%,.25);\n            --tw-prose-links: var(--page-text);\n            --tw-prose-quotes: var(--page-text);\n            --meta-title: #959faa;\n            --toggle-border: #424242;\n        }\n\n        * {\n            box-sizing: border-box;\n            font-size: 16px;\n        }\n\n        ::-webkit-scrollbar {\n            height: 1rem;\n            width: .5rem\n        }\n\n        ::-webkit-scrollbar:horizontal {\n            height: .5rem;\n            width: 1rem\n        }\n\n        ::-webkit-scrollbar-track {\n            background-color: transparent;\n            border-radius: 9999px\n        }\n\n        ::-webkit-scrollbar-thumb {\n            --tw-border-opacity: 1;\n            background-color: rgba(217,217,227,.8);\n            border-color: rgba(255,255,255,var(--tw-border-opacity));\n            border-radius: 9999px;\n            border-width: 1px\n        }\n\n        ::-webkit-scrollbar-thumb:hover {\n            --tw-bg-opacity: 1;\n            background-color: rgba(236,236,241,var(--tw-bg-opacity))\n        }\n\n        [data-theme=\"dark\"] ::-webkit-scrollbar-thumb {\n            --tw-bg-opacity: 1;\n            background-color: rgba(86,88,105,var(--tw-bg-opacity))\n        }\n\n        [data-theme=\"dark\"] ::-webkit-scrollbar-thumb:hover {\n            --tw-bg-opacity: 1;\n            background-color: rgba(172,172,190,var(--tw-bg-opacity))\n        }\n\n        @media (min-width: 768px) {\n            .scrollbar-trigger ::-webkit-scrollbar-thumb {\n                visibility:hidden\n            }\n\n            .scrollbar-trigger:hover ::-webkit-scrollbar-thumb {\n                visibility: visible\n            }\n        }\n\n        body {\n            font-family: Söhne,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif,Helvetica Neue,Arial,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;\n            font-size: 14px;\n            line-height: 1.5;\n            color: var(--page-text);\n            background-color: var(--page-bg);\n            margin: 0;\n            padding: 0;\n        }\n\n        [data-theme=\"light\"] .sun {\n            display: none;\n        }\n\n        [data-theme=\"dark\"] .moon {\n            display: none;\n        }\n\n        .toggle {\n            display: inline-flex;\n            justify-content: center;\n            align-items: center;\n            width: 32px;\n            height: 32px;\n            border-radius: 4px;\n            color: var(--page-text);\n            background-color: var(--page-bg);\n            border: 1px solid var(--toggle-border);\n            cursor: pointer;\n        }\n\n        [data-width=\"narrow\"] .width-toggle .expand {\n            display: block;\n        }\n\n        [data-width=\"wide\"] .width-toggle .narrow {\n            display: block;\n        }\n\n        .width-toggle {\n            margin-left: 8px;\n        }\n\n        .width-toggle svg {\n            display: none;\n        }\n\n        .metadata_container {\n            display: flex;\n            flex-direction: column;\n            margin-top: 8px;\n            padding-left: 1rem;\n        }\n\n        .metadata_item {\n            display: flex;\n            flex-direction: row;\n            align-items: center;\n            border-radius: 16px;\n            padding: 4px 0.5rem;\n        }\n\n        .metadata_item:hover {\n            background-color: rgba(0,0,0,.1);\n        }\n\n        .metadata_item > div:first-child {\n            flex: 0 1 100px;\n            color: var(--meta-title);\n        }\n\n        .metadata_item > div:last-child {\n            flex: 1;\n        }\n\n        a {\n            color: var(--tw-prose-links);\n            font-size: 0.8rem;\n            text-decoration-line: underline;\n            text-underline-offset: 2px;\n        }\n\n        .conversation-content > p:first-child,\n        ol:first-child {\n            margin-top: 0;\n        }\n\n        :not(pre)>code {\n            color: var(--tw-prose-code);\n            font-family: ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace;\n            font-size: .92em;\n            background-color: rgba(0, 0, 0, .09);\n            border-radius: 6px;\n            padding: 1px 6px;\n        }\n\n        [data-theme=\"dark\"] :not(pre)>code {\n            background-color: rgba(255, 255, 255, .1);\n        }\n\n        hr {\n            width: 100%;\n            height: 0;\n            border: 1px solid var(--tw-prose-hr);\n            margin-bottom: 1em;\n            margin-top: 1em;\n        }\n\n        pre {\n            color: #ffffff;\n            background-color: #000000;\n            overflow-x: auto;\n            margin: 0 0 1rem 0;\n            padding: 1rem;\n            border-radius: 0.375rem;\n        }\n\n        /* The highlight.js theme pads and colors `code.hljs`, but only for languages it knows */\n        pre>code.hljs {\n            padding: 0;\n            background: none;\n        }\n\n        pre>code {\n            font-family: Söhne Mono, Monaco, Andale Mono, Ubuntu Mono, monospace !important;\n            font-weight: 400;\n            font-size: .875em;\n            line-height: 1.7142857;\n        }\n\n        h1, h2, h3, h4, h5, h6 {\n            color: var(--tw-prose-headings);\n            margin: 0;\n        }\n\n        h1 {\n            font-size: 2.25em;\n            font-weight: 600;\n            line-height: 1.1111111;\n            margin-bottom: 0.8888889em;\n            margin-top: 0;\n        }\n\n        h2 {\n            font-size: 1.5em;\n            font-weight: 700;\n            line-height: 1.3333333;\n            margin-bottom: 1em;\n            margin-top: 2em;\n        }\n\n        h3 {\n            font-size: 1.25em;\n            font-weight: 600;\n            line-height: 1.6;\n            margin-bottom: .6em;\n            margin-top: 1.6em;\n        }\n\n        h4 {\n            font-weight: 400;\n            line-height: 1.5;\n            margin-bottom: .5em;\n            margin-top: 1.5em\n        }\n\n        h3,h4 {\n            margin-bottom: .5rem;\n            margin-top: 1rem;\n        }\n\n        h5 {\n            font-weight: 600;\n        }\n\n        blockquote {\n            border-inline-start: 2px solid rgba(142,142,160,1);\n            color: var(--tw-prose-quotes);\n            font-style: italic;\n            font-style: normal;\n            font-weight: 500;\n            line-height: 1rem;\n            margin: 1.6em 0;\n            padding-inline-start: 1em;\n            quotes: \"\\201C\"\"\\201D\"\"\\2018\"\"\\2019\";\n        }\n\n        blockquote p:first-of-type:before {\n            content: open-quote;\n        }\n\n        blockquote p:last-of-type:after {\n            content: close-quote;\n        }\n\n        ol, ul {\n            padding-inline-start: 1.1rem;\n        }\n\n        ::marker {\n            color: var(--tw-prose-counters);\n            font-weight: 400;\n        }\n\n        table {\n            width: 100%;\n            border-collapse: separate;\n            border-spacing: 0 0;\n            table-layout: auto;\n            text-align: start;\n            font-size: .875em;\n            line-height: 1.7142857;\n        }\n\n        table * {\n            box-sizing: border-box;\n            border-width: 0;\n            border-style: solid;\n            border-color: #d9d9e3;\n        }\n\n        table thead {\n            border-bottom-color: var(--th-borders);\n            border-bottom-width: 1px;\n        }\n\n        table th {\n            background-color: rgba(236,236,241,.2);\n            border-bottom-width: 1px;\n            border-inline-start-width: 1px;\n            border-top-width: 1px;\n            padding: 0.25rem 0.75rem;\n        }\n\n        table th:first-child {\n            border-start-start-radius: 0.375rem;\n        }\n\n        table th:last-child {\n            border-inline-end-width: 1px;\n            border-start-end-radius: 0.375rem;\n        }\n\n        table tbody tr {\n            border-bottom-color: var(--td-borders);\n            border-bottom-width: 1px;\n        }\n\n        table tbody tr:last-child {\n            border-bottom-width: 0;\n        }\n\n        table tbody tr:last-child td:first-child {\n            border-end-start-radius: 0.375rem;\n        }\n\n        table tbody tr:last-child td:last-child {\n            border-end-end-radius: 0.375rem;\n        }\n\n        table td {\n            border-bottom-width: 1px;\n            border-inline-start-width: 1px;\n            padding: 0.25rem 0.75rem;\n        }\n\n        table td:last-child {\n            border-inline-end-width: 1px;\n        }\n\n        [type=checkbox], [type=radio] {\n            accent-color: #2563eb;\n        }\n\n        .conversation {\n            margin: 0 auto;\n            padding: 1rem;\n            max-width: 64rem;\n        }\n\n        /* Narrow is the default width, so only wide overrides it */\n        [data-width=\"wide\"] .conversation {\n            /* Never narrower than the default width on small screens */\n            max-width: max(90%, 48rem);\n        }\n\n        @media (min-width: 768px) {\n            .conversation {\n                max-width: 48rem;\n            }\n        }\n\n        .conversation-header {\n            margin-bottom: 1rem;\n        }\n\n        .conversation-header h1 {\n            margin: 0;\n        }\n\n        .conversation-header h1 a {\n            font-size: 1.5rem;\n        }\n\n        .conversation-header .conversation-export {\n            margin-top: 0.5rem;\n            font-size: 0.8rem;\n        }\n\n        .conversation-header p {\n            margin-top: 0.5rem;\n            font-size: 0.8rem;\n        }\n\n        .conversation-item {\n            display: flex;\n            position: relative;\n            padding: 1rem;\n            border-left: 1px solid rgba(0,0,0,.1);\n            border-right: 1px solid rgba(0,0,0,.1);\n            border-bottom: 1px solid rgba(0,0,0,.1);\n        }\n\n        .conversation-item:first-of-type {\n            border-top: 1px solid rgba(0,0,0,.1);\n        }\n\n        .author {\n            display: flex;\n            flex: 0 0 30px;\n            justify-content: center;\n            align-items: center;\n            width: 30px;\n            height: 30px;\n            border-radius: 0.125rem;\n            margin-right: 1rem;\n            overflow: hidden;\n        }\n\n        .author svg {\n            color: #fff;\n            width: 22px;\n            height: 22px;\n        }\n\n        .author img {\n            content: url(\"{{avatar}}\");\n            width: 100%;\n            height: 100%;\n        }\n\n        .author.assistant {\n            background-color: rgb(16, 163, 127);\n        }\n\n        .conversation-content-wrapper {\n            display: flex;\n            position: relative;\n            overflow: hidden;\n            flex: 1 1 auto;\n            flex-direction: column;\n        }\n\n        .thinking {\n            font-size: 0.875rem;\n            line-height: 1.5;\n            margin-bottom: 0.75rem;\n            border: 1px solid #d1d5db;\n            border-radius: 0.5rem;\n            padding: 0.5rem 0.75rem;\n        }\n\n        .thinking summary {\n            cursor: pointer;\n            font-weight: 500;\n            color: #6b7280;\n        }\n\n        .thinking p {\n            margin: 0.5rem 0;\n            color: #6b7280;\n        }\n\n        [data-theme=\"dark\"] .thinking {\n            border-color: #4b5563;\n        }\n\n        [data-theme=\"dark\"] .thinking summary,\n        [data-theme=\"dark\"] .thinking p {\n            color: #9ca3af;\n        }\n\n        .conversation-content {\n            font-size: 1rem;\n            line-height: 1.5;\n        }\n\n        .conversation-content p {\n            white-space: pre-wrap;\n            line-height: 28px;\n        }\n\n        .conversation-content img, .conversation-content video {\n            display: block;\n            max-width: 100%;\n            height: auto;\n            margin-bottom: 2em;\n            margin-top: 2em;\n        }\n\n        .attachments {\n            list-style: none;\n            margin: 0.5rem 0 0;\n            padding: 0;\n            font-size: 0.875rem;\n            color: #6b7280;\n        }\n\n        [data-theme=\"dark\"] .attachments {\n            color: #9ca3af;\n        }\n\n        .time {\n            position: absolute;\n            right: 8px;\n            bottom: 0;\n            font-size: 0.8rem;\n            color: #acacbe\n        }\n\n    </style>\n</head>\n\n<body>\n    <svg aria-hidden=\"true\" style=\"position: absolute; width: 0; height: 0; overflow: hidden;\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n        <symbol id=\"chatgpt\" viewBox=\"0 0 41 41\">\n            <path d=\"M37.5324 16.8707C37.9808 15.5241 38.1363 14.0974 37.9886 12.6859C37.8409 11.2744 37.3934 9.91076 36.676 8.68622C35.6126 6.83404 33.9882 5.3676 32.0373 4.4985C30.0864 3.62941 27.9098 3.40259 25.8215 3.85078C24.8796 2.7893 23.7219 1.94125 22.4257 1.36341C21.1295 0.785575 19.7249 0.491269 18.3058 0.500197C16.1708 0.495044 14.0893 1.16803 12.3614 2.42214C10.6335 3.67624 9.34853 5.44666 8.6917 7.47815C7.30085 7.76286 5.98686 8.3414 4.8377 9.17505C3.68854 10.0087 2.73073 11.0782 2.02839 12.312C0.956464 14.1591 0.498905 16.2988 0.721698 18.4228C0.944492 20.5467 1.83612 22.5449 3.268 24.1293C2.81966 25.4759 2.66413 26.9026 2.81182 28.3141C2.95951 29.7256 3.40701 31.0892 4.12437 32.3138C5.18791 34.1659 6.8123 35.6322 8.76321 36.5013C10.7141 37.3704 12.8907 37.5973 14.9789 37.1492C15.9208 38.2107 17.0786 39.0587 18.3747 39.6366C19.6709 40.2144 21.0755 40.5087 22.4946 40.4998C24.6307 40.5054 26.7133 39.8321 28.4418 38.5772C30.1704 37.3223 31.4556 35.5506 32.1119 33.5179C33.5027 33.2332 34.8167 32.6547 35.9659 31.821C37.115 30.9874 38.0728 29.9178 38.7752 28.684C39.8458 26.8371 40.3023 24.6979 40.0789 22.5748C39.8556 20.4517 38.9639 18.4544 37.5324 16.8707ZM22.4978 37.8849C20.7443 37.8874 19.0459 37.2733 17.6994 36.1501C17.7601 36.117 17.8666 36.0586 17.936 36.0161L25.9004 31.4156C26.1003 31.3019 26.2663 31.137 26.3813 30.9378C26.4964 30.7386 26.5563 30.5124 26.5549 30.2825V19.0542L29.9213 20.998C29.9389 21.0068 29.9541 21.0198 29.9656 21.0359C29.977 21.052 29.9842 21.0707 29.9867 21.0902V30.3889C29.9842 32.375 29.1946 34.2791 27.7909 35.6841C26.3872 37.0892 24.4838 37.8806 22.4978 37.8849ZM6.39227 31.0064C5.51397 29.4888 5.19742 27.7107 5.49804 25.9832C5.55718 26.0187 5.66048 26.0818 5.73461 26.1244L13.699 30.7248C13.8975 30.8408 14.1233 30.902 14.3532 30.902C14.583 30.902 14.8088 30.8408 15.0073 30.7248L24.731 25.1103V28.9979C24.7321 29.0177 24.7283 29.0376 24.7199 29.0556C24.7115 29.0736 24.6988 29.0893 24.6829 29.1012L16.6317 33.7497C14.9096 34.7416 12.8643 35.0097 10.9447 34.4954C9.02506 33.9811 7.38785 32.7263 6.39227 31.0064ZM4.29707 13.6194C5.17156 12.0998 6.55279 10.9364 8.19885 10.3327C8.19885 10.4013 8.19491 10.5228 8.19491 10.6071V19.808C8.19351 20.0378 8.25334 20.2638 8.36823 20.4629C8.48312 20.6619 8.64893 20.8267 8.84863 20.9404L18.5723 26.5542L15.206 28.4979C15.1894 28.5089 15.1703 28.5155 15.1505 28.5173C15.1307 28.5191 15.1107 28.516 15.0924 28.5082L7.04046 23.8557C5.32135 22.8601 4.06716 21.2235 3.55289 19.3046C3.03862 17.3858 3.30624 15.3413 4.29707 13.6194ZM31.955 20.0556L22.2312 14.4411L25.5976 12.4981C25.6142 12.4872 25.6333 12.4805 25.6531 12.4787C25.6729 12.4769 25.6928 12.4801 25.7111 12.4879L33.7631 17.1364C34.9967 17.849 36.0017 18.8982 36.6606 20.1613C37.3194 21.4244 37.6047 22.849 37.4832 24.2684C37.3617 25.6878 36.8382 27.0432 35.9743 28.1759C35.1103 29.3086 33.9415 30.1717 32.6047 30.6641C32.6047 30.5947 32.6047 30.4733 32.6047 30.3889V21.188C32.6066 20.9586 32.5474 20.7328 32.4332 20.5338C32.319 20.3348 32.154 20.1698 31.955 20.0556ZM35.3055 15.0128C35.2464 14.9765 35.1431 14.9142 35.069 14.8717L27.1045 10.2712C26.906 10.1554 26.6803 10.0943 26.4504 10.0943C26.2206 10.0943 25.9948 10.1554 25.7963 10.2712L16.0726 15.8858V11.9982C16.0715 11.9783 16.0753 11.9585 16.0837 11.9405C16.0921 11.9225 16.1048 11.9068 16.1207 11.8949L24.1719 7.25025C25.4053 6.53903 26.8158 6.19376 28.2383 6.25482C29.6608 6.31589 31.0364 6.78077 32.2044 7.59508C33.3723 8.40939 34.2842 9.53945 34.8334 10.8531C35.3826 12.1667 35.5464 13.6095 35.3055 15.0128ZM14.2424 21.9419L10.8752 19.9981C10.8576 19.9893 10.8423 19.9763 10.8309 19.9602C10.8195 19.9441 10.8122 19.9254 10.8098 19.9058V10.6071C10.8107 9.18295 11.2173 7.78848 11.9819 6.58696C12.7466 5.38544 13.8377 4.42659 15.1275 3.82264C16.4173 3.21869 17.8524 2.99464 19.2649 3.1767C20.6775 3.35876 22.0089 3.93941 23.1034 4.85067C23.0427 4.88379 22.937 4.94215 22.8668 4.98473L14.9024 9.58517C14.7025 9.69878 14.5366 9.86356 14.4215 10.0626C14.3065 10.2616 14.2466 10.4877 14.2479 10.7175L14.2424 21.9419ZM16.071 17.9991L20.4018 15.4978L24.7325 17.9975V22.9985L20.4018 25.4983L16.071 22.9985V17.9991Z\" fill=\"currentColor\"></path>\n        </symbol>\n    </svg>\n    <div class=\"conversation\">\n        <div class=\"conversation-header\">\n            <h1>\n                <a href=\"{{source}}\" target=\"_blank\" rel=\"noopener noreferrer\">{{title}}</a>\n                <button class=\"toggle\">\n                    <svg class=\"sun\" stroke=\"currentColor\" fill=\"none\" stroke-width=\"2\" viewBox=\"0 0 24 24\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-4 h-4\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"12\" cy=\"12\" r=\"5\"></circle><line x1=\"12\" y1=\"1\" x2=\"12\" y2=\"3\"></line><line x1=\"12\" y1=\"21\" x2=\"12\" y2=\"23\"></line><line x1=\"4.22\" y1=\"4.22\" x2=\"5.64\" y2=\"5.64\"></line><line x1=\"18.36\" y1=\"18.36\" x2=\"19.78\" y2=\"19.78\"></line><line x1=\"1\" y1=\"12\" x2=\"3\" y2=\"12\"></line><line x1=\"21\" y1=\"12\" x2=\"23\" y2=\"12\"></line><line x1=\"4.22\" y1=\"19.78\" x2=\"5.64\" y2=\"18.36\"></line><line x1=\"18.36\" y1=\"5.64\" x2=\"19.78\" y2=\"4.22\"></line></svg>\n                    <svg class=\"moon\" stroke=\"currentColor\" fill=\"none\" stroke-width=\"2\" viewBox=\"0 0 24 24\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-4 h-4\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z\"></path></svg>\n                </button>\n                <button class=\"toggle width-toggle\">\n                    <svg class=\"expand\" stroke=\"currentColor\" fill=\"none\" stroke-width=\"2\" viewBox=\"0 0 24 24\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-4 h-4\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\" style=\"display: block;\">\n                        <path d=\"M3 12h18M6 8l-4 4 4 4M18 8l4 4-4 4\"></path>\n                    </svg>\n                    <svg class=\"narrow\" stroke=\"currentColor\" fill=\"none\" stroke-width=\"2\" viewBox=\"0 0 24 24\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"w-4 h-4\" height=\"1em\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\" style=\"display: none;\">\n                        <path d=\"M3 12h7M14 12h7M6 16l4-4-4-4M18 16l-4-4 4-4\"></path>\n                    </svg>\n                </button>\n            </h1>\n            <div class=\"conversation-export\">\n                <p>Exported by\n                <a href=\"https://github.com/pionxzh/chatgpt-exporter.git\">ChatGPT Exporter</a>\n                at {{time}}</p>\n            </div>\n            {{details}}\n        </div>\n\n        {{content}}\n    </div>\n\n\n    <script>\n        function toggleDarkMode(mode) {\n            const html = document.querySelector('html');\n            const isDarkMode = html.getAttribute('data-theme') === 'dark';\n            const newMode = mode || (isDarkMode ? 'light' : 'dark');\n            if (newMode !== 'dark' && newMode !== 'light') return;\n            html.setAttribute('data-theme', newMode);\n\n            const url = new URL(window.location);\n            url.searchParams.set('theme', newMode);\n            window.history.replaceState({}, '', url);\n        }\n        function toggleWidthMode(mode) {\n            const body = document.querySelector('body');\n            const widthToggleButton = document.querySelector('.width-toggle');\n            const isWide = body.getAttribute('data-width') === 'wide';\n            const newWidthMode = mode || (isWide ? 'narrow' : 'wide');\n            if (newWidthMode !== 'narrow' && newWidthMode !== 'wide') return;\n            body.setAttribute('data-width', newWidthMode);\n\n            const url = new URL(window.location);\n            url.searchParams.set('width', newWidthMode);\n            window.history.replaceState({}, '', url);\n\n            // Update the icon based on the current mode\n            const narrowIcon = widthToggleButton.querySelector('.narrow');\n            const expandIcon = widthToggleButton.querySelector('.expand');\n\n            if (newWidthMode === 'wide') {\n                expandIcon.style.display = \"none\";\n                narrowIcon.style.display = \"block\";\n            } else {\n                expandIcon.style.display = \"block\";\n                narrowIcon.style.display = \"none\";\n            }\n        }\n\n        const urlParams = new URLSearchParams(window.location.search);\n        const theme = urlParams.get('theme');\n        const width = urlParams.get('width');\n\n        if (theme) toggleDarkMode(theme);\n        if (width) toggleWidthMode(width);\n\n        document.querySelector('.toggle').addEventListener('click', () => toggleDarkMode());\n        document.querySelector('.width-toggle').addEventListener('click', () => toggleWidthMode());\n    <\/script>\n</body>\n\n</html>\n";
+	var CitationMarkerRegex = /\uE200cite(?:\uE202[^\uE200\uE201]*)+\uE201/gu;
+	var UrlMarkerRegex = /\uE200url\uE202([^\uE200\uE201\uE202]*)\uE202([^\uE200\uE201\uE202]+)\uE201/gu;
+	var EntityMarkerRegex = /\uE200entity\uE202([^\uE200\uE201]*)\uE201/gu;
+	var ImageGroupMarkerRegex = /\uE200image_group\uE202([^\uE200\uE201]*)\uE201/gu;
+	var WritingDirectiveRegex = /^:::writing\{([^}\n]*)\}[ \t]*\n([\s\S]*?)\n:::[ \t]*$/gm;
+	function normalizeCitationText(input) {
+		return input.replaceAll(/[\u00A0\u202F\u2007\u2060]/gu, " ").replaceAll(/[\u2010-\u2015\u2212]/gu, "-").replaceAll(/[\uE203\uE204]/gu, "");
+	}
+	function transformContentReferences(input, metadata, options = {}) {
+		const outputType = options.output ?? "markdown";
+		const inlineReferenceMode = options.inlineReferenceMode ?? "expanded";
+		const contentRefs = metadata?.content_references ?? [];
+		let output = normalizeCitationText(input);
+		const sortedRefs = [...contentRefs].filter((ref) => ref.type !== "sources_footnote").sort((a, b) => (b.matched_text?.length || 0) - (a.matched_text?.length || 0));
+		const fileReplacements = new Set();
+		for (const ref of sortedRefs) {
+			if (!ref.matched_text) continue;
+			if (ref.type === "client_defined_widget" && ref.data?.widget_type === "code_block") continue;
+			if (ref.type === "url") continue;
+			const matchedText = normalizeCitationText(ref.matched_text);
+			if (!matchedText) continue;
+			const replacement = formatInlineReference(ref, outputType, inlineReferenceMode);
+			output = output.replaceAll(matchedText, () => replacement);
+			if (ref.type === "file" && replacement) fileReplacements.add(replacement);
+		}
+		output = output.replaceAll(WritingDirectiveRegex, (_, attributes, content) => {
+			return formatWritingBlock({
+				content,
+				subject: /(?:^|\s)subject="([^"]*)"/.exec(attributes)?.[1]
+			}, outputType);
+		});
+		for (const replacement of fileReplacements) {
+			const escaped = escapeRegExp(replacement);
+			output = output.replaceAll(new RegExp(`${escaped}(?:\\s*${escaped})+`, "g"), () => replacement);
+		}
+		const linkOutput = inlineReferenceMode === "alt" ? "markdown" : outputType;
+		output = output.replaceAll(UrlMarkerRegex, (_, label, url) => {
+			return formatCitationSource({
+				title: label,
+				url
+			}, linkOutput);
+		});
+		output = output.replaceAll(EntityMarkerRegex, (marker, data) => {
+			const name = parseEntityName(data);
+			if (name === null) return marker;
+			return linkOutput === "markdown" ? escapeMarkdownText(name) : name;
+		});
+		output = output.replaceAll(ImageGroupMarkerRegex, (_, data) => {
+			if (outputType !== "markdown" || inlineReferenceMode !== "expanded") return "";
+			return formatImageResults({ images: getInteractiveImages(data, metadata) });
+		});
+		output = output.replace(CitationMarkerRegex, "");
+		if (options.includeSourceList !== false) {
+			const sources = getSourcesFootnoteSources(contentRefs);
+			if (sources.length > 0) output = appendSourcesSection(output, sources, outputType, options.sourceListLabel ?? "Sources");
+		}
+		return output.replace(/[\uE200-\uE20F]/g, "");
+	}
+	function getInteractiveImages(data, metadata) {
+		let queries;
+		try {
+			queries = JSON.parse(data)?.query;
+		} catch {
+			return [];
+		}
+		if (!Array.isArray(queries)) return [];
+		return Object.values(metadata?.model_dil_v2?.appData?.opGenui?.componentResults ?? {}).flatMap((component) => component?.state?.images ?? []).filter((image) => queries.includes(image.image_search_query));
+	}
+	function parseEntityName(data) {
+		try {
+			const parsed = JSON.parse(data);
+			if (Array.isArray(parsed) && typeof parsed[1] === "string") return parsed[1];
+		} catch {}
+		return null;
+	}
+	function formatCitationSource(source, output) {
+		const label = getSourceLabel(source);
+		const url = source.url?.trim();
+		if (!url) return output === "markdown" ? escapeMarkdownText(label) : label;
+		if (output === "text") return `${label}: ${url}`;
+		return `[${escapeMarkdownText(label)}](<${escapeMarkdownUrl(url)}>)`;
+	}
+	function formatInlineReference(ref, output, mode) {
+		if (ref.type === "client_defined_widget" && ref.data?.widget_type === "charts_widget_v2") return formatChart(ref.data.content);
+		if (ref.type === "client_defined_widget" && ref.data?.widget_type === "writing_block") return formatWritingBlock(ref.data, output);
+		if (mode === "alt") return formatAlt(ref.alt);
+		if (output === "markdown" && (ref.type === "image_group" || ref.type === "image_v2")) {
+			const images = formatImageResults(ref);
+			if (images) return images;
+			return formatAlt(ref.alt);
+		}
+		const sources = getInlineSources(ref);
+		if (sources.length > 0) {
+			const separator = output === "markdown" ? ", " : "; ";
+			return `(${sources.map((source) => formatCitationSource(source, output)).join(separator)})`;
+		}
+		return formatAlt(ref.alt);
+	}
+	function formatImageResults(ref) {
+		return (ref.images ?? []).map((entry) => {
+			const image = entry.image_result ?? entry;
+			const src = image.content_url?.trim();
+			if (!src) return "";
+			const markdown = `![${escapeMarkdownText(image.title?.trim() || "Image")}](<${escapeMarkdownUrl(src)}>)`;
+			const page = image.url?.trim();
+			return page ? `[${markdown}](<${escapeMarkdownUrl(page)}>)` : markdown;
+		}).filter(Boolean).join("\n\n");
+	}
+	function formatChart(chart) {
+		const { meta, xKey, series = [], data = [], formattedData } = chart ?? {};
+		if (!xKey || series.length === 0 || data.length === 0) return "";
+		const cell = (value) => String(value ?? "").replaceAll("|", "\\|").replaceAll("\n", " ");
+		const row = (cells) => `| ${cells.map(cell).join(" | ")} |`;
+		const rows = data.map((point, index) => row([point[xKey], ...series.map(({ dataKey, valueSuffix = "" }) => formattedData?.[index]?.[dataKey] ?? (point[dataKey] == null ? "" : `${point[dataKey]}${valueSuffix}`))]));
+		const table = [
+			row([xKey, ...series.map(({ dataKey, label }) => label || dataKey)]),
+			row([xKey, ...series].map(() => "---")),
+			...rows
+		].join("\n");
+		const description = meta?.description?.trim();
+		return description ? `${description}\n\n${table}` : table;
+	}
+	function formatWritingBlock(data, output) {
+		const content = typeof data.content === "string" ? data.content.trim() : "";
+		const subject = typeof data.subject === "string" ? data.subject.trim() : "";
+		if (!subject) return content;
+		const heading = output === "markdown" ? `**${escapeMarkdownText(subject)}**` : subject;
+		return content ? `${heading}\n\n${content}` : heading;
+	}
+	function formatAlt(alt) {
+		return alt?.replaceAll(/\[([^\]]*)\]\(\)/g, "$1") ?? "";
+	}
+	function getInlineSources(ref) {
+		const sources = [];
+		for (const item of ref.items ?? []) {
+			sources.push(item);
+			sources.push(...item.supporting_websites ?? []);
+		}
+		sources.push(...ref.fallback_items ?? []);
+		if (sources.length === 0 && ref.type === "file" && ref.name) sources.push({ title: ref.name });
+		if (sources.length === 0 && (ref.url || ref.title || ref.attribution)) sources.push(ref);
+		const safeUrls = ref.safe_urls?.filter(Boolean) ?? [];
+		if (sources.length === 0 && safeUrls.length) sources.push(...safeUrls.map((url) => ({
+			title: url,
+			url
+		})));
+		return dedupeSources(sources);
+	}
+	function getSourcesFootnoteSources(contentRefs) {
+		return dedupeSources(contentRefs.filter((ref) => ref.type === "sources_footnote").flatMap((ref) => {
+			if (ref.sources?.length) return ref.sources;
+			if (ref.items?.length) return ref.items;
+			if (ref.fallback_items?.length) return ref.fallback_items;
+			if (ref.safe_urls?.length) return ref.safe_urls.map((url) => ({
+				title: url,
+				url
+			}));
+			return [];
+		}));
+	}
+	function appendSourcesSection(input, sources, output, label) {
+		const trimmed = input.trimEnd();
+		const sourceList = output === "markdown" ? [
+			`**${escapeMarkdownText(label)}:**`,
+			"",
+			...sources.map((source) => `- ${formatCitationSource(source, output)}`)
+		].join("\n") : [`${label}:`, ...sources.map((source, index) => `${index + 1}. ${formatCitationSource(source, output)}`)].join("\n");
+		return trimmed ? `${trimmed}\n\n${sourceList}` : sourceList;
+	}
+	function dedupeSources(sources) {
+		const seen = new Set();
+		const result = [];
+		for (const source of sources) {
+			const key = source.url?.trim() || getSourceLabel(source);
+			if (!key || seen.has(key)) continue;
+			seen.add(key);
+			result.push(source);
+		}
+		return result;
+	}
+	function getSourceLabel(source) {
+		return source.attribution?.trim() || source.title?.trim() || source.url?.trim() || "Source";
+	}
+	function escapeMarkdownText(input) {
+		return input.replaceAll("\\", "\\\\").replaceAll("[", "\\[").replaceAll("]", "\\]").replaceAll("\n", " ");
+	}
+	function escapeMarkdownUrl(input) {
+		return input.replaceAll("<", "%3C").replaceAll(">", "%3E").replaceAll("\n", "");
+	}
+	function escapeRegExp(input) {
+		return input.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	}
+	var require_truncate = __commonJSMin(((exports, module) => {
+		function isHighSurrogate(codePoint) {
+			return codePoint >= 55296 && codePoint <= 56319;
+		}
+		function isLowSurrogate(codePoint) {
+			return codePoint >= 56320 && codePoint <= 57343;
+		}
+		module.exports = function truncate(getLength, string, byteLength) {
+			if (typeof string !== "string") throw new Error("Input must be string");
+			var charLength = string.length;
+			var curByteLength = 0;
+			var codePoint;
+			var segment;
+			for (var i = 0; i < charLength; i += 1) {
+				codePoint = string.charCodeAt(i);
+				segment = string[i];
+				if (isHighSurrogate(codePoint) && isLowSurrogate(string.charCodeAt(i + 1))) {
+					i += 1;
+					segment += string[i];
+				}
+				curByteLength += getLength(segment);
+				if (curByteLength === byteLength) return string.slice(0, i + 1);
+				else if (curByteLength > byteLength) return string.slice(0, i - segment.length + 1);
+			}
+			return string;
+		};
+	}));
+	var require_browser$1 = __commonJSMin(((exports, module) => {
+		function isHighSurrogate(codePoint) {
+			return codePoint >= 55296 && codePoint <= 56319;
+		}
+		function isLowSurrogate(codePoint) {
+			return codePoint >= 56320 && codePoint <= 57343;
+		}
+		module.exports = function getByteLength(string) {
+			if (typeof string !== "string") throw new Error("Input must be string");
+			var charLength = string.length;
+			var byteLength = 0;
+			var codePoint = null;
+			var prevCodePoint = null;
+			for (var i = 0; i < charLength; i++) {
+				codePoint = string.charCodeAt(i);
+				if (isLowSurrogate(codePoint)) {
+					if (prevCodePoint != null && isHighSurrogate(prevCodePoint)) byteLength += 1;
+					else byteLength += 3;
+				} else if (codePoint <= 127) byteLength += 1;
+				else if (codePoint >= 128 && codePoint <= 2047) byteLength += 2;
+				else if (codePoint >= 2048 && codePoint <= 65535) byteLength += 3;
+				prevCodePoint = codePoint;
+			}
+			return byteLength;
+		};
+	}));
+	var require_browser = __commonJSMin(((exports, module) => {
+		var truncate = require_truncate();
+		var getLength = require_browser$1();
+		module.exports = truncate.bind(null, getLength);
+	}));
+	var import_sanitize_filename = __toESM(__commonJSMin(((exports, module) => {
+		var truncate = require_browser();
+		var illegalRe = /[\/\?<>\\:\*\|"]/g;
+		var controlRe = /[\x00-\x1f\x80-\x9f]/g;
+		var reservedRe = /^\.+$/;
+		var windowsReservedRe = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
+		var windowsTrailingRe = /[\. ]+$/;
+		function sanitize(input, replacement) {
+			if (typeof input !== "string") throw new Error("Input must be string");
+			return truncate(input.replace(illegalRe, replacement).replace(controlRe, replacement).replace(reservedRe, replacement).replace(windowsReservedRe, replacement).replace(windowsTrailingRe, replacement), 255);
+		}
+		module.exports = function(input, options) {
+			var replacement = options && options.replacement || "";
+			var output = sanitize(input, replacement);
+			if (replacement === "") return output;
+			return sanitize(output, "");
+		};
+	}))(), 1);
+	var TILDE_RE = /~/g;
+	var INVISIBLE_RE = /[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu;
+	function utf8Bytes(codePoint) {
+		return codePoint < 128 ? 1 : codePoint < 2048 ? 2 : codePoint < 65536 ? 3 : 4;
+	}
+	function nameSize(text) {
+		let bytes = 0;
+		for (const char of text) bytes += utf8Bytes(char.codePointAt(0));
+		return {
+			length: text.length,
+			bytes
+		};
+	}
+	function truncateName(text, maxLength, maxBytes) {
+		let length = 0;
+		let bytes = 0;
+		let result = "";
+		for (const char of text) {
+			length += char.length;
+			bytes += utf8Bytes(char.codePointAt(0));
+			if (length > maxLength || bytes > maxBytes) break;
+			result += char;
+		}
+		return result;
+	}
+	function sanitizeFileName(name) {
+		const cleaned = name.replace(/[\t\n\v\f\r]/g, " ").replace(INVISIBLE_RE, "").replace(/\s+/g, " ").replace(TILDE_RE, "-");
+		return (0, import_sanitize_filename.default)(cleaned).trimStart();
+	}
+	function sanitizeTitle(title) {
+		return sanitizeFileName(title).replace(/\s+/g, "_");
+	}
+	function ensureUniqueFileName(fileName, usedNames, extWithDot) {
+		const stem = fileName.endsWith(extWithDot) ? fileName.slice(0, fileName.length - extWithDot.length) : fileName;
+		let name = fileName;
+		for (let count = 1; usedNames.has(name.toLowerCase()); count++) name = `${stem} (${count})${extWithDot}`;
+		usedNames.add(name.toLowerCase());
+		return name;
+	}
+	function noop() {}
+	function nonNullable(x) {
+		return x != null;
+	}
+	function onloadSafe(fn) {
+		if (document.readyState === "complete") fn();
+		else window.addEventListener("load", fn);
+	}
+	var _WORKER_SRC = "onmessage=function(e){setTimeout(function(){postMessage(e.data)},e.data.ms)}";
+	var _sleepWorker = null;
+	var _sleepWorkerFailed = false;
+	var _pendingResolves = new Map();
+	var _sleepIdCounter = 0;
+	function _getSleepWorker() {
+		if (_sleepWorkerFailed) return null;
+		if (_sleepWorker) return _sleepWorker;
+		try {
+			const blob = new Blob([_WORKER_SRC], { type: "application/javascript" });
+			const url = URL.createObjectURL(blob);
+			const w = new Worker(url);
+			URL.revokeObjectURL(url);
+			w.onmessage = (e) => {
+				const resolve = _pendingResolves.get(e.data.id);
+				if (resolve) {
+					_pendingResolves.delete(e.data.id);
+					resolve();
+				}
+			};
+			w.onerror = () => {
+				_sleepWorkerFailed = true;
+				_sleepWorker = null;
+				for (const resolve of _pendingResolves.values()) resolve();
+				_pendingResolves.clear();
+			};
+			_sleepWorker = w;
+			return w;
+		} catch {
+			_sleepWorkerFailed = true;
+			return null;
+		}
+	}
+	function sleep(ms) {
+		if (ms <= 0) return Promise.resolve();
+		const worker = _getSleepWorker();
+		if (!worker) return new Promise((resolve) => setTimeout(resolve, ms));
+		return new Promise((resolve) => {
+			const id = _sleepIdCounter++;
+			_pendingResolves.set(id, resolve);
+			worker.postMessage({
+				id,
+				ms
+			});
+		});
+	}
+	function dateStr(date = new Date()) {
+		return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+	}
+	function timestamp() {
+		return new Date().toISOString().replace(/:/g, "-").replace(/\..+/, "");
+	}
+	function getColorScheme() {
+		const root = document.documentElement;
+		const theme = root.getAttribute("data-theme");
+		if (theme === "light" || theme === "dark") return theme;
+		if (root.classList.contains("dark")) return "dark";
+		if (root.classList.contains("light")) return "light";
+		const scheme = getComputedStyle(root).colorScheme;
+		if (scheme === "light" || scheme === "dark") return scheme;
+		return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+	}
+	function unixTimestampToISOString(timestamp) {
+		if (!timestamp) return "";
+		return new Date(timestamp * 1e3).toISOString();
+	}
+	function jsonlStringify(list) {
+		return list.map((msg) => JSON.stringify(msg)).join("\n");
+	}
+	function downloadFile(filename, type, content) {
+		const blob = content instanceof Blob ? content : new Blob([content], { type });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement("a");
+		a.href = url;
+		a.download = filename;
+		document.body.appendChild(a);
+		a.click();
+		document.body.removeChild(a);
+		setTimeout(() => URL.revokeObjectURL(url), 1e3);
+	}
+	function normalizeProjectName(projectName) {
+		return projectName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+	}
+	function partSuffix(partInfo) {
+		if (!partInfo || partInfo.total <= 1) return "";
+		const pad = (n) => String(n).padStart(2, "0");
+		return `-part-${pad(partInfo.part)}-of-${pad(partInfo.total)}`;
+	}
+	function buildZipFileName(format, projectName, partInfo) {
+		const suffix = partSuffix(partInfo);
+		if (projectName) return `chatgpt-export-${format}-project-${normalizeProjectName(projectName)}${suffix}.zip`;
+		return `chatgpt-export-${format}${suffix}.zip`;
+	}
+	function buildJsonBatchFileName(projectName, partInfo) {
+		const suffix = partSuffix(partInfo);
+		if (projectName) return `chatgpt-export-project-${normalizeProjectName(projectName)}${suffix}.json`;
+		return `chatgpt-export${suffix}.json`;
+	}
+	function getFileNameWithFormat(format, ext, { title = document.title, chatId = "", createTime = Math.floor(Date.now() / 1e3), updateTime = Math.floor(Date.now() / 1e3) } = {}) {
+		const _createTime = unixTimestampToISOString(createTime).replace(/:/g, "-");
+		const _updateTime = unixTimestampToISOString(updateTime).replace(/:/g, "-");
+		const _date = dateStr();
+		const _timestamp = timestamp();
+		const fill = (_title) => format.replaceAll("{title}", () => _title).replaceAll("{date}", () => _date).replaceAll("{timestamp}", () => _timestamp).replaceAll("{chat_id}", () => chatId).replaceAll("{create_time}", () => _createTime).replaceAll("{update_time}", () => _updateTime);
+		const extension = `.${ext}`;
+		const titleCount = format.split("{title}").length - 1;
+		const rest = nameSize(fill("") + extension);
+		let _title = sanitizeTitle(title);
+		if (titleCount > 0) {
+			const maxLength = Math.floor((150 - rest.length) / titleCount);
+			const maxBytes = Math.floor((240 - rest.bytes) / titleCount);
+			_title = truncateName(_title, Math.max(16, maxLength), Math.max(16, maxBytes));
+		}
+		return `${sanitizeFileName(truncateName(sanitizeFileName(fill(_title)), 150 - extension.length, 240 - nameSize(extension).bytes)) || "Untitled"}${extension}`;
+	}
+	var FILES_DIR = "files";
+	var FILE_CONCURRENCY = 4;
+	function getFilesEnabled() {
+		return ScriptStorage.get("exporter:enable_files") ?? false;
+	}
+	var SandboxFileLinkRegex = /(?<!!)\[[^\]\n]*\]\((sandbox:\/mnt\/data\/(?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"\n]*")?\)/g;
+	function toMarkdownUrl(path) {
+		return path.split("/").map((segment) => encodeURIComponent(segment).replace(/[()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join("/");
+	}
+	function replaceSandboxLink(text, link, url) {
+		return text.replace(SandboxFileLinkRegex, (match, matchedLink) => {
+			if (matchedLink !== link) return match;
+			const start = match.indexOf("](") + 2;
+			return match.slice(0, start) + url + match.slice(start + link.length);
+		});
+	}
+	function getStringParts(message) {
+		const { content } = message;
+		if (content.content_type !== "text" && content.content_type !== "multimodal_text") return [];
+		return Array.isArray(content.parts) ? content.parts : [];
+	}
+	function collectFileSources(conversation, conversationId) {
+		const byKey = new Map();
+		const add = (key, source) => {
+			const sources = byKey.get(key);
+			if (sources) sources.push(source);
+			else byKey.set(key, [source]);
+		};
+		for (const node of Object.values(conversation.mapping)) {
+			const message = node.message;
+			if (!message?.content) continue;
+			for (const attachment of getFileAttachments(message)) add(attachment.id, {
+				download: () => fetchAttachmentFile(attachment.id),
+				fallbackName: attachment.name,
+				fallbackId: attachment.id,
+				replace: (path) => {
+					attachment.export_path = path;
+				}
+			});
+			if (message.author.role !== "assistant" || !conversationId) continue;
+			const parts = getStringParts(message);
+			parts.forEach((part, index) => {
+				if (typeof part !== "string") return;
+				for (const [, link] of part.matchAll(SandboxFileLinkRegex)) add(`${message.id}\n${link}`, {
+					download: () => fetchSandboxFile(conversationId, message.id, link),
+					fallbackName: link.split("/").pop() || "file",
+					fallbackId: message.id,
+					replace: (path) => {
+						parts[index] = replaceSandboxLink(parts[index], link, toMarkdownUrl(path));
+					}
+				});
+			});
+		}
+		return Array.from(byKey.values()).map((sources) => ({
+			...sources[0],
+			replace: (path) => sources.forEach((source) => source.replace(path))
+		}));
+	}
+	function decodeName(name) {
+		try {
+			return decodeURIComponent(name);
+		} catch {
+			return name;
+		}
+	}
+	async function saveConversationFiles(conversation, files, skipped = []) {
+		const copy = structuredClone(conversation);
+		const conversationId = copy.id ?? copy.conversation_id;
+		await runConcurrently(collectFileSources(copy, conversationId), FILE_CONCURRENCY, async (source) => {
+			try {
+				const file = await source.download();
+				const name = sanitizeFileName(file.fileName || decodeName(source.fallbackName)) || "file";
+				const path = `${FILES_DIR}/${sanitizeFileName(file.fileId || source.fallbackId) || "file"}/${name}`;
+				files.set(path, file.blob);
+				source.replace(path);
+			} catch (error) {
+				console.warn(`[Exporter] Could not save "${source.fallbackName}"`, error);
+				skipped.push({
+					conversationId: conversationId ?? "",
+					title: copy.title || "Untitled",
+					fileName: decodeName(source.fallbackName),
+					reason: error instanceof Error && error.message ? error.message : String(error)
+				});
+			}
+		});
+		return copy;
+	}
+	function formatSkippedFiles(skipped) {
+		return skipped.map((file) => `- ${file.fileName}: ${file.reason}`).join("\n");
+	}
+	function addConversationFilesToZip(zip, files) {
+		files.forEach((blob, path) => {
+			zip.file(path, blob.arrayBuffer());
+		});
+	}
+	var ASSETS_DIR = "assets";
+	var IMAGE_EXTENSIONS = {
+		"image/jpeg": "jpg",
+		"image/png": "png",
+		"image/gif": "gif",
+		"image/webp": "webp",
+		"image/svg+xml": "svg"
+	};
+	function getImageMode() {
+		return ScriptStorage.get("exporter:image_mode") ?? "embed";
+	}
+	async function extractImageFiles(conversation, assets) {
+		const copy = structuredClone(conversation);
+		await replaceImageSources(copy, async (src) => {
+			const match = /^data:([^;,]*)[^,]*;base64,(.*)$/s.exec(src);
+			if (!match) return null;
+			const [, mimeType, base64] = match;
+			const ext = IMAGE_EXTENSIONS[mimeType.toLowerCase()] ?? "bin";
+			const name = `image-${await hashBase64(base64)}.${ext}`;
+			assets.set(name, base64);
+			return `${ASSETS_DIR}/${name}`;
+		});
+		return copy;
+	}
+	function addImageFilesToZip(zip, assets) {
+		assets.forEach((base64, name) => {
+			zip.file(`${ASSETS_DIR}/${name}`, base64, {
+				base64: true,
+				compression: "STORE"
+			});
+		});
+	}
+	async function hashBase64(base64) {
+		const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+		const digest = await crypto.subtle.digest("SHA-256", bytes);
+		return Array.from(new Uint8Array(digest).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+	}
+	function createFolderExportSession() {
+		return {
+			usedFileNames: new Set(),
+			writtenConversationIds: new Set(),
+			writtenAssets: new Set(),
+			writtenFiles: new Set()
+		};
+	}
+	function getDirectoryPicker() {
+		const page = _unsafeWindow;
+		return typeof page?.showDirectoryPicker === "function" ? page.showDirectoryPicker.bind(_unsafeWindow) : void 0;
+	}
+	function canSaveToFolder() {
+		return getDirectoryPicker() !== void 0;
+	}
+	async function pickExportFolder() {
+		const picker = getDirectoryPicker();
+		if (!picker) return null;
+		try {
+			return await picker({
+				id: "chatgpt-exporter",
+				mode: "readwrite"
+			});
+		} catch (error) {
+			if (error instanceof DOMException && error.name === "AbortError") return null;
+			throw error;
+		}
+	}
+	function withChatId(fileNameFormat) {
+		return fileNameFormat.includes("{chat_id}") ? fileNameFormat : `${fileNameFormat}-{chat_id}`;
+	}
+	var FATAL_ERRORS = new Set([
+		"NotAllowedError",
+		"SecurityError",
+		"AbortError",
+		"QuotaExceededError"
+	]);
+	function isFatalFileSystemError(error) {
+		return error instanceof Error && FATAL_ERRORS.has(error.name);
+	}
+	function formatExportError(error) {
+		if (error instanceof Error && error.message) return error.message;
+		return String(error);
+	}
+	function isRejectedName(error) {
+		return error instanceof TypeError || error instanceof Error && error.name === "NotFoundError";
+	}
+	function base64ToBlob(base64) {
+		return new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]);
+	}
+	async function writeFileToFolder(root, path, data, fallbackName) {
+		const dirs = path.split("/");
+		let name = dirs.pop();
+		let directory = root;
+		for (const dir of dirs) directory = await directory.getDirectoryHandle(dir, { create: true });
+		let handle;
+		try {
+			handle = await directory.getFileHandle(name, { create: true });
+		} catch (error) {
+			if (!fallbackName || fallbackName === name || !isRejectedName(error)) throw error;
+			console.warn(`[Exporter] "${name}" was rejected, saving as "${fallbackName}"`, error);
+			name = fallbackName;
+			handle = await directory.getFileHandle(name, { create: true });
+		}
+		const writable = await handle.createWritable();
+		try {
+			await writable.write(data instanceof Blob ? data : new Blob([data]));
+			await writable.close();
+		} catch (error) {
+			await writable.abort().catch(() => {});
+			throw error;
+		}
+	}
+	async function downloadZip(zip, zipName) {
+		downloadFile(zipName, "application/zip", await zip.generateAsync({
+			type: "blob",
+			platform: "UNIX",
+			compression: "DEFLATE",
+			compressionOptions: { level: 9 }
+		}));
+	}
+	async function runBatchExport({ conversations, extWithDot, zipName, target = { kind: "zip" }, buildConversation }) {
+		const succeeded = [];
+		const failed = [];
+		const skippedFiles = [];
+		let abortedByFatalError;
+		const isFolder = target.kind === "folder";
+		const session = isFolder ? target.session ?? createFolderExportSession() : null;
+		const usedNames = session ? session.usedFileNames : new Set();
+		const writtenIds = session ? session.writtenConversationIds : new Set();
+		const writtenAssets = session ? session.writtenAssets : new Set();
+		const writtenFiles = session ? session.writtenFiles : new Set();
+		const zip = isFolder ? null : new jszip.default();
+		const zipAssets = new Map();
+		const zipFiles = new Map();
+		for (const conversation of conversations) {
+			if (conversation.id && writtenIds.has(conversation.id)) continue;
+			try {
+				const { fileName, content, assets, files, skippedFiles: skipped } = await buildConversation(conversation);
+				const uniqueFileName = ensureUniqueFileName(fileName, usedNames, extWithDot);
+				if (isFolder) {
+					if (assets && assets.size > 0) for (const [assetName, base64] of assets.entries()) {
+						if (writtenAssets.has(assetName)) continue;
+						await writeFileToFolder(target.directory, `assets/${assetName}`, base64ToBlob(base64));
+						writtenAssets.add(assetName);
+					}
+					for (const [path, blob] of files ?? []) {
+						if (writtenFiles.has(path)) continue;
+						await writeFileToFolder(target.directory, path, blob);
+						writtenFiles.add(path);
+					}
+					const fallbackName = conversation.id ? `${conversation.id}${extWithDot}` : void 0;
+					await writeFileToFolder(target.directory, uniqueFileName, content, fallbackName);
+				} else {
+					zip.file(uniqueFileName, content);
+					if (assets && assets.size > 0) assets.forEach((base64, assetName) => {
+						zipAssets.set(assetName, base64);
+					});
+					files?.forEach((blob, path) => zipFiles.set(path, blob));
+				}
+				if (conversation.id) writtenIds.add(conversation.id);
+				succeeded.push(conversation);
+				if (skipped) skippedFiles.push(...skipped);
+			} catch (error) {
+				const reason = formatExportError(error);
+				console.error(`[Exporter] Failed to export conversation "${conversation.title || "Untitled"}" (${conversation.id}):`, error);
+				failed.push({
+					id: conversation.id || "",
+					title: conversation.title || "Untitled",
+					reason
+				});
+				if (isFolder && isFatalFileSystemError(error)) {
+					abortedByFatalError = reason;
+					break;
+				}
+			}
+		}
+		if (!isFolder && succeeded.length > 0) {
+			addImageFilesToZip(zip, zipAssets);
+			addConversationFilesToZip(zip, zipFiles);
+			await downloadZip(zip, zipName);
+		}
+		return {
+			succeeded,
+			failed,
+			abortedByFatalError,
+			skippedFiles
+		};
 	}
 	function standardizeLineBreaks(text) {
 		return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -12681,7 +12443,10 @@
 		}
 		const userAvatar = await getUserAvatar();
 		const chatId = await getCurrentChatId();
-		const conversation = processConversation(await withImageAssets(await fetchConversation(chatId)), { enableThinking: ScriptStorage.get("exporter:enable_thinking") ?? false });
+		const conversation = processConversation(await withImageAssets(await fetchConversation(chatId)), {
+			enableThinking: ScriptStorage.get("exporter:enable_thinking") ?? false,
+			canvasLabels: i18n.t
+		});
 		const html = conversationToHtml(conversation, userAvatar, metaList);
 		downloadFile(getFileNameWithFormat(fileNameFormat, "html", {
 			title: conversation.title,
@@ -12691,36 +12456,33 @@
 		}), "text/html", standardizeLineBreaks(html));
 		return true;
 	}
-	async function exportAllToHtml(fileNameFormat, apiConversations, metaList, projectName, partIndex, totalParts) {
+	async function exportAllToHtml(fileNameFormat, apiConversations, metaList, projectName, partIndex, totalParts, target) {
 		const userAvatar = await getUserAvatar();
-		const zip = new jszip.default();
-		const filenameMap = new Map();
 		const enableThinking = ScriptStorage.get("exporter:enable_thinking") ?? false;
-		apiConversations.map((x) => processConversation(x, { enableThinking })).forEach((conversation) => {
-			let fileName = getFileNameWithFormat(fileNameFormat, "html", {
-				title: conversation.title,
-				chatId: conversation.id,
-				createTime: conversation.createTime,
-				updateTime: conversation.updateTime
-			});
-			if (filenameMap.has(fileName)) {
-				const count = filenameMap.get(fileName) ?? 1;
-				filenameMap.set(fileName, count + 1);
-				fileName = `${fileName.slice(0, -5)} (${count}).html`;
-			} else filenameMap.set(fileName, 1);
-			const content = conversationToHtml(conversation, userAvatar, metaList);
-			zip.file(fileName, content);
+		return runBatchExport({
+			conversations: apiConversations,
+			extWithDot: ".html",
+			zipName: buildZipFileName("html", projectName, partIndex != null && totalParts != null ? {
+				part: partIndex,
+				total: totalParts
+			} : void 0),
+			target,
+			buildConversation: (rawConversation) => {
+				const conversation = processConversation(rawConversation, {
+					enableThinking,
+					canvasLabels: i18n.t
+				});
+				return {
+					fileName: getFileNameWithFormat(fileNameFormat, "html", {
+						title: conversation.title,
+						chatId: conversation.id,
+						createTime: conversation.createTime,
+						updateTime: conversation.updateTime
+					}),
+					content: conversationToHtml(conversation, userAvatar, metaList)
+				};
+			}
 		});
-		const blob = await zip.generateAsync({
-			type: "blob",
-			compression: "DEFLATE",
-			compressionOptions: { level: 9 }
-		});
-		downloadFile(buildZipFileName("html", projectName, partIndex != null && totalParts != null ? {
-			part: partIndex,
-			total: totalParts
-		} : void 0), "application/zip", blob);
-		return true;
 	}
 	function conversationToHtml(conversation, avatar, metaList) {
 		const { id, title, conversationNodes } = conversation;
@@ -12733,7 +12495,7 @@
 			if (shouldSkipMessageInExport(message)) return null;
 			const author = transformAuthor(message.author);
 			const authorType = message.author.role === "user" ? "user" : "assistant";
-			const avatarEl = message.author.role === "user" ? `<img alt="${author}" />` : "<svg width=\"41\" height=\"41\"><use xlink:href=\"#chatgpt\" /></svg>";
+			const avatarEl = message.author.role === "user" ? `<img alt="${escapeHtml(author)}" />` : "<svg width=\"41\" height=\"41\"><use xlink:href=\"#chatgpt\" /></svg>";
 			let postSteps = [];
 			if (message.author.role === "assistant") {
 				postSteps.push((input) => transformFootNotes$2(input, message.metadata));
@@ -12743,9 +12505,9 @@
 				}));
 				postSteps.push((input) => {
 					const { text, restore } = protectMath(input);
-					return restore(toHtml(fromMarkdown(text)), (formula) => escapeHtml(toBracketDelimiters(formula)));
+					return restore(withTextDirection(toHtml(text)), (formula) => escapeHtml(toBracketDelimiters(formula)));
 				});
-			} else postSteps = [(input) => `<p class="no-katex">${escapeHtml(input)}</p>`];
+			} else postSteps = [(input) => `<p class="no-katex" dir="auto">${escapeHtml(input)}</p>`];
 			const postProcess = (input) => postSteps.reduce((acc, fn) => fn(acc), input);
 			const content = transformContent$2(message.content, message.metadata, postProcess);
 			const attachments = getFileAttachmentNames(message);
@@ -12788,9 +12550,9 @@
 			title: escapeHtml(title),
 			date,
 			time,
-			source,
-			lang,
-			theme,
+			source: escapeHtml(source),
+			lang: escapeHtml(lang),
+			theme: escapeHtml(theme),
 			avatar,
 			details: metaDetailsHtml(_metaList),
 			content: conversationHtml
@@ -12807,7 +12569,7 @@
 			case "text": return postProcess(content.parts?.join("\n") || "");
 			case "code": return postProcess(`Code:\n\`\`\`\n${content.text}\n\`\`\``);
 			case "execution_output":
-				if (metadata?.aggregate_result?.messages) return metadata.aggregate_result.messages.filter((msg) => msg.message_type === "image").map((msg) => `<img src="${msg.image_url}" height="${msg.height}" width="${msg.width}" />`).join("\n");
+				if (metadata?.aggregate_result?.messages) return metadata.aggregate_result.messages.filter((msg) => msg.message_type === "image").map((msg) => `<img src="${escapeHtml(msg.image_url)}" height="${escapeHtml(String(msg.height))}" width="${escapeHtml(String(msg.width))}" decoding="async" />`).join("\n");
 				return postProcess(`Result:\n\`\`\`\n${content.text}\n\`\`\`` || "");
 			case "tether_quote": return postProcess(`> ${content.title || content.text || ""}`);
 			case "tether_browsing_code": return postProcess("");
@@ -12820,7 +12582,7 @@
 			}
 			case "multimodal_text": return content.parts?.map((part) => {
 				if (typeof part === "string") return postProcess(part);
-				if (part.content_type === "image_asset_pointer") return `<img src="${part.asset_pointer}" height="${part.height}" width="${part.width}" />`;
+				if (part.content_type === "image_asset_pointer") return `<img src="${escapeHtml(part.asset_pointer)}" height="${escapeHtml(String(part.height))}" width="${escapeHtml(String(part.width))}" decoding="async" />`;
 				if (part.content_type === "audio_transcription") return `<div style="font-style: italic; opacity: 0.65;">“${escapeHtml(part.text)}”</div>`;
 				if (part.content_type === "audio_asset_pointer") return null;
 				if (part.content_type === "real_time_user_audio_video_asset_pointer") return null;
@@ -12831,14 +12593,34 @@
 				return postProcess(`[Unsupported Content: ${content.content_type} ]`);
 		}
 	}
+	var DIRECTION_CONTAINERS = new Set([
+		"ul",
+		"ol",
+		"blockquote",
+		"table"
+	]);
+	function withTextDirection(html) {
+		let depth = 0;
+		return html.replace(/<(\/?)(p|h[1-6]|ul|ol|blockquote|table|pre|code)(?=[ >])/g, (tag, close, name) => {
+			if (name === "pre" || name === "code") return close ? tag : `${tag} dir="ltr"`;
+			const container = DIRECTION_CONTAINERS.has(name);
+			if (close) {
+				if (container) depth--;
+				return tag;
+			}
+			const topLevel = depth === 0;
+			if (container) depth++;
+			return topLevel ? `${tag} dir="auto"` : tag;
+		});
+	}
 	function formatThinkingHtml(thinking) {
 		const durationLabel = thinking.durationSeconds != null ? `Thought for ${thinking.durationSeconds} seconds` : "Thinking";
 		const parts = [];
 		if (thinking.activities?.length) {
 			const items = thinking.activities.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
-			parts.push(`<ul>${items}</ul>`);
+			parts.push(`<ul dir="auto">${items}</ul>`);
 		}
-		const thoughts = thinking.thoughts.map((t) => t.content || t.summary).filter(Boolean).map((text) => `<p>${escapeHtml(text)}</p>`).join("\n");
+		const thoughts = thinking.thoughts.map((t) => t.content || t.summary).filter(Boolean).map((text) => `<p dir="auto">${escapeHtml(text)}</p>`).join("\n");
 		if (thoughts) parts.push(thoughts);
 		const body = parts.join("\n");
 		if (!body) return "";
@@ -12867,6 +12649,13 @@
 			this._isDisposed = true;
 		}
 	};
+	function dropRemoteFontFaces(css) {
+		return css.replace(/@font-face\s*\{[^}]*\}/g, (rule) => {
+			const urls = rule.match(/url\([^)]*\)/g) ?? [];
+			if (urls.length === 0 || /local\(/.test(rule)) return rule;
+			return urls.some((url) => /^url\(\s*["']?(?:data|blob):/.test(url)) ? rule : "";
+		});
+	}
 	var PNG_SIGNATURE = new Uint8Array([
 		137,
 		80,
@@ -12899,7 +12688,7 @@
 	var crcTable = new Uint32Array(256);
 	for (let index = 0; index < crcTable.length; index++) {
 		let value = index;
-		for (let bit = 0; bit < 8; bit++) value = value & 1 ? 3988292384 ^ value >>> 1 : value >>> 1;
+		for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ value >>> 1 : value >>> 1;
 		crcTable[index] = value >>> 0;
 	}
 	function writeUint32(target, offset, value) {
@@ -12913,9 +12702,9 @@
 		writeUint32(chunk, 0, data.length);
 		chunk.set(type, 4);
 		chunk.set(data, 8);
-		let crc = 4294967295;
+		let crc = 0xffffffff;
 		for (let index = 4; index < 8 + data.length; index++) crc = crcTable[(crc ^ chunk[index]) & 255] ^ crc >>> 8;
-		writeUint32(chunk, 8 + data.length, (crc ^ 4294967295) >>> 0);
+		writeUint32(chunk, 8 + data.length, (crc ^ 0xffffffff) >>> 0);
 		return chunk;
 	}
 	function pngHeader(width, height) {
@@ -13049,30 +12838,70 @@
 			});
 		}
 	};
+	var keepLoadableFontFaces = {
+		name: "chatgpt-exporter-keep-loadable-font-faces",
+		beforeRender(context) {
+			if (context.fontsCSS) context.fontsCSS = dropRemoteFontFaces(context.fontsCSS);
+		}
+	};
 	var CJK_FONT_FAMILY = "chatgpt-exporter-cjk";
 	var CJK_UNICODE_RANGE = "U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-31FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF";
 	var CJK_FONT_FACES = [
 		{
 			weight: "100 400",
-			names: ["PingFang TC", "PingFangTC-Regular"]
+			name: "PingFangTC-Regular"
 		},
 		{
 			weight: "500",
-			names: ["PingFangTC-Medium"]
+			name: "PingFangTC-Medium"
 		},
 		{
 			weight: "600 900",
-			names: ["PingFangTC-Semibold"]
+			name: "PingFangTC-Semibold"
 		}
-	].map(({ weight, names }) => `
+	].map(({ weight, name }) => `
     @font-face {
         font-family: "${CJK_FONT_FAMILY}";
-        src: ${names.map((name) => `local("${name}")`).join(", ")};
+        src: local("${name}");
         font-weight: ${weight};
         unicode-range: ${CJK_UNICODE_RANGE};
     }
 `).join("");
+	var CJK_PROBE_TEXT = "中文字寬測試一二三四五六七八九十";
+	var CJK_PROBE_TOLERANCE = 2;
+	async function measureCjkGap(root) {
+		const probe = document.createElement("span");
+		probe.textContent = CJK_PROBE_TEXT;
+		probe.style.cssText = "position: absolute; font-size: 16px; white-space: pre";
+		root.appendChild(probe);
+		const pageWidth = probe.getBoundingClientRect().width;
+		const { fontFamily, fontWeight } = getComputedStyle(probe);
+		probe.remove();
+		const scale = 2;
+		const width = Math.ceil(pageWidth) + 40;
+		const height = 32;
+		const lang = root.closest("[lang]")?.lang ?? "";
+		const style = `font-family: ${fontFamily}; font-weight: ${fontWeight}; font-size: 16px; white-space: pre; background: #f00; color: transparent`;
+		const img = await loadCorsImage(toSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" lang="${escapeHtml(lang)}"><span style="${escapeHtml(style)}">${CJK_PROBE_TEXT}</span></div></foreignObject></svg>`));
+		if (!img) return null;
+		try {
+			const canvas = document.createElement("canvas");
+			canvas.width = width * scale;
+			canvas.height = 64;
+			const ctx = canvas.getContext("2d");
+			if (!ctx) return null;
+			ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+			const { data } = ctx.getImageData(0, 16, canvas.width, 1);
+			let right = 0;
+			for (let x = 0; x < canvas.width; x++) if (data[x * 4] > 200 && data[x * 4 + 1] < 60 && data[x * 4 + 3] > 128) right = x + 1;
+			return right / scale - pageWidth;
+		} catch {
+			return null;
+		}
+	}
 	async function matchCjkMetrics(root) {
+		const gap = await measureCjkGap(root);
+		if (gap !== null && gap < CJK_PROBE_TOLERANCE) return;
 		const elements = [root, ...Array.from(root.querySelectorAll("*"))];
 		const families = new Map(elements.map((el) => [el, getComputedStyle(el).fontFamily]));
 		elements.forEach((el) => {
@@ -13188,12 +13017,15 @@
 			} catch {
 				return;
 			}
-			imagesBySrc.set(src, [...imagesBySrc.get(src) ?? [], img]);
+			const targets = imagesBySrc.get(src);
+			if (targets) targets.push(img);
+			else imagesBySrc.set(src, [img]);
 		});
 		const queue = Array.from(imagesBySrc.entries());
+		let nextIndex = 0;
 		const worker = async () => {
-			for (let entry = queue.shift(); entry; entry = queue.shift()) {
-				const [src, targets] = entry;
+			while (nextIndex < queue.length) {
+				const [src, targets] = queue[nextIndex++];
 				const source = await loadCorsImage(src);
 				targets.forEach((target) => {
 					let dataUrl = null;
@@ -13498,7 +13330,7 @@
 		}
 		const effect = new Effect();
 		const isDarkMode = getColorScheme() === "dark";
-		const redesignedThread = document.querySelector(REDESIGNED_THREAD_SELECTOR);
+		const redesignedThread = Array.from(document.querySelectorAll(REDESIGNED_THREAD_SELECTOR)).find((thread) => thread.offsetHeight > 0);
 		const source = redesignedThread ? await prepareRedesignedThread(redesignedThread, effect, isDarkMode) : await prepareLegacyThread(effect, isDarkMode);
 		if (!source) {
 			effect.dispose();
@@ -13531,7 +13363,8 @@
 		});
 		const blob = await zip.generateAsync({
 			type: "blob",
-			compression: "STORE"
+			compression: "STORE",
+			platform: "UNIX"
 		});
 		downloadFile(getFileNameWithFormat(fileNameFormat, "zip", { chatId }), "application/zip", blob);
 		return true;
@@ -13553,7 +13386,7 @@
 			capture = await (0, _zumer_snapdom.snapdom)(screenshotEl, {
 				embedFonts: true,
 				reconcile: true,
-				plugins: [growUserBubbles],
+				plugins: [growUserBubbles, keepLoadableFontFaces],
 				backgroundColor
 			});
 		} catch (error) {
@@ -13737,6 +13570,29 @@
 		}), "application/json-lines", convertToTavern(conversation));
 		return true;
 	}
+	async function exportAllToTavern(fileNameFormat, apiConversations, _metaList, projectName, partIndex, totalParts, target) {
+		return runBatchExport({
+			conversations: apiConversations,
+			extWithDot: ".tavern.jsonl",
+			zipName: buildZipFileName("tavern", projectName, partIndex != null && totalParts != null ? {
+				part: partIndex,
+				total: totalParts
+			} : void 0),
+			target,
+			buildConversation: (rawConversation) => {
+				const conversation = processConversation(rawConversation);
+				return {
+					fileName: getFileNameWithFormat(`${fileNameFormat}.tavern`, "jsonl", {
+						title: conversation.title,
+						chatId: conversation.id,
+						createTime: conversation.createTime,
+						updateTime: conversation.updateTime
+					}),
+					content: convertToTavern(conversation)
+				};
+			}
+		});
+	}
 	async function exportToOoba(fileNameFormat) {
 		if (!checkIfConversationStarted()) {
 			alert(i18n.t("Please start a conversation first"));
@@ -13754,46 +13610,55 @@
 		}), "application/json", convertToOoba(conversation));
 		return true;
 	}
-	async function exportAllToOfficialJson(_fileNameFormat, apiConversations, _metaList, projectName, partIndex, totalParts) {
+	async function exportAllToOfficialJson(_fileNameFormat, apiConversations, _metaList, projectName, partIndex, totalParts, _target) {
 		const partInfo = partIndex != null && totalParts != null ? {
 			part: partIndex,
 			total: totalParts
 		} : void 0;
 		const content = conversationToJson(apiConversations);
 		downloadFile(buildJsonBatchFileName(projectName, partInfo), "application/json", content);
-		return true;
+		return {
+			succeeded: apiConversations,
+			failed: []
+		};
 	}
-	async function exportAllToJson(fileNameFormat, apiConversations, _metaList, projectName, partIndex, totalParts) {
-		const zip = new jszip.default();
-		const filenameMap = new Map();
-		apiConversations.forEach((rawConversation) => {
-			let fileName = getFileNameWithFormat(fileNameFormat, "json", {
-				title: rawConversation.title || "ChatGPT Conversation",
-				chatId: rawConversation.id,
-				createTime: rawConversation.create_time,
-				updateTime: rawConversation.update_time
-			});
-			if (filenameMap.has(fileName)) {
-				const count = filenameMap.get(fileName) ?? 1;
-				filenameMap.set(fileName, count + 1);
-				fileName = `${fileName.slice(0, -5)} (${count}).json`;
-			} else filenameMap.set(fileName, 1);
-			const content = conversationToJson(rawConversation);
-			zip.file(fileName, content);
+	async function exportAllToJson(fileNameFormat, apiConversations, _metaList, projectName, partIndex, totalParts, target) {
+		const extractImages = getImageMode() === "files";
+		const filesEnabled = getFilesEnabled();
+		return runBatchExport({
+			conversations: apiConversations,
+			extWithDot: ".json",
+			zipName: buildZipFileName("json", projectName, partIndex != null && totalParts != null ? {
+				part: partIndex,
+				total: totalParts
+			} : void 0),
+			target,
+			buildConversation: async (rawConversation) => {
+				const assets = new Map();
+				const files = new Map();
+				const skippedFiles = [];
+				let prepared = extractImages ? await extractImageFiles(rawConversation, assets) : rawConversation;
+				if (filesEnabled) prepared = await saveConversationFiles(prepared, files, skippedFiles);
+				return {
+					fileName: getFileNameWithFormat(fileNameFormat, "json", {
+						title: prepared.title || "ChatGPT Conversation",
+						chatId: prepared.id,
+						createTime: prepared.create_time,
+						updateTime: prepared.update_time
+					}),
+					content: conversationToJson(prepared),
+					assets,
+					files,
+					skippedFiles
+				};
+			}
 		});
-		const blob = await zip.generateAsync({
-			type: "blob",
-			compression: "DEFLATE",
-			compressionOptions: { level: 9 }
-		});
-		downloadFile(buildZipFileName("json", projectName, partIndex != null && totalParts != null ? {
-			part: partIndex,
-			total: totalParts
-		} : void 0), "application/zip", blob);
-		return true;
 	}
 	function conversationToJson(conversation) {
 		return JSON.stringify(conversation);
+	}
+	function loadImages(conversation, imageMode) {
+		return imageMode === "omit" ? Promise.resolve(conversation) : withImageAssets(conversation);
 	}
 	async function exportToMarkdown(fileNameFormat, metaList) {
 		if (!checkIfConversationStarted()) {
@@ -13805,47 +13670,82 @@
 			return false;
 		}
 		const chatId = await getCurrentChatId();
-		const conversation = processConversation(await withImageAssets(await fetchConversation(chatId)), { enableThinking: ScriptStorage.get("exporter:enable_thinking") ?? false });
-		const markdown = conversationToMarkdown(conversation, metaList);
-		downloadFile(getFileNameWithFormat(fileNameFormat, "md", {
+		const imageMode = getImageMode();
+		const assets = new Map();
+		let rawConversation = await loadImages(await fetchConversation(chatId), imageMode);
+		if (imageMode === "files") rawConversation = await extractImageFiles(rawConversation, assets);
+		const files = new Map();
+		const skippedFiles = [];
+		if (getFilesEnabled()) rawConversation = await saveConversationFiles(rawConversation, files, skippedFiles);
+		const enableThinking = ScriptStorage.get("exporter:enable_thinking") ?? false;
+		const conversation = processConversation(rawConversation, {
+			enableThinking,
+			canvasLabels: i18n.t
+		});
+		const markdown = standardizeLineBreaks(conversationToMarkdown(conversation, metaList, imageMode));
+		const fileName = getFileNameWithFormat(fileNameFormat, "md", {
 			title: conversation.title,
 			chatId,
 			createTime: conversation.createTime,
 			updateTime: conversation.updateTime
-		}), "text/markdown", standardizeLineBreaks(markdown));
+		});
+		if (assets.size === 0 && files.size === 0) downloadFile(fileName, "text/markdown", markdown);
+		else {
+			const zip = new jszip.default();
+			zip.file(fileName, markdown);
+			addImageFilesToZip(zip, assets);
+			addConversationFilesToZip(zip, files);
+			downloadFile(fileName.replace(/\.md$/, ".zip"), "application/zip", await generateZip(zip));
+		}
+		if (skippedFiles.length > 0) alert(i18n.t("Files Not Saved", { list: formatSkippedFiles(skippedFiles) }));
 		return true;
 	}
-	async function exportAllToMarkdown(fileNameFormat, apiConversations, metaList, projectName, partIndex, totalParts) {
-		const zip = new jszip.default();
-		const filenameMap = new Map();
+	async function exportAllToMarkdown(fileNameFormat, apiConversations, metaList, projectName, partIndex, totalParts, target) {
 		const enableThinking = ScriptStorage.get("exporter:enable_thinking") ?? false;
-		apiConversations.map((x) => processConversation(x, { enableThinking })).forEach((conversation) => {
-			let fileName = getFileNameWithFormat(fileNameFormat, "md", {
-				title: conversation.title,
-				chatId: conversation.id,
-				createTime: conversation.createTime,
-				updateTime: conversation.updateTime
-			});
-			if (filenameMap.has(fileName)) {
-				const count = filenameMap.get(fileName) ?? 1;
-				filenameMap.set(fileName, count + 1);
-				fileName = `${fileName.slice(0, -3)} (${count}).md`;
-			} else filenameMap.set(fileName, 1);
-			const content = conversationToMarkdown(conversation, metaList);
-			zip.file(fileName, content);
+		const imageMode = getImageMode();
+		const filesEnabled = getFilesEnabled();
+		return runBatchExport({
+			conversations: apiConversations,
+			extWithDot: ".md",
+			zipName: buildZipFileName("markdown", projectName, partIndex != null && totalParts != null ? {
+				part: partIndex,
+				total: totalParts
+			} : void 0),
+			target,
+			buildConversation: async (rawConversation) => {
+				const assets = new Map();
+				const files = new Map();
+				const skippedFiles = [];
+				let prepared = imageMode === "files" ? await extractImageFiles(rawConversation, assets) : rawConversation;
+				if (filesEnabled) prepared = await saveConversationFiles(prepared, files, skippedFiles);
+				const conversation = processConversation(prepared, {
+					enableThinking,
+					canvasLabels: i18n.t
+				});
+				return {
+					fileName: getFileNameWithFormat(fileNameFormat, "md", {
+						title: conversation.title,
+						chatId: conversation.id,
+						createTime: conversation.createTime,
+						updateTime: conversation.updateTime
+					}),
+					content: conversationToMarkdown(conversation, metaList, imageMode),
+					assets,
+					files,
+					skippedFiles
+				};
+			}
 		});
-		const blob = await zip.generateAsync({
+	}
+	function generateZip(zip) {
+		return zip.generateAsync({
 			type: "blob",
+			platform: "UNIX",
 			compression: "DEFLATE",
 			compressionOptions: { level: 9 }
 		});
-		downloadFile(buildZipFileName("markdown", projectName, partIndex != null && totalParts != null ? {
-			part: partIndex,
-			total: totalParts
-		} : void 0), "application/zip", blob);
-		return true;
 	}
-	function conversationToMarkdown(conversation, metaList) {
+	function conversationToMarkdown(conversation, metaList, imageMode) {
 		const { id, title, conversationNodes } = conversation;
 		const _metaList = resolveMetaList(metaList, getMetaVariables(conversation, `${baseUrl}/c/${id}`)).map(([name, val]) => `${name}: ${val}`);
 		const frontMatter = _metaList.length > 0 ? `---\n${_metaList.join("\n")}\n---\n\n` : "";
@@ -13853,6 +13753,9 @@
 		const timeStampMarkdown = ScriptStorage.get("exporter:timestamp_markdown") ?? false;
 		const timeStamp24H = ScriptStorage.get("exporter:timestamp_24h") ?? false;
 		const enableSources = ScriptStorage.get("exporter:enable_sources") ?? true;
+		const enablePromptHeadings = ScriptStorage.get("exporter:enable_prompt_headings") ?? false;
+		const renderImage = imageMode === "omit" ? () => "[image]" : (src) => `![image](${src})`;
+		let promptCount = 0;
 		return `${frontMatter}# ${title}\n\n${conversationNodes.map(({ message, thinking }) => {
 			if (!message || !message.content) return null;
 			if (shouldSkipMessageInExport(message)) return null;
@@ -13869,7 +13772,15 @@
 				timestampHtml = `<time datetime="${date.toISOString()}" title="${date.toLocaleString()}">${conversationTime}</time>\n\n`;
 			}
 			const author = transformAuthor(message.author);
-			const thinkingBlock = thinking ? formatThinkingMarkdown(thinking) : "";
+			let header = `#### ${author}:\n`;
+			if (enablePromptHeadings) {
+				header = `**${author}:**\n\n`;
+				if (message.author.role === "user") {
+					promptCount++;
+					header = `# ${escapeMarkdownText$1(getPromptTitle(getPromptText(message.content)) || getFileAttachmentNames(message)[0] || i18n.t("Prompt Heading Fallback", { n: promptCount }))}\n\n${header}`;
+				}
+			}
+			const thinkingBlock = thinking ? formatThinkingMarkdown(thinking, enablePromptHeadings) : "";
 			const postSteps = [];
 			if (message.author.role === "assistant") {
 				postSteps.push((input) => transformContentReferences(input, message.metadata, {
@@ -13880,14 +13791,28 @@
 			}
 			if (message.author.role === "assistant") postSteps.push((input) => {
 				const { text, restore } = protectMath(input);
-				return restore(toMarkdown(fromMarkdown(text)));
+				const tree = fromMarkdown(text);
+				if (enablePromptHeadings) nestHeadings(tree, 2);
+				return restore(toMarkdown(tree, text));
 			});
+			else if (enablePromptHeadings) postSteps.push((input) => nestHeadingsInSource(input, 2));
 			const postProcess = (input) => postSteps.reduce((acc, fn) => fn(acc), input);
-			const content = transformContent$1(message.content, message.metadata, postProcess);
-			const attachments = getFileAttachmentNames(message).map((name) => `- 📎 ${name}`).join("\n");
+			const content = transformContent$1(message.content, message.metadata, postProcess, renderImage);
+			const attachments = getFileAttachments(message).map(({ name, export_path }) => export_path ? `- 📎 [${escapeMarkdownText$1(name)}](${toMarkdownUrl(export_path)})` : `- 📎 ${name}`).join("\n");
 			const attachmentsBlock = attachments ? `\n\n${attachments}` : "";
-			return `#### ${author}:\n${timestampHtml}${thinkingBlock}${content}${attachmentsBlock}`;
+			return `${header}${timestampHtml}${thinkingBlock}${content}${attachmentsBlock}`;
 		}).filter(Boolean).join("\n\n")}`;
+	}
+	function getPromptText(content) {
+		switch (content.content_type) {
+			case "text": return content.parts?.join("\n") ?? "";
+			case "multimodal_text": return content.parts?.map((part) => {
+				if (typeof part === "string") return part;
+				if (part.content_type === "audio_transcription") return part.text;
+				return "";
+			}).join("\n") ?? "";
+			default: return "";
+		}
 	}
 	function transformFootNotes$1(input, metadata) {
 		const footNoteMarkRegex = /【(\d+)†\((.+?)\)】/g;
@@ -13903,12 +13828,12 @@
 			return `[^${citation.metadata?.extra?.cited_message_idx ?? 1}]: ${citation.metadata?.title ?? "No title"}`;
 		}).join("\n")}`;
 	}
-	function transformContent$1(content, metadata, postProcess) {
+	function transformContent$1(content, metadata, postProcess, renderImage) {
 		switch (content.content_type) {
 			case "text": return postProcess(content.parts?.join("\n") || "");
 			case "code": return postProcess(`Code:\n\`\`\`\n${content.text}\n\`\`\``);
 			case "execution_output":
-				if (metadata?.aggregate_result?.messages) return metadata.aggregate_result.messages.filter((msg) => msg.message_type === "image").map((msg) => `![image](${msg.image_url})`).join("\n");
+				if (metadata?.aggregate_result?.messages) return metadata.aggregate_result.messages.filter((msg) => msg.message_type === "image").map((msg) => renderImage(msg.image_url)).join("\n");
 				return postProcess(`Result:\n\`\`\`\n${content.text}\n\`\`\`` || "");
 			case "tether_quote": return postProcess(`> ${content.title || content.text || ""}`);
 			case "tether_browsing_code": return postProcess("");
@@ -13919,7 +13844,7 @@
 			}
 			case "multimodal_text": return content.parts?.map((part) => {
 				if (typeof part === "string") return postProcess(part);
-				if (part.content_type === "image_asset_pointer") return `![image](${part.asset_pointer})`;
+				if (part.content_type === "image_asset_pointer") return renderImage(part.asset_pointer);
 				if (part.content_type === "audio_transcription") return `[audio] ${part.text}`;
 				if (part.content_type === "audio_asset_pointer") return null;
 				if (part.content_type === "real_time_user_audio_video_asset_pointer") return null;
@@ -13930,12 +13855,12 @@
 				return postProcess(`[Unsupported Content: ${content.content_type}]`);
 		}
 	}
-	function formatThinkingMarkdown(thinking) {
+	function formatThinkingMarkdown(thinking, nestHeadings) {
 		const durationLabel = thinking.durationSeconds != null ? `Thought for ${thinking.durationSeconds} seconds` : "Thinking";
 		const parts = [];
 		if (thinking.activities?.length) parts.push(thinking.activities.map((a) => `- ${a}`).join("\n"));
 		const thoughts = thinking.thoughts.map((t) => t.content || t.summary).filter(Boolean).join("\n\n");
-		if (thoughts) parts.push(thoughts);
+		if (thoughts) parts.push(nestHeadings ? nestHeadingsInSource(thoughts, 2) : thoughts);
 		const body = parts.join("\n\n");
 		if (!body) return "";
 		return `<details>\n<summary>${durationLabel}</summary>\n\n${body}\n\n</details>\n\n`;
@@ -13961,7 +13886,7 @@
 			alert(i18n.t("Temporary chat could not be captured"));
 			return false;
 		}
-		const { conversationNodes } = processConversation(await fetchConversation(await getCurrentChatId()));
+		const { conversationNodes } = processConversation(await fetchConversation(await getCurrentChatId()), { canvasLabels: i18n.t });
 		copyToClipboard(standardizeLineBreaks(conversationNodes.map(({ message }) => transformMessage(message)).filter(Boolean).join("\n\n")));
 		return true;
 	}
@@ -14018,9 +13943,7 @@
 			if (item.type === "emphasis") return item.children;
 			return [item];
 		});
-		const result = toMarkdown(root);
-		if (result.startsWith("\\[") && input.startsWith("[")) return result.slice(1);
-		return result;
+		return toMarkdown(root, input);
 	}
 	function transformFootNotes(input, metadata) {
 		return input.replace(/【(\d+)†\((.+?)\)】/g, (match, citeIndex, _evidenceText) => {
@@ -14064,6 +13987,7 @@
 		return z(o(OpenDialog, { ...props }), document.body);
 	}
 	function OpenDialog({ onOpenChange, title, className, style, children }) {
+		const { i18n } = useTranslation();
 		const ref = _$1(null);
 		const titleId = V$1();
 		const mounted = _$1(true);
@@ -14080,7 +14004,7 @@
 		const onOpenChangeRef = _$1(onOpenChange);
 		onOpenChangeRef.current = onOpenChange;
 		const close = () => onOpenChangeRef.current(false);
-		p$1(() => {
+		p(() => {
 			const onBackdropClick = (e) => {
 				e.stopPropagation();
 				close();
@@ -14121,6 +14045,8 @@
 			ref,
 			className: `ce-root ce-dialog ${className ?? ""}`,
 			style,
+			lang: i18n.language,
+			dir: i18n.dir,
 			"aria-labelledby": titleId,
 			tabIndex: -1,
 			onCancel,
@@ -14160,6 +14086,64 @@
 		if (head.length === 0) return items;
 		const headIds = new Set(head.map((c) => c.id));
 		return [...head, ...items.filter((c) => !headIds.has(c.id))];
+	}
+	function useGMStorage(key, initialValue) {
+		const [storedValue, setStoredValue] = h(() => ScriptStorage.get(key) ?? initialValue);
+		return [storedValue, T$1((value) => {
+			setStoredValue(value);
+			ScriptStorage.set(key, value);
+		}, [key])];
+	}
+	function toMs(time) {
+		if (time == null) return 0;
+		if (typeof time === "number") return time * 1e3;
+		return new Date(time).getTime();
+	}
+	function getExportedTimes(format) {
+		const times = ScriptStorage.get(KEY_EXPORTED_UPDATE_TIMES_BY_FORMAT)?.[format];
+		if (times && typeof times === "object") return times;
+		const legacy = ScriptStorage.get(KEY_EXPORTED_UPDATE_TIMES);
+		return legacy && typeof legacy === "object" ? legacy : {};
+	}
+	function markExported(format, conversations) {
+		if (conversations.length === 0) return;
+		const times = { ...getExportedTimes(format) };
+		for (const conversation of conversations) {
+			const ms = toMs(conversation.update_time);
+			if (ms > (times[conversation.id] ?? 0)) times[conversation.id] = ms;
+		}
+		const byFormat = ScriptStorage.get("exporter:exported_update_times_by_format") ?? {};
+		ScriptStorage.set(KEY_EXPORTED_UPDATE_TIMES_BY_FORMAT, {
+			...byFormat,
+			[format]: times
+		});
+	}
+	function filterByExportStatus(conversations, status, format) {
+		if (status === "all") return conversations;
+		const times = getExportedTimes(format);
+		const isNew = (c) => !(c.id in times);
+		const isUpdated = (c) => c.id in times && times[c.id] < toMs(c.update_time);
+		if (status === "not_exported") return conversations.filter(isNew);
+		if (status === "updated") return conversations.filter(isUpdated);
+		return conversations.filter((c) => isNew(c) || isUpdated(c));
+	}
+	function collectConversations(files) {
+		const conversations = new Map();
+		for (const data of files) {
+			if (!Array.isArray(data)) continue;
+			for (const item of data) {
+				if (!item || typeof item !== "object" || !item.mapping || typeof item.mapping !== "object") continue;
+				const id = item.id ?? item.conversation_id;
+				if (typeof id !== "string") continue;
+				const existing = conversations.get(id);
+				if (existing && (existing.update_time ?? 0) >= (item.update_time ?? 0)) continue;
+				conversations.set(id, {
+					...item,
+					id
+				});
+			}
+		}
+		return [...conversations.values()];
 	}
 	function mitt_default(n) {
 		return {
@@ -14288,7 +14272,11 @@
 					requestObject.retries++;
 					if (requestObject.retries > MAX_RETRIES) {
 						console.warn(`[Exporter] "${name}" skipped after ${MAX_RETRIES} retries`);
-						this.skipped.push(name);
+						this.skipped.push({
+							id: requestObject.id,
+							name,
+							reason: error instanceof Error && error.message ? error.message : String(error)
+						});
 						waitMs = 0;
 					} else {
 						this.backoff = Math.min(this.backoff * this.backoffMultiplier, this.maxBackoff);
@@ -14316,7 +14304,6 @@
 			this.eventEmitter.emit("done", this.results);
 		}
 	};
-	_css(".ce-checkbox {\n    position: relative;\n    display: flex;\n    font-size: 16px;\n    vertical-align: middle;\n}\n\n.ce-checkbox * {\n    cursor: pointer;\n}\n\n.ce-checkbox[disabled] {\n    opacity: 0.7;\n}\n\n.ce-checkbox[disabled] * {\n    cursor: not-allowed;\n}\n\n.ce-checkbox input {\n    position: absolute;\n    opacity: 0;\n    width: 100%;\n    height: 100%;\n    top: 0;\n    left: 0;\n    margin: 0;\n    padding: 0;\n}\n\n.ce-checkbox-icon {\n    display: inline-flex;\n    align-items: center;\n    position: relative;\n    vertical-align: middle;\n    font-size: 1.5rem;\n}\n\n.ce-checkbox input:checked ~ svg {\n    color: var(--ce-accent);\n}\n\n.ce-checkbox-label {\n    margin-left: 0.5rem;\n    font-size: 1rem;\n    line-height: 1.5;\n}\n");
 	function FileCode() {
 		return o("svg", {
 			xmlns: "http://www.w3.org/2000/svg",
@@ -14558,14 +14545,15 @@
 			]
 		});
 	}
-	var CheckBox = ({ className, checked = false, disabled, label, onCheckedChange }) => {
+	_css(".ce-checkbox {\n    position: relative;\n    display: flex;\n    /* A gap, not a margin on the label: the label can set its own dir. */\n    column-gap: 0.5rem;\n    font-size: 16px;\n    vertical-align: middle;\n}\n\n.ce-checkbox * {\n    cursor: pointer;\n}\n\n.ce-checkbox[disabled] {\n    opacity: 0.7;\n}\n\n.ce-checkbox[disabled] * {\n    cursor: not-allowed;\n}\n\n.ce-checkbox input {\n    position: absolute;\n    opacity: 0;\n    width: 100%;\n    height: 100%;\n    top: 0;\n    inset-inline-start: 0;\n    margin: 0;\n    padding: 0;\n}\n\n.ce-checkbox-icon {\n    display: inline-flex;\n    align-items: center;\n    position: relative;\n    vertical-align: middle;\n    font-size: 1.5rem;\n}\n\n.ce-checkbox input:checked ~ svg {\n    color: var(--ce-accent);\n}\n\n.ce-checkbox-label {\n    font-size: 1rem;\n    line-height: 1.5;\n}\n");
+	var CheckBox = ({ className, checked = false, disabled, label, labelDir, onCheckedChange }) => {
 		const [isChecked, setChecked] = h(checked);
 		const onChange = (e) => {
 			const newValue = e.currentTarget.checked;
 			setChecked(newValue);
 			onCheckedChange?.(newValue);
 		};
-		p$1(() => {
+		p(() => {
 			setChecked(checked);
 		}, [checked]);
 		return o("label", {
@@ -14581,19 +14569,14 @@
 				}), isChecked ? o(IconCheckBoxChecked, {}) : o(IconCheckBox, {})]
 			}), o("span", {
 				className: "ce-checkbox-label",
+				dir: labelDir,
 				children: label
 			})]
 		});
 	};
-	function useGMStorage(key, initialValue) {
-		const [storedValue, setStoredValue] = h(() => ScriptStorage.get(key) ?? initialValue);
-		return [storedValue, T$1((value) => {
-			setStoredValue(value);
-			ScriptStorage.set(key, value);
-		}, [key])];
-	}
 	var defaultFormat = "ChatGPT-{title}";
 	var defaultExportAllLimit = 200;
+	var defaultImageMode = "embed";
 	var defaultExportMetaList = [{
 		name: "title",
 		value: "{title}"
@@ -14620,6 +14603,12 @@
 		setEnableThinking: (_) => {},
 		enableSources: true,
 		setEnableSources: (_) => {},
+		enablePromptHeadings: false,
+		setEnablePromptHeadings: (_) => {},
+		imageMode: defaultImageMode,
+		setImageMode: (_) => {},
+		enableFiles: false,
+		setEnableFiles: (_) => {},
 		exportAllLimit: defaultExportAllLimit,
 		setExportAllLimit: (_) => {},
 		resetDefault: () => {}
@@ -14634,6 +14623,9 @@
 		const [exportMetaList, setExportMetaList] = useGMStorage(KEY_META_LIST, defaultExportMetaList);
 		const [enableThinking, setEnableThinking] = useGMStorage(KEY_THINKING_ENABLED, false);
 		const [enableSources, setEnableSources] = useGMStorage(KEY_SOURCES_ENABLED, true);
+		const [enablePromptHeadings, setEnablePromptHeadings] = useGMStorage(KEY_PROMPT_HEADINGS_ENABLED, false);
+		const [imageMode, setImageMode] = useGMStorage(KEY_IMAGE_MODE, defaultImageMode);
+		const [enableFiles, setEnableFiles] = useGMStorage(KEY_FILES_ENABLED, false);
 		const [exportAllLimit, setExportAllLimit] = useGMStorage(KEY_EXPORT_ALL_LIMIT, defaultExportAllLimit);
 		const resetDefault = T$1(() => {
 			setFormat(defaultFormat);
@@ -14642,6 +14634,9 @@
 			setExportMetaList(defaultExportMetaList);
 			setEnableThinking(false);
 			setEnableSources(true);
+			setEnablePromptHeadings(false);
+			setImageMode(defaultImageMode);
+			setEnableFiles(false);
 			setExportAllLimit(defaultExportAllLimit);
 		}, [
 			setFormat,
@@ -14650,6 +14645,9 @@
 			setExportMetaList,
 			setEnableThinking,
 			setEnableSources,
+			setEnablePromptHeadings,
+			setImageMode,
+			setEnableFiles,
 			setExportAllLimit
 		]);
 		const value = F$1(() => ({
@@ -14671,6 +14669,12 @@
 			setEnableThinking,
 			enableSources,
 			setEnableSources,
+			enablePromptHeadings,
+			setEnablePromptHeadings,
+			imageMode,
+			setImageMode,
+			enableFiles,
+			setEnableFiles,
 			exportAllLimit,
 			setExportAllLimit,
 			resetDefault
@@ -14693,6 +14697,12 @@
 			setEnableThinking,
 			enableSources,
 			setEnableSources,
+			enablePromptHeadings,
+			setEnablePromptHeadings,
+			imageMode,
+			setImageMode,
+			enableFiles,
+			setEnableFiles,
 			exportAllLimit,
 			setExportAllLimit,
 			resetDefault
@@ -14714,11 +14724,49 @@
 			items: listCache.items.filter((c) => !ids.has(c.id))
 		};
 	}
-	var MAX_SKIPPED_SHOWN = 20;
-	function toMs(time) {
-		if (time == null) return 0;
-		if (typeof time === "number") return time * 1e3;
-		return new Date(time).getTime();
+	function reportTitle(report) {
+		if (report.abortedReason) return i18n.t("Export Stopped");
+		if (report.cancelled) return i18n.t("Export Cancelled");
+		return i18n.t("Export Complete");
+	}
+	function buildFailureReportTxt(report) {
+		const lines = [
+			reportTitle(report),
+			...report.abortedReason ? [i18n.t("Export Stopped Reason", { error: report.abortedReason })] : [],
+			"",
+			i18n.t("Export Report Total", { n: report.total }),
+			i18n.t("Export Report Succeeded", { n: report.succeeded }),
+			i18n.t("Export Report Failed", { n: report.failed.length }),
+			...report.skippedFiles.length > 0 ? [i18n.t("Export Report Files Skipped", { n: report.skippedFiles.length })] : []
+		];
+		if (report.failed.length > 0) {
+			lines.push("", i18n.t("Export Report Failed Records"));
+			for (const item of report.failed) lines.push(`- ${i18n.t("Export Report Title Label")}: ${item.title}`, `  ${i18n.t("Export Report Id Label")}: ${item.id || "—"}`, `  ${i18n.t("Export Report Reason Label")}: ${item.reason}`);
+		}
+		if (report.skippedFiles.length > 0) {
+			lines.push("", i18n.t("Export Report Files Skipped Records"));
+			for (const item of report.skippedFiles) lines.push(`- ${i18n.t("Export Report File Label")}: ${item.fileName}`, `  ${i18n.t("Export Report Title Label")}: ${item.title}`, `  ${i18n.t("Export Report Id Label")}: ${item.conversationId || "—"}`, `  ${i18n.t("Export Report Reason Label")}: ${item.reason}`);
+		}
+		return lines.join("\n");
+	}
+	function downloadFailureReport(report, format) {
+		const stamp = timestamp();
+		if (format === "json") {
+			const payload = {
+				format: report.format,
+				completedAt: report.completedAt,
+				total: report.total,
+				succeeded: report.succeeded,
+				failedCount: report.failed.length,
+				...report.abortedReason ? { abortedReason: report.abortedReason } : {},
+				...report.cancelled ? { cancelled: true } : {},
+				failures: report.failed,
+				...report.skippedFiles.length > 0 ? { skippedFiles: report.skippedFiles } : {}
+			};
+			downloadFile(`chatgpt-export-failures-${stamp}.json`, "application/json", JSON.stringify(payload, null, 2));
+			return;
+		}
+		downloadFile(`chatgpt-export-failures-${stamp}.txt`, "text/plain;charset=utf-8", buildFailureReportTxt(report));
 	}
 	function chunkArray(arr, size) {
 		const result = [];
@@ -14731,27 +14779,16 @@
 		if (Number.isNaN(ms) || ms === 0) return "—";
 		const d = new Date(ms);
 		const diffDays = Math.floor((Date.now() - ms) / 864e5);
-		if (diffDays === 0) return "Today";
-		if (diffDays === 1) return "Yesterday";
-		return d.toLocaleDateString(void 0, {
+		const locale = i18n.language;
+		if (diffDays === 0 || diffDays === 1) {
+			const text = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(diffDays === 0 ? 0 : -1, "day");
+			return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+		}
+		return d.toLocaleDateString(locale, {
 			year: "numeric",
 			month: "short",
 			day: "numeric"
 		});
-	}
-	function getExportedUpdateTimes() {
-		const stored = ScriptStorage.get(KEY_EXPORTED_UPDATE_TIMES);
-		if (stored && typeof stored === "object") return stored;
-		return {};
-	}
-	function markExported(conversations) {
-		if (conversations.length === 0) return;
-		const map = getExportedUpdateTimes();
-		for (const c of conversations) {
-			const ms = toMs(c.update_time);
-			if (ms > (map[c.id] ?? 0)) map[c.id] = ms;
-		}
-		ScriptStorage.set(KEY_EXPORTED_UPDATE_TIMES, map);
 	}
 	function textSearch(title, query) {
 		const q = query.trim();
@@ -14781,8 +14818,7 @@
 					className: "ce-select",
 					value: selected ?? "",
 					onChange: (e) => {
-						const val = e.currentTarget.value;
-						setSelected(val || null);
+						setSelected(e.currentTarget.value || null);
 					},
 					children: [o("option", {
 						value: "",
@@ -14795,7 +14831,7 @@
 			})]
 		});
 	};
-	var ConversationSelect = ({ conversations, selected, setSelected, disabled, loading, error }) => {
+	var ConversationSelect = ({ conversations, selected, setSelected, disabled, loading, error, exportType }) => {
 		const { t } = useTranslation();
 		const [query, setQuery] = h("");
 		const lastClickedIndex = _$1(-1);
@@ -14821,11 +14857,12 @@
 		const allFilteredSelected = filtered.length > 0 && filtered.every((c) => selected.some((x) => x.id === c.id));
 		const selectByExportStatus = T$1((status) => {
 			lastClickedIndex.current = -1;
-			const exportedMap = getExportedUpdateTimes();
-			if (status === "all") setSelected(filtered);
-			else if (status === "not_exported") setSelected(filtered.filter((c) => !(c.id in exportedMap)));
-			else setSelected(filtered.filter((c) => c.id in exportedMap && exportedMap[c.id] < toMs(c.update_time)));
-		}, [filtered, setSelected]);
+			setSelected(filterByExportStatus(filtered, status, exportType));
+		}, [
+			filtered,
+			setSelected,
+			exportType
+		]);
 		return o(k$1, { children: [
 			o("input", {
 				type: "search",
@@ -14866,7 +14903,7 @@
 							className: "ce-select ce-toolbar-status",
 							disabled: disabled || filtered.length === 0,
 							value: "",
-							title: "Select conversations by export status",
+							title: t("Select by Export Status"),
 							onChange: (e) => {
 								const val = e.currentTarget.value;
 								if (val) selectByExportStatus(val);
@@ -14888,6 +14925,10 @@
 								o("option", {
 									value: "updated",
 									children: t("Select Updated")
+								}),
+								o("option", {
+									value: "not_exported_or_updated",
+									children: t("Select Not Exported or Updated")
 								})
 							]
 						}),
@@ -14918,7 +14959,11 @@
 								setSortDir("asc");
 							}
 						},
-						children: ["Title ", sortField === "title" ? sortDir === "asc" ? "↑" : "↓" : "↕"]
+						children: [
+							t("List Column Title"),
+							" ",
+							sortField === "title" ? sortDir === "asc" ? "↑" : "↓" : "↕"
+						]
 					}),
 					o("button", {
 						className: `ce-list-header-cell${sortField === "create_time" ? " ce-list-header-cell-active" : ""}`,
@@ -14929,7 +14974,11 @@
 								setSortDir("desc");
 							}
 						},
-						children: ["Created ", sortField === "create_time" ? sortDir === "asc" ? "↑" : "↓" : "↕"]
+						children: [
+							t("List Column Created"),
+							" ",
+							sortField === "create_time" ? sortDir === "asc" ? "↑" : "↓" : "↕"
+						]
 					}),
 					o("button", {
 						className: `ce-list-header-cell${sortField === "update_time" ? " ce-list-header-cell-active" : ""}`,
@@ -14940,7 +14989,11 @@
 								setSortDir("desc");
 							}
 						},
-						children: ["Updated ", sortField === "update_time" ? sortDir === "asc" ? "↑" : "↓" : "↕"]
+						children: [
+							t("List Column Updated"),
+							" ",
+							sortField === "update_time" ? sortDir === "asc" ? "↑" : "↓" : "↕"
+						]
 					})
 				]
 			}),
@@ -14980,6 +15033,7 @@
 							children: [
 								o(CheckBox, {
 									label: c.title,
+									labelDir: "auto",
 									disabled,
 									checked: isSelected,
 									onCheckedChange: (checked) => {
@@ -14988,17 +15042,17 @@
 								}),
 								c.is_starred && o("span", {
 									className: "ce-starred",
-									title: "Starred",
+									title: t("Starred"),
 									children: "★"
 								}),
 								o("span", {
 									className: `ce-select-item-meta${sortField === "create_time" ? " ce-select-item-meta-active" : ""}`,
-									title: `Created: ${c.create_time ?? "—"}`,
+									title: t("Created Time", { time: c.create_time ?? "—" }),
 									children: formatConvDate(c.create_time)
 								}),
 								o("span", {
 									className: `ce-select-item-meta${sortField === "update_time" ? " ce-select-item-meta-active" : ""}`,
-									title: `Updated: ${c.update_time ?? "—"}`,
+									title: t("Updated Time", { time: c.update_time ?? "—" }),
 									children: formatConvDate(c.update_time)
 								})
 							]
@@ -15014,31 +15068,46 @@
 	};
 	var DialogContent = ({ format, onClose }) => {
 		const { t } = useTranslation();
-		const { enableMeta, exportMetaList, exportAllLimit } = useSettingContext();
+		const { enableMeta, exportMetaList, exportAllLimit, imageMode } = useSettingContext();
 		const metaList = F$1(() => enableMeta ? exportMetaList : [], [enableMeta, exportMetaList]);
 		const exportAllOptions = F$1(() => [
 			{
 				label: "Markdown",
-				callback: exportAllToMarkdown
+				callback: exportAllToMarkdown,
+				folder: true
 			},
 			{
 				label: "HTML",
-				callback: exportAllToHtml
+				callback: exportAllToHtml,
+				folder: true
 			},
 			{
 				label: "JSON",
-				callback: exportAllToOfficialJson
+				callback: exportAllToOfficialJson,
+				folder: false
 			},
 			{
 				label: "JSON (ZIP)",
-				callback: exportAllToJson
+				callback: exportAllToJson,
+				folder: true
+			},
+			{
+				label: "TavernAI JSONL (ZIP)",
+				callback: exportAllToTavern,
+				folder: true
 			}
 		], []);
 		const fileInputRef = _$1(null);
 		const [exportSource, setExportSource] = h("API");
 		const [apiConversations, setApiConversations] = h([]);
 		const [localConversations, setLocalConversations] = h([]);
-		const conversations = exportSource === "API" ? apiConversations : localConversations;
+		const [hiddenConversations, setHiddenConversations] = h([]);
+		const allApiConversations = F$1(() => {
+			if (hiddenConversations.length === 0) return apiConversations;
+			const ids = new Set(apiConversations.map((c) => c.id));
+			return [...apiConversations, ...hiddenConversations.filter((c) => !ids.has(c.id))];
+		}, [apiConversations, hiddenConversations]);
+		const conversations = exportSource === "API" ? allApiConversations : localConversations;
 		const [projects, setProjects] = h([]);
 		const [selectedProjectId, setSelectedProjectId] = h(null);
 		const [projectsLoading, setProjectsLoading] = h(false);
@@ -15048,6 +15117,10 @@
 		const [processing, setProcessing] = h(false);
 		const [selected, setSelected] = h([]);
 		const [exportType, setExportType] = h(exportAllOptions[0].label);
+		const [saveToFolder, setSaveToFolder] = useGMStorage(KEY_EXPORT_TO_FOLDER, false);
+		const folderAvailable = F$1(() => canSaveToFolder(), []) && !!exportAllOptions.find((o) => o.label === exportType)?.folder;
+		const toFolder = folderAvailable && saveToFolder;
+		const targetRef = _$1({ kind: "zip" });
 		const disabled = processing || selected.length === 0;
 		const [hasMore, setHasMore] = h(false);
 		const [loadingMore, setLoadingMore] = h(false);
@@ -15068,23 +15141,33 @@
 		const batchIndexRef = _$1(0);
 		const totalBatchesRef = _$1(0);
 		const cancelledRef = _$1(false);
-		const skippedRef = _$1([]);
+		const exportStatsRef = _$1({
+			total: 0,
+			succeeded: 0,
+			failed: [],
+			skippedFiles: []
+		});
+		const [exportReport, setExportReport] = h(null);
 		const fetchGenRef = _$1(0);
-		const onUpload = T$1((e) => {
-			const file = e.target?.files?.[0];
-			if (!file) return;
-			const fileReader = new FileReader();
-			fileReader.onload = () => {
-				const data = JSON.parse(fileReader.result);
-				if (!Array.isArray(data)) {
-					alert(t("Invalid File Format"));
-					return;
+		const onUpload = T$1(async (e) => {
+			const input = e.target;
+			const files = Array.from(input.files ?? []).sort((a, b) => a.name.localeCompare(b.name));
+			input.value = "";
+			if (!files.length) return;
+			const conversations = collectConversations(await Promise.all(files.map(async (file) => {
+				try {
+					return JSON.parse(await file.text());
+				} catch {
+					return null;
 				}
-				setSelected([]);
-				setExportSource("Local");
-				setLocalConversations(data);
-			};
-			fileReader.readAsText(file);
+			})));
+			if (!conversations.length) {
+				alert(t("Invalid File Format"));
+				return;
+			}
+			setSelected([]);
+			setExportSource("Local");
+			setLocalConversations(conversations);
 		}, [t]);
 		const startApiBatch = T$1((chunk) => {
 			requestQueue.clear();
@@ -15092,6 +15175,7 @@
 				const entry = conversationCache.get(id);
 				const cached = entry && entry.updateTime === update_time ? entry.conversation : void 0;
 				requestQueue.add({
+					id,
 					name: title,
 					cached: !!cached,
 					request: async () => {
@@ -15103,13 +15187,17 @@
 								conversation
 							});
 						}
-						return exportType === "JSON" ? conversation : withImageAssets(conversation);
+						return exportType === "JSON" || exportType === "TavernAI JSONL (ZIP)" || imageMode === "omit" && (exportType === "Markdown" || exportType === "JSON (ZIP)") ? conversation : withImageAssets(conversation);
 					}
 				});
 			});
 			requestQueue.start();
-		}, [requestQueue, exportType]);
-		p$1(() => {
+		}, [
+			requestQueue,
+			exportType,
+			imageMode
+		]);
+		p(() => {
 			const off = requestQueue.on("progress", (prog) => {
 				setProcessing(true);
 				setProgress({
@@ -15123,7 +15211,7 @@
 			});
 			return () => off();
 		}, [requestQueue]);
-		p$1(() => {
+		p(() => {
 			const off = archiveQueue.on("progress", (prog) => {
 				setProcessing(true);
 				setProgress({
@@ -15135,7 +15223,7 @@
 			});
 			return () => off();
 		}, [archiveQueue]);
-		p$1(() => {
+		p(() => {
 			const off = deleteQueue.on("progress", (prog) => {
 				setProcessing(true);
 				setProgress({
@@ -15147,53 +15235,108 @@
 			});
 			return () => off();
 		}, [deleteQueue]);
-		p$1(() => {
+		const exportBatch = T$1(async (conversations, partIndex, totalParts) => {
+			const callback = exportAllOptions.find((o) => o.label === exportType)?.callback;
+			if (!callback || conversations.length === 0) return {
+				succeeded: [],
+				failed: []
+			};
+			const target = targetRef.current;
+			const fileNameFormat = target.kind === "folder" ? withChatId(format) : format;
+			let result;
+			try {
+				result = await callback(fileNameFormat, conversations, metaList, selectedProject?.display.name, partIndex, totalParts, target);
+			} catch (err) {
+				const reason = formatExportError(err);
+				console.error("Export batch failed:", err);
+				return {
+					succeeded: [],
+					failed: conversations.map((c) => ({
+						id: c.id || "",
+						title: c.title || "Untitled",
+						reason
+					})),
+					abortedByFatalError: reason
+				};
+			}
+			if (result.succeeded.length > 0) markExported(exportType, result.succeeded);
+			return result;
+		}, [
+			exportAllOptions,
+			exportType,
+			format,
+			metaList,
+			selectedProject
+		]);
+		const finishExport = T$1((cancelled = false) => {
+			cancelledRef.current = false;
+			setProcessing(false);
+			exportingRef.current = false;
+			const stats = exportStatsRef.current;
+			const report = {
+				total: stats.total,
+				succeeded: stats.succeeded,
+				failed: [...stats.failed],
+				skippedFiles: [...stats.skippedFiles],
+				abortedReason: stats.abortedReason,
+				cancelled,
+				format: exportType,
+				completedAt: new Date().toISOString()
+			};
+			setExportReport(report);
+			if (report.failed.length > 0 || report.skippedFiles.length > 0 || report.abortedReason) console.warn("[Exporter] Export finished with issues:", report);
+		}, [exportType]);
+		p(() => {
 			const off = requestQueue.on("done", async (results) => {
 				if (cancelledRef.current) {
-					cancelledRef.current = false;
-					setProcessing(false);
-					exportingRef.current = false;
+					finishExport(true);
 					return;
 				}
 				const batchIdx = batchIndexRef.current;
 				const totalBatches = totalBatchesRef.current;
 				const partIndex = batchIdx + 1;
-				const callback = exportAllOptions.find((o) => o.label === exportType)?.callback;
-				if (callback && results.length > 0) {
-					await callback(format, results, metaList, selectedProject?.display.name, partIndex, totalBatches);
-					markExported(results);
+				const fetchFailures = requestQueue.getSkipped().map((item) => ({
+					id: item.id ?? "",
+					title: item.name || "Untitled",
+					reason: item.reason
+				}));
+				exportStatsRef.current.failed.push(...fetchFailures);
+				const batchResult = await exportBatch(results, partIndex, totalBatches);
+				exportStatsRef.current.succeeded += batchResult.succeeded.length;
+				exportStatsRef.current.failed.push(...batchResult.failed);
+				exportStatsRef.current.skippedFiles.push(...batchResult.skippedFiles ?? []);
+				if (batchResult.abortedByFatalError) {
+					exportStatsRef.current.abortedReason = batchResult.abortedByFatalError;
+					finishExport();
+					return;
 				}
-				skippedRef.current.push(...requestQueue.getSkipped());
+				if (cancelledRef.current) {
+					finishExport(true);
+					return;
+				}
 				if (partIndex < totalBatches) {
 					await sleep(400);
+					if (cancelledRef.current) {
+						finishExport(true);
+						return;
+					}
 					batchIndexRef.current++;
 					const nextChunk = pendingBatchesRef.current[batchIndexRef.current];
 					if (nextChunk) startApiBatch(nextChunk);
-				} else {
-					setProcessing(false);
-					const skipped = skippedRef.current;
-					if (skipped.length > 0) {
-						const shown = skipped.slice(0, MAX_SKIPPED_SHOWN).map((name) => `- ${name}`);
-						if (skipped.length > MAX_SKIPPED_SHOWN) shown.push("- …");
-						alert(`${t("Export Skipped Message", { n: skipped.length })}\n\n${shown.join("\n")}`);
-					}
-				}
+				} else finishExport();
 			});
 			return () => off();
 		}, [
 			requestQueue,
-			exportAllOptions,
-			exportType,
-			format,
-			metaList,
+			exportBatch,
 			startApiBatch,
-			selectedProject,
-			t
+			finishExport
 		]);
-		p$1(() => {
+		p(() => {
 			const off = archiveQueue.on("done", () => {
 				setProcessing(false);
 				setApiConversations((prev) => prev.filter((c) => !selected.some((s) => s.id === c.id)));
+				setHiddenConversations((prev) => prev.filter((c) => !selected.some((s) => s.id === c.id)));
 				dropFromListCache(selected);
 				setSelected([]);
 				alert(t("Conversation Archived Message"));
@@ -15204,10 +15347,11 @@
 			selected,
 			t
 		]);
-		p$1(() => {
+		p(() => {
 			const off = deleteQueue.on("done", () => {
 				setProcessing(false);
 				setApiConversations((prev) => prev.filter((c) => !selected.some((s) => s.id === c.id)));
+				setHiddenConversations((prev) => prev.filter((c) => !selected.some((s) => s.id === c.id)));
 				dropFromListCache(selected);
 				setSelected([]);
 				alert(t("Conversation Deleted Message"));
@@ -15231,7 +15375,13 @@
 		const exportAllFromApi = T$1(() => {
 			if (disabled) return;
 			cancelledRef.current = false;
-			skippedRef.current = [];
+			setExportReport(null);
+			exportStatsRef.current = {
+				total: selected.length,
+				succeeded: 0,
+				failed: [],
+				skippedFiles: []
+			};
 			const chunks = chunkArray(selected, 100);
 			pendingBatchesRef.current = chunks;
 			batchIndexRef.current = 0;
@@ -15254,33 +15404,88 @@
 		]);
 		const exportAllFromLocal = T$1(async () => {
 			if (disabled) return;
+			cancelledRef.current = false;
+			setExportReport(null);
 			const results = localConversations.filter((c) => selected.some((s) => s.id === c.id));
-			const callback = exportAllOptions.find((o) => o.label === exportType)?.callback;
-			if (!callback) return;
+			exportStatsRef.current = {
+				total: results.length,
+				succeeded: 0,
+				failed: [],
+				skippedFiles: []
+			};
 			const chunks = chunkArray(results, 100);
 			setProcessing(true);
+			let processedCount = 0;
 			for (let i = 0; i < chunks.length; i++) {
-				await callback(format, chunks[i], metaList, selectedProject?.display.name, i + 1, chunks.length);
-				markExported(chunks[i]);
+				if (cancelledRef.current) {
+					finishExport(true);
+					return;
+				}
+				setProgress({
+					total: results.length,
+					completed: processedCount,
+					currentName: chunks[i][0]?.title || "",
+					currentStatus: "processing",
+					rateLimitWaitSecs: void 0,
+					batchIndex: i,
+					totalBatches: chunks.length
+				});
+				const batchResult = await exportBatch(chunks[i], i + 1, chunks.length);
+				exportStatsRef.current.succeeded += batchResult.succeeded.length;
+				exportStatsRef.current.failed.push(...batchResult.failed);
+				exportStatsRef.current.skippedFiles.push(...batchResult.skippedFiles ?? []);
+				processedCount += chunks[i].length;
+				setProgress({
+					total: results.length,
+					completed: processedCount,
+					currentName: chunks[i][chunks[i].length - 1]?.title || "",
+					currentStatus: "processing",
+					rateLimitWaitSecs: void 0,
+					batchIndex: i,
+					totalBatches: chunks.length
+				});
+				if (batchResult.abortedByFatalError) {
+					exportStatsRef.current.abortedReason = batchResult.abortedByFatalError;
+					break;
+				}
 				if (i < chunks.length - 1) await sleep(400);
 			}
-			setProcessing(false);
+			finishExport();
 		}, [
 			disabled,
 			selected,
 			localConversations,
-			exportAllOptions,
-			exportType,
-			format,
-			metaList,
-			selectedProject
+			exportBatch,
+			finishExport
 		]);
-		const exportAll = F$1(() => {
-			return exportSource === "API" ? exportAllFromApi : exportAllFromLocal;
+		const exportAll = T$1(async () => {
+			if (disabled) return;
+			targetRef.current = { kind: "zip" };
+			if (toFolder) {
+				let directory;
+				try {
+					directory = await pickExportFolder();
+				} catch (err) {
+					console.error("Folder picker failed:", err);
+					alert(t("Export Failed", { error: err instanceof Error ? err.message : String(err) }));
+					return;
+				}
+				if (!directory) return;
+				targetRef.current = {
+					kind: "folder",
+					directory,
+					session: createFolderExportSession()
+				};
+			}
+			if (exportSource === "API") exportAllFromApi();
+			else await exportAllFromLocal();
 		}, [
+			disabled,
+			toFolder,
 			exportSource,
 			exportAllFromApi,
-			exportAllFromLocal
+			exportAllFromLocal,
+			t
 		]);
 		const deleteAll = T$1(() => {
 			if (disabled) return;
@@ -15316,7 +15521,7 @@
 			archiveQueue,
 			t
 		]);
-		p$1(() => {
+		p(() => {
 			const genRef = fetchGenRef;
 			return () => {
 				exportingRef.current = false;
@@ -15330,24 +15535,38 @@
 			archiveQueue,
 			deleteQueue
 		]);
-		p$1(() => {
+		p(() => {
 			exportingRef.current = processing;
 		}, [processing]);
-		p$1(() => {
+		p(() => {
 			setProjectsLoading(true);
 			fetchProjects().then(setProjects).catch((err) => console.error("Error fetching projects:", err)).finally(() => setProjectsLoading(false));
 		}, []);
-		p$1(() => {
+		p(() => {
 			const gen = ++fetchGenRef.current;
 			const alive = () => gen === fetchGenRef.current;
 			setSelected([]);
+			setHiddenConversations([]);
+			const loadHiddenProjectConversations = async (mainIds) => {
+				const projects = await fetchProjects();
+				if (!alive()) return;
+				await fetchHiddenProjectConversations(projects, (id) => mainIds.has(id), exportAllLimit, (batch) => {
+					if (alive()) setHiddenConversations((prev) => [...prev, ...batch]);
+				});
+			};
 			const cache = selectedProjectId === null && listCache?.limit === exportAllLimit ? listCache : null;
 			if (cache) {
 				setApiConversations(cache.items);
 				setHasMore(cache.hasMore);
 				setTotalAvailable(cache.total);
 				setError("");
-				setLoading(false);
+				setLoading(true);
+				loadHiddenProjectConversations(new Set(cache.items.map((c) => c.id))).catch((err) => {
+					console.error("Error fetching project conversations:", err);
+					if (alive()) setError(describeListLoadError(err));
+				}).finally(() => {
+					if (alive()) setLoading(false);
+				});
 				refreshConversationList(cache.items, (offset, limit) => fetchConversationsPage(null, offset, limit), 100, exportAllLimit).then(({ head, total }) => {
 					if (listCache) listCache = {
 						...listCache,
@@ -15377,13 +15596,14 @@
 			}, (error) => {
 				loadFailed = true;
 				if (alive()) setError(describeListLoadError(error));
-			}).then((items) => {
+			}).then(async (items) => {
 				if (selectedProjectId === null && items.length > 0 && !loadFailed) listCache = {
 					limit: exportAllLimit,
 					items,
 					hasMore: loadedHasMore,
 					total: null
 				};
+				if (selectedProjectId === null && !loadFailed && alive()) await loadHiddenProjectConversations(new Set(items.map((c) => c.id)));
 			}).catch((err) => {
 				if (!alive()) return;
 				console.error("Error fetching conversations:", err);
@@ -15435,13 +15655,13 @@
 				setProbeStatus("error");
 			}
 		}, []);
-		const probeLabel = probeStatus === "testing" ? "⏳ Testing…" : probeStatus === "ok" ? "✅ API ready" : probeStatus === "rate_limited" ? `🚫 Rate limited${probeRetryAfterSecs != null ? ` · wait ${probeRetryAfterSecs}s` : ""}` : probeStatus === "error" ? "⚠️ Error" : null;
+		const probeLabel = probeStatus === "testing" ? `⏳ ${t("Test API Testing")}` : probeStatus === "ok" ? `✅ ${t("Test API Ready")}` : probeStatus === "rate_limited" ? `🚫 ${probeRetryAfterSecs != null ? t("Test API Rate Limited Wait", { n: probeRetryAfterSecs }) : t("Test API Rate Limited")}` : probeStatus === "error" ? `⚠️ ${t("Error")}` : null;
 		return o(k$1, { children: [
 			o("div", {
 				className: "ce-export-source",
 				children: [
 					t("Export from official export file"),
-					" (conversations.json)\xA0",
+					" (conversations*.json)\xA0",
 					o("div", {
 						className: "ce-hstack",
 						children: [exportSource === "API" && o("button", {
@@ -15452,12 +15672,12 @@
 								whiteSpace: "nowrap"
 							},
 							disabled: probeStatus === "testing" || processing,
-							title: Object.keys(probeHeaders).length > 0 ? `Rate-limit headers: ${JSON.stringify(probeHeaders)}` : "Check if the API is currently rate-limiting requests",
+							title: Object.keys(probeHeaders).length > 0 ? t("Test API Headers", { headers: JSON.stringify(probeHeaders) }) : t("Test API Description"),
 							onClick: runProbe,
-							children: probeLabel ?? "Test API"
+							children: probeLabel ?? t("Test API")
 						}), exportSource === "API" && o("button", {
 							className: "ce-icon-button",
-							"aria-label": "Upload",
+							"aria-label": t("Export from official export file"),
 							onClick: () => fileInputRef.current?.click(),
 							children: o(IconUpload, { className: "ce-icon" })
 						})]
@@ -15467,6 +15687,7 @@
 			o("input", {
 				type: "file",
 				accept: "application/json",
+				multiple: true,
 				hidden: true,
 				ref: fileInputRef,
 				onChange: onUpload
@@ -15484,7 +15705,8 @@
 				setSelected,
 				disabled: processing,
 				loading,
-				error
+				error,
+				exportType
 			}),
 			exportSource === "API" && !loading && !processing && hasMore && o("div", {
 				className: "ce-load-more",
@@ -15511,48 +15733,75 @@
 			}),
 			o("div", {
 				className: "ce-action-bar",
-				children: [
-					o("select", {
-						className: "ce-select",
-						disabled: processing,
-						value: exportType,
-						onChange: (e) => setExportType(e.currentTarget.value),
-						children: exportAllOptions.map(({ label }) => o("option", {
-							value: label,
-							children: label
-						}, t(label)))
-					}),
-					o("div", { className: "ce-spacer" }),
-					o("button", {
-						className: "ce-button ce-button-red",
-						disabled: disabled || exportSource === "Local",
-						onClick: archiveAll,
-						children: t("Archive")
-					}),
-					o("button", {
-						className: "ce-button ce-button-red",
-						disabled: disabled || exportSource === "Local",
-						onClick: deleteAll,
-						children: t("Delete")
-					}),
-					o("button", {
-						className: "ce-button ce-button-green",
-						disabled,
-						onClick: exportAll,
-						children: t("Export")
-					})
-				]
+				children: [o("select", {
+					className: "ce-select",
+					disabled: processing,
+					value: exportType,
+					onChange: (e) => setExportType(e.currentTarget.value),
+					children: exportAllOptions.map(({ label }) => o("option", {
+						value: label,
+						children: label
+					}, t(label)))
+				}), o("div", {
+					className: "ce-action-buttons",
+					children: [
+						o("button", {
+							className: "ce-button ce-button-red",
+							disabled: disabled || exportSource === "Local",
+							onClick: archiveAll,
+							children: t("Archive")
+						}),
+						o("button", {
+							className: "ce-button ce-button-red",
+							disabled: disabled || exportSource === "Local",
+							onClick: deleteAll,
+							children: t("Delete")
+						}),
+						o("button", {
+							className: "ce-button ce-button-green",
+							disabled,
+							onClick: exportAll,
+							children: t("Export")
+						})
+					]
+				})]
 			}),
-			totalBatches > 1 && !processing && o("p", {
+			folderAvailable && o("div", {
+				className: "ce-folder-option",
+				children: [o(CheckBox, {
+					label: t("Save to Folder"),
+					checked: saveToFolder,
+					disabled: processing,
+					onCheckedChange: setSaveToFolder
+				}), o("span", {
+					className: "ce-help",
+					children: [o("button", {
+						type: "button",
+						className: "ce-help-trigger",
+						"aria-label": t("Save to Folder"),
+						"aria-describedby": "ce-folder-option-help",
+						children: "?"
+					}), o("span", {
+						id: "ce-folder-option-help",
+						role: "tooltip",
+						className: "ce-help-tooltip",
+						children: t("Save to Folder Description")
+					})]
+				})]
+			}),
+			totalBatches > 1 && !processing && !toFolder && o("p", {
 				className: "ce-batch-note",
-				children: `${totalBatches} downloads \u00B7 100 conversations each`
+				children: t("Batch Note", {
+					n: totalBatches,
+					size: 100
+				})
 			}),
 			processing && o(k$1, { children: [o("div", {
 				className: "ce-progress-header",
 				children: [
 					o("span", {
 						className: "ce-progress-name",
-						children: progress.currentStatus === "rate_limited" ? `⏳ Rate limited — waiting ${progress.rateLimitWaitSecs ?? "…"}s` : progress.currentName
+						children: progress.currentStatus === "rate_limited" ? `⏳ ${t("Export Rate Limited Wait", { n: progress.rateLimitWaitSecs ?? "…" })}` : progress.currentName
 					}),
 					o("span", {
 						className: "ce-progress-count",
@@ -15565,7 +15814,7 @@
 							padding: "3px 10px",
 							height: "auto"
 						},
-						title: "Stop the export — any batches already downloaded are kept",
+						title: t("Stop Export Hint"),
 						onClick: cancelExport,
 						children: t("Cancel")
 					})
@@ -15577,10 +15826,109 @@
 					style: { width: `${progress.total > 0 ? progress.completed / progress.total * 100 : 0}%` }
 				})
 			})] }),
+			!processing && exportReport && o("div", {
+				className: "ce-export-report",
+				role: "status",
+				children: [
+					o("div", {
+						className: "ce-export-report-header",
+						children: [o("span", {
+							className: "ce-export-report-title",
+							children: reportTitle(exportReport)
+						}), o("button", {
+							className: "ce-icon-button",
+							"aria-label": t("Close"),
+							onClick: () => setExportReport(null),
+							children: o(IconCross, {})
+						})]
+					}),
+					exportReport.abortedReason && o("div", {
+						className: "ce-export-report-warning",
+						children: t("Export Stopped Reason", { error: exportReport.abortedReason })
+					}),
+					o("div", {
+						className: "ce-export-report-stats",
+						children: [
+							o("span", { children: t("Export Report Total", { n: exportReport.total }) }),
+							o("span", { children: t("Export Report Succeeded", { n: exportReport.succeeded }) }),
+							o("span", { children: t("Export Report Failed", { n: exportReport.failed.length }) }),
+							exportReport.skippedFiles.length > 0 && o("span", { children: t("Export Report Files Skipped", { n: exportReport.skippedFiles.length }) })
+						]
+					}),
+					exportReport.failed.length === 0 && !exportReport.abortedReason && !exportReport.cancelled && o("div", {
+						className: "ce-export-report-ok",
+						children: t("Export Report All Succeeded", { n: exportReport.succeeded })
+					}),
+					exportReport.failed.length > 0 && o(k$1, { children: [o("div", {
+						className: "ce-export-report-failures-title",
+						children: t("Export Report Failed Records")
+					}), o("ul", {
+						className: "ce-export-report-list",
+						children: exportReport.failed.map((item) => o("li", {
+							className: "ce-export-report-item",
+							children: [
+								o("div", { children: [
+									t("Export Report Title Label"),
+									": ",
+									item.title
+								] }),
+								o("div", { children: [
+									t("Export Report Id Label"),
+									": ",
+									item.id || "—"
+								] }),
+								o("div", { children: [
+									t("Export Report Reason Label"),
+									": ",
+									item.reason
+								] })
+							]
+						}, `${item.id}|${item.title}|${item.reason}`))
+					})] }),
+					exportReport.skippedFiles.length > 0 && o(k$1, { children: [o("div", {
+						className: "ce-export-report-failures-title",
+						children: t("Export Report Files Skipped Records")
+					}), o("ul", {
+						className: "ce-export-report-list",
+						children: exportReport.skippedFiles.map((item) => o("li", {
+							className: "ce-export-report-item",
+							children: [
+								o("div", { children: [
+									t("Export Report File Label"),
+									": ",
+									item.fileName
+								] }),
+								o("div", { children: [
+									t("Export Report Title Label"),
+									": ",
+									item.title
+								] }),
+								o("div", { children: [
+									t("Export Report Reason Label"),
+									": ",
+									item.reason
+								] })
+							]
+						}, `${item.conversationId}|${item.fileName}|${item.reason}`))
+					})] }),
+					(exportReport.failed.length > 0 || exportReport.skippedFiles.length > 0) && o("div", {
+						className: "ce-export-report-actions",
+						children: [o("button", {
+							className: "ce-button ce-button-neutral",
+							onClick: () => downloadFailureReport(exportReport, "json"),
+							children: t("Download Failures JSON")
+						}), o("button", {
+							className: "ce-button ce-button-neutral",
+							onClick: () => downloadFailureReport(exportReport, "txt"),
+							children: t("Download Failures TXT")
+						})]
+					})
+				]
+			}),
 			processing ? o("button", {
 				className: "ce-icon-button ce-close-button",
-				"aria-label": "Export in progress",
-				title: "Click Cancel to stop the export",
+				"aria-label": t("Export In Progress"),
+				title: t("Close During Export Hint"),
 				style: {
 					cursor: "not-allowed",
 					opacity: .25
@@ -15588,7 +15936,7 @@
 				children: o(IconCross, {})
 			}) : o("button", {
 				className: "ce-icon-button ce-close-button",
-				"aria-label": "Close",
+				"aria-label": t("Close"),
 				onClick: onClose,
 				children: o(IconCross, {})
 			})
@@ -15618,6 +15966,7 @@
 	var ALIGN_OFFSET = -64;
 	var VIEWPORT_PADDING = 8;
 	function HoverCard({ open, onOpenChange, keepMounted, isMobile, width, trigger, children }) {
+		const { i18n } = useTranslation();
 		const triggerRef = _$1(null);
 		const cardRef = _$1(null);
 		const arrowRef = _$1(null);
@@ -15633,8 +15982,8 @@
 			cancelClose();
 			closeTimer.current = window.setTimeout(() => onOpenChange(false), CLOSE_DELAY);
 		};
-		p$1(() => cancelClose, []);
-		p$1(() => {
+		p(() => cancelClose, []);
+		p(() => {
 			if (!open || keepMounted) return;
 			const close = () => onOpenChange(false);
 			const onPointerDown = (e) => {
@@ -15675,14 +16024,16 @@
 				const rect = anchor.getBoundingClientRect();
 				const height = card.offsetHeight;
 				const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+				const side = getComputedStyle(anchor).direction === "rtl" ? "left" : "right";
+				card.dataset.side = side;
 				let left;
 				let top;
 				if (isMobile) {
-					left = clamp(rect.left, 0, window.innerWidth - width);
+					left = clamp(side === "right" ? rect.left : rect.right - width, 0, window.innerWidth - width);
 					top = window.innerHeight - rect.bottom >= height ? rect.bottom : rect.top - height;
 					top = clamp(top, 0, window.innerHeight - height);
 				} else {
-					left = rect.right + SIDE_OFFSET + ARROW_WIDTH;
+					left = side === "right" ? rect.right + SIDE_OFFSET + ARROW_WIDTH : rect.left - SIDE_OFFSET - ARROW_WIDTH - width;
 					top = clamp(rect.top + ALIGN_OFFSET, VIEWPORT_PADDING, window.innerHeight - VIEWPORT_PADDING - height);
 					const arrow = arrowRef.current;
 					if (arrow) {
@@ -15709,6 +16060,8 @@
 			ref: cardRef,
 			className: `ce-root ce-card${isMobile ? " ce-card-mobile" : ""}`,
 			style: { width },
+			lang: i18n.language,
+			dir: i18n.dir,
 			"data-state": open ? "open" : "closed",
 			onPointerEnter,
 			onPointerLeave,
@@ -15724,6 +16077,7 @@
 		});
 		return o(k$1, { children: [o("div", {
 			ref: triggerRef,
+			"data-state": open ? "open" : "closed",
 			onPointerEnter,
 			onPointerLeave,
 			children: trigger
@@ -15791,7 +16145,7 @@
 	function getSnapshot() {
 		return document.title;
 	}
-	_css(".ce-toggle {\n    display: inline-flex;\n    align-items: center;\n}\n\n/* Matches ChatGPT's own switches: no border, a tinted track, a white thumb. */\n.ce-toggle-switch {\n    position: relative;\n    display: inline-flex;\n    flex-shrink: 0;\n    align-items: center;\n    width: 32px;\n    height: 20px;\n    border-radius: 9999px;\n    outline: none;\n    cursor: pointer;\n    background-color: color-mix(in srgb, var(--ce-text-primary) 10%, transparent);\n    transition: background-color 0.15s ease-out;\n}\n\n.ce-toggle-switch[data-state=\"checked\"] {\n    background-color: var(--ce-accent);\n}\n\n.ce-toggle-switch:focus-visible {\n    box-shadow: 0 0 0 2px var(--ce-accent);\n}\n\n.ce-toggle-handle {\n    display: block;\n    width: 16px;\n    height: 16px;\n    border: 1px solid #ffffff;\n    border-radius: 9999px;\n    background-color: #ffffff;\n    box-shadow: 0 1px 2px -1px #00000014;\n    transform: translateX(2px);\n    transition: transform 0.15s ease-out;\n}\n\n.ce-toggle-handle[data-state=\"checked\"] {\n    transform: translateX(14px);\n}\n\n.ce-toggle-label {\n    color: var(--ce-text-secondary);\n    margin-left: 0.75rem;\n    font-size: 0.875rem;\n    font-weight: 500;\n}\n\n.ce-toggle-label:hover {\n    color: var(--ce-text-primary);\n}\n");
+	_css(".ce-toggle {\n    display: inline-flex;\n    align-items: center;\n}\n\n/* Matches ChatGPT's own switches: no border, a tinted track, a white thumb. */\n.ce-toggle-switch {\n    position: relative;\n    display: inline-flex;\n    flex-shrink: 0;\n    align-items: center;\n    width: 32px;\n    height: 20px;\n    border-radius: 9999px;\n    outline: none;\n    cursor: pointer;\n    background-color: color-mix(in srgb, var(--ce-text-primary) 10%, transparent);\n    transition: background-color 0.15s ease-out;\n}\n\n.ce-toggle-switch[data-state=\"checked\"] {\n    background-color: var(--ce-accent);\n}\n\n.ce-toggle-switch:focus-visible {\n    box-shadow: 0 0 0 2px var(--ce-accent);\n}\n\n.ce-toggle-handle {\n    display: block;\n    width: 16px;\n    height: 16px;\n    border: 1px solid #ffffff;\n    border-radius: 9999px;\n    background-color: #ffffff;\n    box-shadow: 0 1px 2px -1px #00000014;\n    transform: translateX(2px);\n    transition: transform 0.15s ease-out;\n}\n\n.ce-toggle-handle[data-state=\"checked\"] {\n    transform: translateX(14px);\n}\n\n/* The handle starts at the right edge, so it moves the other way. */\n.ce-toggle-handle:dir(rtl) {\n    transform: translateX(-2px);\n}\n\n.ce-toggle-handle[data-state=\"checked\"]:dir(rtl) {\n    transform: translateX(-14px);\n}\n\n.ce-toggle-label {\n    color: var(--ce-text-secondary);\n    margin-inline-start: 0.75rem;\n    font-size: 0.875rem;\n    font-weight: 500;\n}\n\n.ce-toggle-label:hover {\n    color: var(--ce-text-primary);\n}\n");
 	function Toggle({ label, checked = true, onCheckedUpdate }) {
 		return o("div", {
 			className: "ce-toggle",
@@ -15813,7 +16167,7 @@
 			})]
 		});
 	}
-	_css(".ce-setting-list {\n    display: flex;\n    flex-direction: column;\n    gap: 24px;\n}\n\n.ce-setting-card {\n    position: relative;\n    display: flex;\n    padding: 16px;\n    border-radius: 4px;\n    background-color: var(--ce-card-surface);\n}\n\n.ce-setting-title {\n    font-size: 1rem;\n    font-weight: 500;\n    color: var(--ce-text-primary);\n}\n\n.ce-setting-desc {\n    font-size: 0.875rem;\n    line-height: 1.25rem;\n    color: var(--ce-text-secondary);\n}\n\n.ce-setting-control {\n    position: absolute;\n    right: 16px;\n}\n\n.ce-setting-select {\n    margin-top: 12px;\n}\n\n.ce-setting-filename {\n    margin-top: 16px;\n}\n\n.ce-setting-preview-line {\n    margin-top: 4px;\n}\n\n.ce-variable {\n    cursor: help;\n    user-select: all;\n    white-space: nowrap;\n    font-weight: 600;\n}\n\n.ce-preview {\n    user-select: all;\n    text-decoration: underline;\n    text-underline-offset: 4px;\n}\n\n.ce-range-row {\n    display: flex;\n    align-items: center;\n    gap: 16px;\n    margin-top: 12px;\n}\n\n.ce-range {\n    /* ChatGPT's base styles strip the native look from range inputs. */\n    appearance: auto;\n    flex-grow: 1;\n    cursor: pointer;\n    accent-color: var(--ce-accent);\n}\n\n.ce-range-value {\n    width: 3rem;\n    text-align: right;\n    font-weight: 500;\n    color: var(--ce-text-primary);\n}\n\n.ce-meta-row {\n    display: flex;\n    align-items: center;\n    margin-top: 8px;\n}\n\n.ce-meta-arrow {\n    margin: 0 8px;\n}\n\n.ce-meta-remove {\n    margin-left: 8px;\n    padding: 4px;\n    border-radius: 9999px;\n    color: var(--ce-text-secondary);\n    transition: background-color 150ms ease-in-out;\n}\n\n.ce-meta-add-row {\n    display: flex;\n    margin-top: 8px;\n    padding-right: 32px;\n}\n\n.ce-meta-add {\n    width: 100%;\n    padding: 8px 0;\n    border: 1px solid var(--ce-control-border);\n    border-radius: 6px;\n    font-size: 0.875rem;\n    font-weight: 500;\n    color: var(--ce-text-secondary);\n    transition: background-color 150ms ease-in-out;\n}\n\n.ce-meta-remove:hover,\n.ce-meta-add:hover {\n    background-color: var(--ce-hover);\n}\n");
+	_css(".ce-setting-list {\n    display: flex;\n    flex-direction: column;\n    gap: 24px;\n}\n\n.ce-setting-card {\n    position: relative;\n    display: flex;\n    padding: 16px;\n    border-radius: 4px;\n    background-color: var(--ce-card-surface);\n}\n\n.ce-setting-title {\n    font-size: 1rem;\n    font-weight: 500;\n    color: var(--ce-text-primary);\n}\n\n.ce-setting-desc {\n    font-size: 0.875rem;\n    line-height: 1.25rem;\n    color: var(--ce-text-secondary);\n}\n\n.ce-setting-control {\n    position: absolute;\n    inset-inline-end: 16px;\n}\n\n.ce-setting-select {\n    margin-top: 12px;\n}\n\n.ce-setting-filename {\n    margin-top: 16px;\n}\n\n.ce-setting-preview-line {\n    margin-top: 4px;\n}\n\n.ce-variable {\n    cursor: help;\n    user-select: all;\n    white-space: nowrap;\n    font-weight: 600;\n}\n\n.ce-preview {\n    user-select: all;\n    /* A preview of the file name, in the direction of its own text. */\n    unicode-bidi: plaintext;\n    text-decoration: underline;\n    text-underline-offset: 4px;\n}\n\n.ce-range-row {\n    display: flex;\n    align-items: center;\n    gap: 16px;\n    margin-top: 12px;\n}\n\n.ce-range {\n    /* ChatGPT's base styles strip the native look from range inputs. */\n    appearance: auto;\n    flex-grow: 1;\n    cursor: pointer;\n    accent-color: var(--ce-accent);\n}\n\n.ce-range-value {\n    width: 3rem;\n    text-align: end;\n    font-weight: 500;\n    color: var(--ce-text-primary);\n}\n\n.ce-meta-row {\n    display: flex;\n    align-items: center;\n    margin-top: 8px;\n}\n\n.ce-meta-arrow {\n    margin: 0 8px;\n}\n\n/* Point from the name to the value, which sits to its left. */\n.ce-meta-arrow:dir(rtl) {\n    display: inline-block;\n    transform: scaleX(-1);\n}\n\n.ce-meta-remove {\n    margin-inline-start: 8px;\n    padding: 4px;\n    border-radius: 9999px;\n    color: var(--ce-text-secondary);\n    transition: background-color 150ms ease-in-out;\n}\n\n.ce-meta-add-row {\n    display: flex;\n    margin-top: 8px;\n    padding-inline-end: 32px;\n}\n\n.ce-meta-add {\n    width: 100%;\n    padding: 8px 0;\n    border: 1px solid var(--ce-control-border);\n    border-radius: 6px;\n    font-size: 0.875rem;\n    font-weight: 500;\n    color: var(--ce-text-secondary);\n    transition: background-color 150ms ease-in-out;\n}\n\n.ce-meta-remove:hover,\n.ce-meta-add:hover {\n    background-color: var(--ce-hover);\n}\n");
 	function Variable({ name, title }) {
 		return o("strong", {
 			className: "ce-variable",
@@ -15822,12 +16176,12 @@
 		});
 	}
 	var SettingDialog = ({ open, onOpenChange }) => {
-		const { format, setFormat, enableTimestamp, setEnableTimestamp, timeStamp24H, setTimeStamp24H, enableTimestampHTML, setEnableTimestampHTML, enableTimestampMarkdown, setEnableTimestampMarkdown, enableMeta, setEnableMeta, exportMetaList, setExportMetaList, enableThinking, setEnableThinking, enableSources, setEnableSources, exportAllLimit, setExportAllLimit } = useSettingContext();
+		const { format, setFormat, enableTimestamp, setEnableTimestamp, timeStamp24H, setTimeStamp24H, enableTimestampHTML, setEnableTimestampHTML, enableTimestampMarkdown, setEnableTimestampMarkdown, enableMeta, setEnableMeta, exportMetaList, setExportMetaList, enableThinking, setEnableThinking, enableSources, setEnableSources, enablePromptHeadings, setEnablePromptHeadings, imageMode, setImageMode, enableFiles, setEnableFiles, exportAllLimit, setExportAllLimit } = useSettingContext();
 		const { t, i18n } = useTranslation();
 		const _title = useTitle();
 		const date = dateStr();
 		const timestamp$1 = timestamp();
-		const title = (0, import_sanitize_filename.default)(_title).replace(/\s+/g, "_");
+		const title = sanitizeTitle(_title);
 		const chatId = getChatIdFromUrl() || "this-is-a-mock-chat-id";
 		const now = Date.now() / 1e3;
 		const createTime = now;
@@ -15963,6 +16317,72 @@
 										label: "",
 										checked: enableSources,
 										onCheckedUpdate: setEnableSources
+									})
+								})]
+							}),
+							o("div", {
+								className: "ce-setting-card",
+								children: [o("div", { children: [o("dt", {
+									className: "ce-setting-title",
+									children: t("Prompt Headings")
+								}), o("dd", {
+									className: "ce-setting-desc",
+									children: t("Prompt Headings Description")
+								})] }), o("div", {
+									className: "ce-setting-control",
+									children: o(Toggle, {
+										label: "",
+										checked: enablePromptHeadings,
+										onCheckedUpdate: setEnablePromptHeadings
+									})
+								})]
+							}),
+							o("div", {
+								className: "ce-setting-card",
+								children: o("div", { children: [
+									o("dt", {
+										className: "ce-setting-title",
+										children: t("Images")
+									}),
+									o("dd", {
+										className: "ce-setting-desc",
+										children: t("Images Description")
+									}),
+									o("dd", { children: o("select", {
+										className: "ce-select ce-setting-select",
+										value: imageMode,
+										onChange: (e) => setImageMode(e.currentTarget.value),
+										children: [
+											o("option", {
+												value: "embed",
+												children: t("Images Embed")
+											}),
+											o("option", {
+												value: "omit",
+												children: t("Images Omit")
+											}),
+											o("option", {
+												value: "files",
+												children: t("Images Files")
+											})
+										]
+									}) })
+								] })
+							}),
+							o("div", {
+								className: "ce-setting-card",
+								children: [o("div", { children: [o("dt", {
+									className: "ce-setting-title",
+									children: t("Export Files")
+								}), o("dd", {
+									className: "ce-setting-desc",
+									children: t("Export Files Description")
+								})] }), o("div", {
+									className: "ce-setting-control",
+									children: o(Toggle, {
+										label: "",
+										checked: enableFiles,
+										onCheckedUpdate: setEnableFiles
 									})
 								})]
 							}),
@@ -16132,7 +16552,7 @@
 												}),
 												o("button", {
 													className: "ce-meta-remove",
-													"aria-label": "Remove",
+													"aria-label": t("Remove"),
 													onClick: () => setExportMetaList(exportMetaList.filter((_, j) => j !== i)),
 													children: o(IconTrash, { className: "ce-icon" })
 												})
@@ -16142,7 +16562,7 @@
 											className: "ce-meta-add-row",
 											children: o("button", {
 												className: "ce-meta-add",
-												"aria-label": "Add",
+												"aria-label": t("Add"),
 												onClick: () => setExportMetaList([...exportMetaList, {
 													name: "",
 													value: ""
@@ -16173,19 +16593,19 @@
 				}),
 				o("button", {
 					className: "ce-icon-button ce-close-button",
-					"aria-label": "Close",
+					"aria-label": t("Close"),
 					onClick: () => onOpenChange(false),
 					children: o(IconCross, {})
 				})
 			]
 		});
 	};
-	_css("/*\n * The exporter owns all of its styles. The only things it takes from\n * ChatGPT are the theme variables below, each with a fallback so the UI\n * still works when ChatGPT renames or drops one, and the light/dark switch.\n */\n\nhtml {\n    --ce-text-primary: var(--color-text-primary, #0d0d0d);\n    --ce-text-secondary: var(--color-text-secondary, #5d5d5d);\n    --ce-text-tertiary: var(--color-text-tertiary, #8f8f8f);\n    --ce-border: var(--color-token-border-default, #0000001a);\n    --ce-border-light: var(--color-token-border-light, #0000000d);\n    --ce-hover: var(--color-token-list-hover-background, #0000000d);\n    /* ChatGPT's switches use this, and it follows the accent in Appearance. */\n    --ce-accent: var(--color-chart-blue, #3a83f7);\n    --ce-menu-arrow: var(--sidebar-surface-secondary, #ececec);\n\n    --ce-control-border: #6f6e77;\n    --ce-menu-surface: #ffffff;\n    --ce-menu-border: #0d0d0d26;\n    --ce-dialog-surface: #f3f3f3;\n    --ce-dialog-surface-plain: #ffffff;\n    --ce-card-surface: #ffffff;\n    --ce-input-surface: #fafafa;\n    --ce-track: rgb(229 231 235);\n    --ce-list-header-surface: #f9fafb;\n}\n\n:is(.dark, [data-theme=\"dark\"]) {\n    --ce-text-primary: var(--color-text-primary, #ededed);\n    --ce-text-secondary: var(--color-text-secondary, #cdcdcd);\n    --ce-text-tertiary: var(--color-text-tertiary, #afafaf);\n    --ce-border: var(--color-token-border-default, #ffffff26);\n    --ce-border-light: var(--color-token-border-light, #ffffff0d);\n    --ce-hover: var(--color-token-list-hover-background, #ffffff1a);\n    --ce-menu-arrow: var(--sidebar-surface-secondary, #212121);\n\n    --ce-menu-surface: #2a2a2a;\n    --ce-menu-border: var(--color-token-border-default, #ffffff26);\n    --ce-dialog-surface: #2a2a2a;\n    --ce-dialog-surface-plain: #2a2a2a;\n    --ce-card-surface: rgb(255 255 255 / 5%);\n    --ce-input-surface: #2f2f2f;\n    --ce-track: rgb(255 255 255 / 10%);\n    --ce-list-header-surface: #1f2937;\n}\n\n/*\n * Reset everything under our roots, so ChatGPT's base styles neither help\n * nor break us. :where() keeps it at zero specificity, so any of our own\n * class rules win over it.\n */\n:where(.ce-root, .ce-root *, .ce-root ::before, .ce-root ::after) {\n    box-sizing: border-box;\n    margin: 0;\n    padding: 0;\n    border: 0 solid;\n}\n\n:where(.ce-root :is(button, input, select, textarea)) {\n    font: inherit;\n    color: inherit;\n}\n\n/* A background drops the native look of a range input, so leave it alone. */\n:where(.ce-root :is(button, input:not([type=\"range\"]), select, textarea)) {\n    background-color: transparent;\n}\n\n:where(.ce-root :is(button, select, [role=\"button\"])) {\n    cursor: pointer;\n}\n\n:where(.ce-root :is(ul, ol)) {\n    list-style: none;\n}\n\n:where(.ce-root svg) {\n    display: block;\n    flex-shrink: 0;\n}\n\n:where(.ce-root [hidden]) {\n    display: none;\n}\n\n.ce-icon {\n    width: 1rem;\n    height: 1rem;\n}\n\n.ce-icon-sm {\n    width: 0.75rem;\n    height: 0.75rem;\n}\n\n.ce-icon-md {\n    width: 1.25rem;\n    height: 1.25rem;\n}\n\n.ce-icon-lg {\n    width: 1.5rem;\n    height: 1.5rem;\n}\n\n.ce-hstack {\n    display: flex;\n    align-items: center;\n    gap: 0.5rem;\n}\n\n.ce-mt-2 {\n    margin-top: 0.5rem;\n}\n\n.ce-truncate {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n@keyframes ce-fade-in {\n    from {\n        opacity: 0;\n    }\n    to {\n        opacity: 1;\n    }\n}\n\n@keyframes ce-slide-up {\n    from {\n        transform: translateY(100%);\n    }\n    to {\n        transform: translateY(0);\n    }\n}\n\n@keyframes ce-pointer-fade-in {\n    from {\n        opacity: 0;\n        pointer-events: none;\n    }\n    to {\n        opacity: 1;\n        pointer-events: auto;\n    }\n}\n\n@keyframes ce-rotate {\n    from {\n        transform: rotate(0deg);\n    }\n    to {\n        transform: rotate(360deg);\n    }\n}\n\n@keyframes ce-circular-dash {\n    0% {\n        stroke-dasharray: 1px, 200px;\n        stroke-dashoffset: 0;\n    }\n    50% {\n        stroke-dasharray: 100px, 200px;\n        stroke-dashoffset: -15px;\n    }\n    100% {\n        stroke-dasharray: 100px, 200px;\n        stroke-dashoffset: -125px;\n    }\n}\n");
-	_css(".ce-timestamp {\n    display: block;\n    width: 100%;\n    font-size: 0.875rem;\n    line-height: 1.25rem;\n    text-align: right;\n    color: var(--ce-text-tertiary);\n}\n\nspan[data-time-format] {\n    display: none;\n}\n\nbody[data-time-format=\"12\"] span[data-time-format=\"12\"] {\n    display: inline;\n}\n\nbody[data-time-format=\"24\"] span[data-time-format=\"24\"] {\n    display: inline;\n}\n\n.ce-menu-item {\n    display: flex;\n    flex-shrink: 0;\n    align-items: center;\n    gap: 12px;\n    height: 46px;\n    border: 1px solid var(--ce-menu-border);\n    border-radius: 8px;\n    cursor: pointer;\n    transition: background-color 0.2s;\n}\n\n.ce-menu-item[disabled] {\n    filter: brightness(0.5);\n}\n\n.ce-menu-item:not([disabled]):hover {\n    background-color: var(--ce-hover);\n}\n\n.ce-menu-item-loading {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    width: 100%;\n    height: 100%;\n}\n\n.ce-nav-trigger {\n    min-width: 0;\n    border: 0;\n    color: var(--ce-text-primary);\n}\n\n.ce-nav-trigger .ce-menu-item-text {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n/* Same box as ChatGPT's sidebar rows, so the icon lines up with theirs. */\n.ce-nav-trigger-expanded {\n    margin: 0 0 8px;\n    padding-inline: 10px;\n}\n\n.ce-nav-trigger-collapsed {\n    width: 32px;\n    height: 32px;\n    margin: 0 auto 0.5rem;\n    padding: 0;\n    justify-content: center;\n    gap: 0;\n    border-radius: 8px;\n    color: var(--ce-text-secondary);\n}\n\n.ce-nav-trigger-collapsed .ce-menu-item-text {\n    display: none;\n}\n\n.ce-divider {\n    height: 1px;\n    background-color: var(--ce-border-light);\n}\n\n.ce-card {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 4px;\n    padding: 8px 4px;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-menu-surface);\n    border-radius: 1rem;\n    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);\n    transition: opacity 0.2s;\n    animation: ce-fade-in 0.3s;\n}\n\n.ce-card-mobile {\n    animation: ce-slide-up 0.3s;\n}\n\n:is(.dark, [data-theme=\"dark\"]) .ce-card {\n    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);\n}\n\n.ce-card .ce-menu-item {\n    column-gap: 8px;\n    padding-inline-start: 8px;\n}\n\n.ce-dialog .ce-menu-item {\n    padding-inline-start: 8px;\n}\n\n/* HoverCard sets left/top. ChatGPT's main column carries its own z-index,\n   so raise the card above it. Dialogs sit in the top layer, above this. */\n.ce-card {\n    position: fixed;\n    z-index: 999;\n}\n\n.ce-card-arrow {\n    position: absolute;\n    left: -8px;\n    fill: var(--ce-menu-arrow);\n    stroke: var(--ce-menu-border);\n}\n\n.ce-row-half {\n    grid-column: auto / span 1;\n}\n\n.ce-row-full {\n    grid-column: auto / span 2;\n}\n\n.ce-backdrop {\n    display: block;\n    position: fixed;\n    inset: 0;\n    background-color: rgba(0, 0, 0, 0.5);\n    animation: ce-pointer-fade-in 0.3s;\n}\n");
-	_css("/* Native <dialog>: the backdrop replaces a separate overlay element. */\n.ce-dialog::backdrop {\n    background-color: rgba(0, 0, 0, 0.44);\n    animation: ce-fade-in 150ms cubic-bezier(0.16, 1, 0.3, 1);\n}\n\n.ce-dialog {\n    color: var(--ce-text-primary);\n    background-color: var(--ce-dialog-surface);\n    border-radius: 6px;\n    box-shadow: hsl(206 22% 7% / 35%) 0px 10px 38px -10px, hsl(206 22% 7% / 20%) 0px 10px 20px -15px;\n    position: fixed;\n    /* The UA sheet sets inset: 0 and margin: auto on a modal <dialog>. */\n    inset: 50% auto auto 50%;\n    margin: 0;\n    border: 0;\n    transform: translate(-50%, -50%);\n    width: 90vw;\n    max-width: 560px;\n    max-height: 85vh;\n    overflow: hidden;\n    padding: 16px 24px;\n    outline: none;\n    animation: ce-content-show 150ms cubic-bezier(0.16, 1, 0.3, 1);\n    display: flex;\n    flex-direction: column;\n}\n\n/* display: flex above would otherwise show a closed <dialog>. */\n.ce-dialog:not([open]) {\n    display: none;\n}\n\n.ce-dialog-plain {\n    background-color: var(--ce-dialog-surface-plain);\n}\n\n:is(.dark, [data-theme=\"dark\"]) .ce-dialog {\n    border: 1px solid #40414f;\n}\n\n.ce-dialog-title {\n    margin: 0 0 16px 0;\n    font-weight: 500;\n    font-size: 20px;\n    line-height: 1.5;\n    flex-shrink: 0;\n}\n\n.ce-dialog-body {\n    flex: 1;\n    min-height: 0;\n    overflow-y: auto;\n    overflow-x: hidden;\n}\n\n.ce-dialog-footer {\n    display: flex;\n    flex-shrink: 0;\n    justify-content: flex-end;\n    padding-top: 16px;\n}\n\n.ce-button {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 4px;\n    padding: 0 15px;\n    font-size: 15px;\n    line-height: 1;\n    height: 35px;\n}\n.ce-button-strong {\n    font-weight: 700;\n}\n.ce-button-green {\n    background-color: #ddf3e4;\n    color: #18794e;\n}\n.ce-button-green:hover {\n    background-color: #ccebd7;\n}\n.ce-button-red {\n    background-color: #f9d9d9;\n    color: #a71d2a;\n}\n.ce-button-neutral {\n    color: #6f6e77;\n    border: 1px solid #6f6e77;\n    font-size: 13px;\n    height: 26px;\n    padding: 0 8px;\n}\n.ce-button-neutral:hover {\n    background-color: rgba(111, 110, 119, 0.1);\n}\n:is(.dark, [data-theme=\"dark\"]) .ce-button-neutral {\n    color: #a0a0a8;\n    border-color: #a0a0a8;\n}\n:is(.dark, [data-theme=\"dark\"]) .ce-button-neutral:hover {\n    background-color: rgba(160, 160, 168, 0.1);\n}\n.ce-button:disabled,\n.ce-button:disabled:hover {\n    opacity: 0.5;\n    color: #6f6e77;\n    background-color: #e0e0e0;\n    cursor: not-allowed;\n}\n\n.ce-icon-button {\n    border-radius: 100%;\n    height: 25px;\n    width: 25px;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    color: var(--ce-text-secondary);\n}\n.ce-icon-button:hover {\n    background-color: var(--ce-hover);\n}\n\n.ce-close-button {\n    position: absolute;\n    top: 10px;\n    right: 10px;\n}\n\n.ce-input {\n    width: 100%;\n    flex: 1;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 4px;\n    padding: 0 10px;\n    font-size: 15px;\n    line-height: 1;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-input-surface);\n    box-shadow: 0 0 0 1px var(--ce-control-border);\n    height: 35px;\n    outline: none;\n}\n\n.ce-select {\n    appearance: none;\n    height: 2rem;\n    padding: 0 2rem 0 0.5rem;\n    width: auto;\n    min-width: 7.5rem;\n    border-radius: 4px;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-input-surface);\n    /* Our own chevron, since appearance: none drops the native one. */\n    background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238f8f8f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E\");\n    background-repeat: no-repeat;\n    background-position: right 0.5rem center;\n    background-size: 1rem;\n    box-shadow: 0 0 0 1px var(--ce-control-border);\n}\n\n.ce-select:disabled {\n    opacity: 0.6;\n    cursor: not-allowed;\n}\n\n/* ── Export dialog ── */\n\n.ce-export-source {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    padding-bottom: 12px;\n    margin-bottom: 12px;\n    border-bottom: 1px solid var(--ce-border);\n    color: var(--ce-text-secondary);\n}\n\n.ce-project-select {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    margin-bottom: 12px;\n    color: var(--ce-text-secondary);\n}\n\n.ce-select-search {\n    width: 100%;\n    padding: 8px 16px;\n    border: 1px solid var(--ce-control-border);\n    border-bottom: none;\n    border-radius: 4px 4px 0 0;\n    font-size: 14px;\n    outline: none;\n    flex-shrink: 0;\n}\n.ce-select-search::placeholder {\n    color: var(--ce-text-tertiary);\n}\n\n.ce-select-toolbar {\n    display: flex;\n    align-items: center;\n    /* Minimum breathing room between the select-all label and the right\n       group once the auto margin collapses under pressure */\n    gap: 12px;\n    padding: 12px 16px;\n    border: 1px solid var(--ce-control-border);\n    border-bottom: none;\n    flex-shrink: 0;\n}\n\n/* CJK labels wrap per-character when the row is squeezed — never shrink it */\n.ce-select-toolbar .ce-checkbox {\n    white-space: nowrap;\n    flex-shrink: 0;\n}\n\n.ce-select-toolbar-end {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n    margin-left: auto;\n    min-width: 0;\n}\n\n.ce-toolbar-loading {\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    font-size: 0.875rem;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-toolbar-status {\n    flex-shrink: 0;\n    height: auto;\n    font-size: 0.75rem;\n    padding: 2px 2rem 2px 0.5rem;\n    width: 8.5rem;\n    text-overflow: ellipsis;\n}\n\n.ce-toolbar-hint {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    font-size: 0.75rem;\n    color: var(--ce-text-tertiary);\n    /* Highest shrink factor: the hint collapses before the loading\n       indicator starts truncating */\n    flex-shrink: 99;\n}\n\n.ce-toolbar-count {\n    flex-shrink: 0;\n    white-space: nowrap;\n    font-size: 0.875rem;\n    font-weight: 500;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-select-list {\n    position: relative;\n    width: 100%;\n    flex: 1;\n    min-height: 120px;\n    padding: 12px 16px;\n    overflow-x: hidden;\n    overflow-y: auto;\n    border: 1px solid var(--ce-control-border);\n    border-radius: 0 0 4px 4px;\n    white-space: nowrap;\n}\n\n.ce-select-item {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    overflow: hidden;\n}\n\n.ce-select-item-empty {\n    color: var(--ce-text-tertiary);\n}\n\n.ce-select-item .ce-checkbox {\n    flex: 1;\n    min-width: 0;\n}\n\n.ce-select-item .ce-checkbox-label {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.ce-starred {\n    flex-shrink: 0;\n    color: #f59e0b;\n}\n\n.ce-select-item-meta {\n    flex-shrink: 0;\n    font-size: 0.7rem;\n    color: var(--ce-text-tertiary);\n    white-space: nowrap;\n    font-variant-numeric: tabular-nums;\n    min-width: 6.5rem;\n    text-align: right;\n}\n.ce-select-item-meta-active {\n    color: var(--ce-text-secondary);\n    font-weight: 600;\n}\n\n/* ── Sortable column header row ── */\n.ce-list-header {\n    display: flex;\n    align-items: center;\n    padding: 0 16px;\n    border: 1px solid var(--ce-control-border);\n    border-bottom: none;\n    background: var(--ce-list-header-surface);\n    user-select: none;\n    flex-shrink: 0;\n}\n\n.ce-list-header-cell {\n    flex-shrink: 0;\n    font-size: 0.68rem;\n    font-weight: 600;\n    color: var(--ce-text-tertiary);\n    letter-spacing: 0.03em;\n    text-transform: uppercase;\n    padding: 5px 4px;\n    white-space: nowrap;\n    min-width: 6.5rem;\n    text-align: right;\n}\n.ce-list-header-cell:hover {\n    color: var(--ce-text-primary);\n}\n.ce-list-header-cell-title {\n    flex: 1;\n    text-align: left;\n    padding-left: 28px; /* align with checkbox label */\n}\n.ce-list-header-cell-active {\n    color: var(--ce-accent);\n}\n\n.ce-load-more {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    gap: 8px;\n    margin: 8px 0 4px;\n}\n\n.ce-muted-count {\n    font-size: 0.75rem;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-action-bar {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n    margin-top: 12px;\n}\n\n.ce-action-bar > .ce-select {\n    flex-shrink: 0;\n}\n\n.ce-spacer {\n    flex-grow: 1;\n}\n\n.ce-batch-note {\n    margin-top: 6px;\n    font-size: 0.75rem;\n    text-align: right;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-progress-header {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    margin: 8px 0 4px;\n}\n\n.ce-progress-name {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    font-size: 0.875rem;\n    color: var(--ce-text-secondary);\n}\n\n.ce-progress-count {\n    flex-shrink: 0;\n    font-size: 0.875rem;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-progress {\n    width: 100%;\n    height: 10px;\n    margin-bottom: 16px;\n    border-radius: 9999px;\n    background-color: var(--ce-track);\n}\n\n.ce-progress-bar {\n    height: 100%;\n    border-radius: 9999px;\n    background-color: var(--ce-accent);\n}\n\n.ce-progress-bar-waiting {\n    background-color: #f59e0b;\n}\n\n@media (max-width: 480px) {\n    .ce-dialog { max-height: 90vh; }\n    .ce-list-header-cell:last-child { display: none; }\n    .ce-select-item-meta:last-child { display: none; }\n    .ce-action-bar { justify-content: flex-end; }\n    .ce-action-bar > .ce-select { width: 100%; }\n    .ce-action-bar > .ce-spacer { display: none; }\n}\n\n@keyframes ce-content-show {\n    from {\n        opacity: 0;\n        transform: translate(-50%, -48%) scale(0.96);\n    }\n    to {\n        opacity: 1;\n        transform: translate(-50%, -50%) scale(1);\n    }\n}\n");
+	_css("/*\n * The exporter owns all of its styles. The only things it takes from\n * ChatGPT are the theme variables below, each with a fallback so the UI\n * still works when ChatGPT renames or drops one, and the light/dark switch.\n */\n\nhtml {\n    --ce-text-primary: var(--color-text-primary, #0d0d0d);\n    --ce-text-secondary: var(--color-text-secondary, #5d5d5d);\n    --ce-text-tertiary: var(--color-text-tertiary, #8f8f8f);\n    --ce-border: var(--color-token-border-default, #0000001a);\n    --ce-border-light: var(--color-token-border-light, #0000000d);\n    --ce-hover: var(--color-token-list-hover-background, #0000000d);\n    /* ChatGPT's switches use this, and it follows the accent in Appearance. */\n    --ce-accent: var(--color-chart-blue, #3a83f7);\n    --ce-danger: var(--color-text-danger, #fa423e);\n    --ce-menu-arrow: var(--sidebar-surface-secondary, #ececec);\n\n    --ce-control-border: #6f6e77;\n    --ce-menu-surface: #ffffff;\n    --ce-menu-border: #0d0d0d26;\n    --ce-dialog-surface: #f3f3f3;\n    --ce-dialog-surface-plain: #ffffff;\n    --ce-card-surface: #ffffff;\n    --ce-input-surface: #fafafa;\n    --ce-track: rgb(229 231 235);\n    --ce-list-header-surface: #f9fafb;\n}\n\n:is(.dark, [data-theme=\"dark\"]) {\n    --ce-text-primary: var(--color-text-primary, #ededed);\n    --ce-text-secondary: var(--color-text-secondary, #cdcdcd);\n    --ce-text-tertiary: var(--color-text-tertiary, #afafaf);\n    --ce-border: var(--color-token-border-default, #ffffff26);\n    --ce-border-light: var(--color-token-border-light, #ffffff0d);\n    --ce-hover: var(--color-token-list-hover-background, #ffffff1a);\n    --ce-menu-arrow: var(--sidebar-surface-secondary, #212121);\n    --ce-danger: var(--color-text-danger, #ff6764);\n\n    --ce-menu-surface: #2a2a2a;\n    --ce-menu-border: var(--color-token-border-default, #ffffff26);\n    --ce-dialog-surface: #2a2a2a;\n    --ce-dialog-surface-plain: #2a2a2a;\n    --ce-card-surface: rgb(255 255 255 / 5%);\n    --ce-input-surface: #2f2f2f;\n    --ce-track: rgb(255 255 255 / 10%);\n    --ce-list-header-surface: #1f2937;\n}\n\n/*\n * Reset everything under our roots, so ChatGPT's base styles neither help\n * nor break us. :where() keeps it at zero specificity, so any of our own\n * class rules win over it.\n */\n:where(.ce-root, .ce-root *, .ce-root ::before, .ce-root ::after) {\n    box-sizing: border-box;\n    margin: 0;\n    padding: 0;\n    border: 0 solid;\n}\n\n:where(.ce-root :is(button, input, select, textarea)) {\n    font: inherit;\n    color: inherit;\n}\n\n/* A background drops the native look of a range input, so leave it alone. */\n:where(.ce-root :is(button, input:not([type=\"range\"]), select, textarea)) {\n    background-color: transparent;\n}\n\n:where(.ce-root :is(button, select, [role=\"button\"])) {\n    cursor: pointer;\n}\n\n:where(.ce-root :is(ul, ol)) {\n    list-style: none;\n}\n\n:where(.ce-root svg) {\n    display: block;\n    flex-shrink: 0;\n}\n\n:where(.ce-root [hidden]) {\n    display: none;\n}\n\n.ce-icon {\n    width: 1rem;\n    height: 1rem;\n}\n\n.ce-icon-sm {\n    width: 0.75rem;\n    height: 0.75rem;\n}\n\n.ce-icon-md {\n    width: 1.25rem;\n    height: 1.25rem;\n}\n\n.ce-icon-lg {\n    width: 1.5rem;\n    height: 1.5rem;\n}\n\n.ce-hstack {\n    display: flex;\n    align-items: center;\n    gap: 0.5rem;\n}\n\n.ce-mt-2 {\n    margin-top: 0.5rem;\n}\n\n.ce-truncate {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n@keyframes ce-fade-in {\n    from {\n        opacity: 0;\n    }\n    to {\n        opacity: 1;\n    }\n}\n\n@keyframes ce-slide-up {\n    from {\n        transform: translateY(100%);\n    }\n    to {\n        transform: translateY(0);\n    }\n}\n\n@keyframes ce-pointer-fade-in {\n    from {\n        opacity: 0;\n        pointer-events: none;\n    }\n    to {\n        opacity: 1;\n        pointer-events: auto;\n    }\n}\n\n@keyframes ce-rotate {\n    from {\n        transform: rotate(0deg);\n    }\n    to {\n        transform: rotate(360deg);\n    }\n}\n\n@keyframes ce-circular-dash {\n    0% {\n        stroke-dasharray: 1px, 200px;\n        stroke-dashoffset: 0;\n    }\n    50% {\n        stroke-dasharray: 100px, 200px;\n        stroke-dashoffset: -15px;\n    }\n    100% {\n        stroke-dasharray: 100px, 200px;\n        stroke-dashoffset: -125px;\n    }\n}\n");
+	_css(".ce-timestamp {\n    display: block;\n    width: 100%;\n    font-size: 0.875rem;\n    line-height: 1.25rem;\n    text-align: right;\n    color: var(--ce-text-tertiary);\n}\n\nspan[data-time-format] {\n    display: none;\n}\n\nbody[data-time-format=\"12\"] span[data-time-format=\"12\"] {\n    display: inline;\n}\n\nbody[data-time-format=\"24\"] span[data-time-format=\"24\"] {\n    display: inline;\n}\n\n.ce-menu-item {\n    display: flex;\n    flex-shrink: 0;\n    align-items: center;\n    gap: 12px;\n    height: 46px;\n    border: 1px solid var(--ce-menu-border);\n    border-radius: 8px;\n    cursor: pointer;\n    transition: background-color 0.2s;\n}\n\n.ce-menu-item[disabled] {\n    filter: brightness(0.5);\n}\n\n.ce-menu-item:not([disabled]):hover {\n    background-color: var(--ce-hover);\n}\n\n.ce-menu-item-loading {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    width: 100%;\n    height: 100%;\n}\n\n.ce-nav-trigger {\n    min-width: 0;\n    border: 0;\n    color: var(--ce-text-primary);\n}\n\n/* Mark the trigger while its menu is open, like ChatGPT's selected rail items. */\n[data-state=\"open\"] > .ce-nav-trigger {\n    color: var(--ce-text-primary);\n    background-color: var(--ce-hover);\n}\n\n.ce-nav-trigger .ce-menu-item-text {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n/* Same box as ChatGPT's sidebar rows, so the icon lines up with theirs. */\n.ce-nav-trigger-expanded {\n    margin: 0 0 8px;\n    padding-inline: 10px;\n}\n\n.ce-nav-trigger-collapsed {\n    width: 32px;\n    height: 32px;\n    margin: 0 auto 0.5rem;\n    padding: 0;\n    justify-content: center;\n    gap: 0;\n    border-radius: 8px;\n    color: var(--ce-text-secondary);\n}\n\n.ce-nav-trigger-collapsed .ce-menu-item-text {\n    display: none;\n}\n\n.ce-divider {\n    height: 1px;\n    background-color: var(--ce-border-light);\n}\n\n.ce-card {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 4px;\n    padding: 8px;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-menu-surface);\n    border-radius: 1rem;\n    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);\n    transition: opacity 0.2s;\n    animation: ce-fade-in 0.3s;\n}\n\n.ce-card-mobile {\n    animation: ce-slide-up 0.3s;\n}\n\n:is(.dark, [data-theme=\"dark\"]) .ce-card {\n    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);\n}\n\n.ce-card .ce-menu-item {\n    column-gap: 8px;\n    padding-inline: 8px;\n}\n\n.ce-dialog .ce-menu-item {\n    padding-inline-start: 8px;\n}\n\n/* HoverCard sets left/top. ChatGPT's main column carries its own z-index,\n   so raise the card above it. Dialogs sit in the top layer, above this. */\n.ce-card {\n    position: fixed;\n    z-index: 999;\n}\n\n/* HoverCard sets data-side from the page's direction, not the card's: the\n   arrow points at the trigger, whatever language the menu is in. */\n.ce-card-arrow {\n    position: absolute;\n    left: -8px;\n    fill: var(--ce-menu-arrow);\n    stroke: var(--ce-menu-border);\n}\n\n.ce-card[data-side=\"left\"] .ce-card-arrow {\n    left: auto;\n    right: -8px;\n    transform: scaleX(-1);\n}\n\n.ce-row-half {\n    grid-column: auto / span 1;\n}\n\n.ce-row-full {\n    grid-column: auto / span 2;\n}\n\n.ce-backdrop {\n    display: block;\n    position: fixed;\n    inset: 0;\n    background-color: rgba(0, 0, 0, 0.5);\n    animation: ce-pointer-fade-in 0.3s;\n}\n");
+	_css("/* Native <dialog>: the backdrop replaces a separate overlay element. */\n.ce-dialog::backdrop {\n    background-color: rgba(0, 0, 0, 0.44);\n    animation: ce-fade-in 150ms cubic-bezier(0.16, 1, 0.3, 1);\n}\n\n.ce-dialog {\n    color: var(--ce-text-primary);\n    background-color: var(--ce-dialog-surface);\n    border-radius: 6px;\n    box-shadow: hsl(206 22% 7% / 35%) 0px 10px 38px -10px, hsl(206 22% 7% / 20%) 0px 10px 20px -15px;\n    position: fixed;\n    /* The UA sheet sets inset: 0 and margin: auto on a modal <dialog>. */\n    inset: 50% auto auto 50%;\n    margin: 0;\n    border: 0;\n    transform: translate(-50%, -50%);\n    width: 90vw;\n    max-width: 560px;\n    max-height: 85vh;\n    overflow: hidden;\n    padding: 16px 24px;\n    outline: none;\n    animation: ce-content-show 150ms cubic-bezier(0.16, 1, 0.3, 1);\n    display: flex;\n    flex-direction: column;\n}\n\n/* display: flex above would otherwise show a closed <dialog>. */\n.ce-dialog:not([open]) {\n    display: none;\n}\n\n.ce-dialog-plain {\n    background-color: var(--ce-dialog-surface-plain);\n}\n\n:is(.dark, [data-theme=\"dark\"]) .ce-dialog {\n    border: 1px solid #40414f;\n}\n\n.ce-dialog-title {\n    margin: 0 0 16px 0;\n    font-weight: 500;\n    font-size: 20px;\n    line-height: 1.5;\n    flex-shrink: 0;\n}\n\n.ce-dialog-body {\n    flex: 1;\n    min-height: 0;\n    overflow-y: auto;\n    overflow-x: hidden;\n}\n\n.ce-dialog-footer {\n    display: flex;\n    flex-shrink: 0;\n    justify-content: flex-end;\n    padding-top: 16px;\n}\n\n.ce-button {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 4px;\n    padding: 0 15px;\n    font-size: 15px;\n    line-height: 1;\n    height: 35px;\n}\n.ce-button-strong {\n    font-weight: 700;\n}\n.ce-button-green {\n    background-color: #ddf3e4;\n    color: #18794e;\n}\n.ce-button-green:hover {\n    background-color: #ccebd7;\n}\n.ce-button-red {\n    background-color: #f9d9d9;\n    color: #a71d2a;\n}\n.ce-button-neutral {\n    color: #6f6e77;\n    border: 1px solid #6f6e77;\n    font-size: 13px;\n    height: 26px;\n    padding: 0 8px;\n}\n.ce-button-neutral:hover {\n    background-color: rgba(111, 110, 119, 0.1);\n}\n:is(.dark, [data-theme=\"dark\"]) .ce-button-neutral {\n    color: #a0a0a8;\n    border-color: #a0a0a8;\n}\n:is(.dark, [data-theme=\"dark\"]) .ce-button-neutral:hover {\n    background-color: rgba(160, 160, 168, 0.1);\n}\n.ce-button:disabled,\n.ce-button:disabled:hover {\n    opacity: 0.5;\n    color: #6f6e77;\n    background-color: #e0e0e0;\n    cursor: not-allowed;\n}\n\n.ce-icon-button {\n    border-radius: 100%;\n    height: 25px;\n    width: 25px;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    color: var(--ce-text-secondary);\n}\n.ce-icon-button:hover {\n    background-color: var(--ce-hover);\n}\n\n.ce-close-button {\n    position: absolute;\n    top: 10px;\n    inset-inline-end: 10px;\n}\n\n.ce-input {\n    width: 100%;\n    flex: 1;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 4px;\n    padding: 0 10px;\n    font-size: 15px;\n    line-height: 1;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-input-surface);\n    box-shadow: 0 0 0 1px var(--ce-control-border);\n    height: 35px;\n    outline: none;\n}\n\n.ce-select {\n    appearance: none;\n    height: 2rem;\n    padding-block: 0;\n    padding-inline: 0.5rem 2rem;\n    width: auto;\n    min-width: 7.5rem;\n    border-radius: 4px;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-input-surface);\n    /* Our own chevron, since appearance: none drops the native one. */\n    background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238f8f8f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E\");\n    background-repeat: no-repeat;\n    background-position: right 0.5rem center;\n    background-size: 1rem;\n    box-shadow: 0 0 0 1px var(--ce-control-border);\n}\n\n/* background-position has no logical keywords. */\n.ce-select:dir(rtl) {\n    background-position: left 0.5rem center;\n}\n\n.ce-select:disabled {\n    opacity: 0.6;\n    cursor: not-allowed;\n}\n\n/* ── Export dialog ── */\n\n.ce-export-source {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    padding-bottom: 12px;\n    margin-bottom: 12px;\n    border-bottom: 1px solid var(--ce-border);\n    color: var(--ce-text-secondary);\n}\n\n.ce-project-select {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    margin-bottom: 12px;\n    color: var(--ce-text-secondary);\n}\n\n.ce-select-search {\n    width: 100%;\n    padding: 8px 16px;\n    border: 1px solid var(--ce-control-border);\n    border-bottom: none;\n    border-radius: 4px 4px 0 0;\n    font-size: 14px;\n    outline: none;\n    flex-shrink: 0;\n}\n.ce-select-search::placeholder {\n    color: var(--ce-text-tertiary);\n}\n\n.ce-select-toolbar {\n    display: flex;\n    align-items: center;\n    /* Minimum breathing room between the select-all label and the right\n       group once the auto margin collapses under pressure */\n    gap: 12px;\n    padding: 12px 16px;\n    border: 1px solid var(--ce-control-border);\n    border-bottom: none;\n    flex-shrink: 0;\n}\n\n/* CJK labels wrap per-character when the row is squeezed — never shrink it */\n.ce-select-toolbar .ce-checkbox {\n    white-space: nowrap;\n    flex-shrink: 0;\n}\n\n.ce-select-toolbar-end {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n    margin-inline-start: auto;\n    min-width: 0;\n}\n\n.ce-toolbar-loading {\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    font-size: 0.875rem;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-toolbar-status {\n    flex-shrink: 0;\n    height: auto;\n    font-size: 0.75rem;\n    padding-block: 2px;\n    padding-inline: 0.5rem 2rem;\n    width: 8.5rem;\n    text-overflow: ellipsis;\n}\n\n.ce-toolbar-hint {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    font-size: 0.75rem;\n    color: var(--ce-text-tertiary);\n    /* Highest shrink factor: the hint collapses before the loading\n       indicator starts truncating */\n    flex-shrink: 99;\n}\n\n.ce-toolbar-count {\n    flex-shrink: 0;\n    white-space: nowrap;\n    font-size: 0.875rem;\n    font-weight: 500;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-select-list {\n    position: relative;\n    width: 100%;\n    flex: 1;\n    min-height: 120px;\n    padding: 12px 16px;\n    overflow-x: hidden;\n    overflow-y: auto;\n    border: 1px solid var(--ce-control-border);\n    border-radius: 0 0 4px 4px;\n    white-space: nowrap;\n}\n\n.ce-select-item {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    overflow: hidden;\n}\n\n.ce-select-item-empty {\n    color: var(--ce-text-tertiary);\n}\n\n.ce-select-item .ce-checkbox {\n    flex: 1;\n    min-width: 0;\n}\n\n.ce-select-item .ce-checkbox-label {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.ce-starred {\n    flex-shrink: 0;\n    color: #f59e0b;\n}\n\n.ce-select-item-meta {\n    flex-shrink: 0;\n    font-size: 0.7rem;\n    color: var(--ce-text-tertiary);\n    white-space: nowrap;\n    font-variant-numeric: tabular-nums;\n    min-width: 6.5rem;\n    text-align: end;\n}\n.ce-select-item-meta-active {\n    color: var(--ce-text-secondary);\n    font-weight: 600;\n}\n\n/* ── Sortable column header row ── */\n.ce-list-header {\n    display: flex;\n    align-items: center;\n    padding: 0 16px;\n    border: 1px solid var(--ce-control-border);\n    border-bottom: none;\n    background: var(--ce-list-header-surface);\n    user-select: none;\n    flex-shrink: 0;\n}\n\n.ce-list-header-cell {\n    flex-shrink: 0;\n    font-size: 0.68rem;\n    font-weight: 600;\n    color: var(--ce-text-tertiary);\n    letter-spacing: 0.03em;\n    text-transform: uppercase;\n    padding: 5px 4px;\n    white-space: nowrap;\n    min-width: 6.5rem;\n    text-align: end;\n}\n.ce-list-header-cell:hover {\n    color: var(--ce-text-primary);\n}\n.ce-list-header-cell-title {\n    flex: 1;\n    text-align: start;\n    padding-inline-start: 28px; /* align with checkbox label */\n}\n.ce-list-header-cell-active {\n    color: var(--ce-accent);\n}\n\n.ce-load-more {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    gap: 8px;\n    margin: 8px 0 4px;\n}\n\n.ce-muted-count {\n    font-size: 0.75rem;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-action-bar {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n    margin-top: 12px;\n}\n\n.ce-action-bar > .ce-select {\n    flex-shrink: 0;\n}\n\n/* The buttons wrap as one group, so Export never sits alone on its own row.\n   They only wrap among themselves when long labels overflow a full row. */\n.ce-action-buttons {\n    display: flex;\n    flex-wrap: wrap;\n    justify-content: flex-end;\n    flex-shrink: 0;\n    gap: 8px;\n    max-width: 100%;\n    margin-inline-start: auto;\n}\n\n.ce-batch-note {\n    margin-top: 6px;\n    font-size: 0.75rem;\n    text-align: end;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-folder-option {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-top: 10px;\n}\n\n.ce-help {\n    position: relative;\n    display: inline-flex;\n}\n\n.ce-help-trigger {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    width: 16px;\n    height: 16px;\n    border: 1px solid var(--ce-text-tertiary);\n    border-radius: 50%;\n    font-size: 11px;\n    font-weight: 600;\n    line-height: 1;\n    color: var(--ce-text-tertiary);\n    cursor: help;\n}\n\n.ce-help-trigger:hover,\n.ce-help-trigger:focus-visible {\n    border-color: var(--ce-text-secondary);\n    color: var(--ce-text-secondary);\n}\n\n/* Opens upward: the option sits at the bottom of the dialog, which clips. */\n.ce-help-tooltip {\n    position: absolute;\n    bottom: calc(100% + 6px);\n    inset-inline-start: -8px;\n    z-index: 1;\n    width: max-content;\n    max-width: 320px;\n    padding: 8px 10px;\n    border: 1px solid var(--ce-control-border);\n    border-radius: 6px;\n    background-color: var(--ce-menu-surface);\n    box-shadow: 0 4px 12px rgb(0 0 0 / 15%);\n    font-size: 0.75rem;\n    line-height: 1.45;\n    color: var(--ce-text-primary);\n    visibility: hidden;\n    opacity: 0;\n    transition: opacity 120ms;\n    pointer-events: none;\n}\n\n.ce-help:hover .ce-help-tooltip,\n.ce-help-trigger:focus + .ce-help-tooltip {\n    visibility: visible;\n    opacity: 1;\n}\n\n.ce-progress-header {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    margin: 8px 0 4px;\n}\n\n.ce-progress-name {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    font-size: 0.875rem;\n    color: var(--ce-text-secondary);\n}\n\n.ce-progress-count {\n    flex-shrink: 0;\n    font-size: 0.875rem;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-progress {\n    width: 100%;\n    height: 10px;\n    margin-bottom: 16px;\n    border-radius: 9999px;\n    background-color: var(--ce-track);\n}\n\n.ce-progress-bar {\n    height: 100%;\n    border-radius: 9999px;\n    background-color: var(--ce-accent);\n}\n\n.ce-progress-bar-waiting {\n    background-color: #f59e0b;\n}\n\n/* Shrinks and scrolls on its own, so a long report does not push the\n   options below it out of the dialog, which clips instead of scrolling. */\n.ce-export-report {\n    flex-shrink: 1;\n    min-height: 96px;\n    overflow-y: auto;\n    margin-top: 12px;\n    padding: 12px 14px;\n    border: 1px solid var(--ce-control-border);\n    border-radius: 6px;\n    background-color: var(--ce-list-header-surface);\n    font-size: 0.85rem;\n    color: var(--ce-text-primary);\n}\n\n.ce-export-report-header {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    margin-bottom: 6px;\n}\n\n.ce-export-report-title {\n    font-weight: 600;\n    font-size: 0.92rem;\n}\n\n.ce-export-report-warning {\n    margin-bottom: 6px;\n    color: var(--ce-danger);\n    font-size: 0.8rem;\n}\n\n.ce-export-report-stats {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 12px;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-secondary);\n}\n\n.ce-export-report-ok {\n    margin-top: 6px;\n    font-size: 0.8rem;\n    color: var(--ce-accent);\n}\n\n.ce-export-report-failures-title {\n    margin-top: 10px;\n    margin-bottom: 4px;\n    font-weight: 600;\n    font-size: 0.8rem;\n    color: var(--ce-text-secondary);\n}\n\n.ce-export-report-list {\n    max-height: 140px;\n    overflow-y: auto;\n    padding: 6px 8px;\n    border: 1px solid var(--ce-border);\n    border-radius: 4px;\n    background-color: var(--ce-input-surface);\n    font-size: 0.76rem;\n    line-height: 1.45;\n}\n\n.ce-export-report-item {\n    padding: 4px 0;\n    border-bottom: 1px solid var(--ce-border);\n    word-break: break-word;\n}\n\n.ce-export-report-item:last-child {\n    border-bottom: none;\n}\n\n.ce-export-report-actions {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 8px;\n    margin-top: 8px;\n}\n\n@media (max-width: 480px) {\n    .ce-dialog { max-height: 90vh; }\n    .ce-list-header-cell:last-child { display: none; }\n    .ce-select-item-meta:last-child { display: none; }\n    .ce-action-bar > .ce-select { width: 100%; }\n}\n\n@keyframes ce-content-show {\n    from {\n        opacity: 0;\n        transform: translate(-50%, -48%) scale(0.96);\n    }\n    to {\n        opacity: 1;\n        transform: translate(-50%, -50%) scale(1);\n    }\n}\n\n/* What the user types takes its own direction, so a Latin file name stays\n   left to right in the Arabic UI. dir=\"auto\" would do the same, but it\n   turns an empty field left to right and moves the placeholder with it. */\n.ce-input,\n.ce-select-search {\n    unicode-bidi: plaintext;\n}\n");
 	function useCollapsedSidebar(container, isMobile) {
 		const [isCollapsed, setIsCollapsed] = h(false);
-		p$1(() => {
+		p(() => {
 			if (isMobile) {
 				setIsCollapsed(false);
 				return;
@@ -16233,7 +16653,7 @@
 		const [exportOpen, setExportOpen] = h(false);
 		const [settingOpen, setSettingOpen] = h(false);
 		const { format, enableTimestamp, timeStamp24H, enableMeta, exportMetaList } = useSettingContext();
-		p$1(() => {
+		p(() => {
 			if (enableTimestamp) document.body.setAttribute("data-time-format", timeStamp24H ? "24" : "12");
 			else document.body.removeAttribute("data-time-format");
 		}, [enableTimestamp, timeStamp24H]);
@@ -16269,7 +16689,7 @@
 				onOpenChange: setOpen,
 				keepMounted: jsonOpen || settingOpen || exportOpen,
 				isMobile,
-				width: isMobile ? 316 : 268,
+				width: isMobile ? 316 : 292,
 				trigger: o(MenuItem, {
 					className: isCollapsedSidebar ? "ce-nav-trigger ce-nav-trigger-collapsed" : "ce-nav-trigger ce-nav-trigger-expanded",
 					text: t("ExportHelper"),
@@ -16510,7 +16930,12 @@
 		}));
 		const mounts = [];
 		Array.from(document.querySelectorAll(SIDEBAR_SCROLL_SELECTOR)).forEach((scrollRoot) => {
-			const footer = [scrollRoot.nextElementSibling, scrollRoot.parentElement?.nextElementSibling].find((el) => el?.querySelector("button[aria-haspopup=\"menu\"]"));
+			const wrapper = scrollRoot.parentElement;
+			const footer = [
+				scrollRoot.nextElementSibling,
+				wrapper?.nextElementSibling,
+				wrapper?.parentElement?.nextElementSibling
+			].find((el) => el?.querySelector("button[aria-haspopup=\"menu\"]"));
 			if (footer) mounts.push({
 				target: footer,
 				insert: (container) => {
@@ -16522,7 +16947,7 @@
 				}
 			});
 		});
-		const railMenuButton = document.querySelector(RAIL_MENU_BUTTON_SELECTOR);
+		const railMenuButton = Array.from(document.querySelectorAll(RAIL_MENU_BUTTON_SELECTOR)).at(-1) ?? null;
 		const rail = railMenuButton?.closest("[data-app-navigation-rail]");
 		const railRow = rail && Array.from(rail.children).find((row) => row.contains(railMenuButton));
 		if (railMenuButton && railRow) mounts.push({

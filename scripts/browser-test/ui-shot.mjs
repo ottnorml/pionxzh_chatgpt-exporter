@@ -7,6 +7,7 @@
 // The theme is switched on <html> only, so the account setting is untouched.
 // It lasts until the tab reloads. Output goes to the system temp dir by default.
 
+import { Buffer } from 'node:buffer'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -71,6 +72,8 @@ try {
         // Let color transitions finish, or a theme switch shows half-way colors.
         await sleep(500)
     `)
+    // A minimized window draws no frames, and the capture waits forever.
+    await cdp.send('Page.bringToFront')
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }).then(m => m.result)
     mkdirSync(dirname(out), { recursive: true })
     writeFileSync(out, Buffer.from(data, 'base64'))

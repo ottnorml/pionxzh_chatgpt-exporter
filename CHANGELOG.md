@@ -1,5 +1,170 @@
 # Changelog
 
+## [2.42.0](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.41.0...userscript-v2.42.0) (2026-12-08)
+
+
+### Features
+
+* add Arabic (ar) locale ([f61c088](https://github.com/pionxzh/chatgpt-exporter/commit/f61c0880ac577d8ebbf36e4ff9b486c1acbc1cb8)), closes [#91](https://github.com/pionxzh/chatgpt-exporter/issues/91)
+* lay out the dialogs right to left in Arabic ([6343d34](https://github.com/pionxzh/chatgpt-exporter/commit/6343d34110f0bd846c4ff9a515e8acfb5783157d))
+
+
+### Bug Fixes
+
+* keep typed text in its own direction in right-to-left dialogs ([f4599f6](https://github.com/pionxzh/chatgpt-exporter/commit/f4599f6fdafcd7ca3c153fe8cab44ed780bcf295))
+* lay out right-to-left messages in HTML exports ([530db5a](https://github.com/pionxzh/chatgpt-exporter/commit/530db5a8ef132d4ac4c8435c653281792cb1e143))
+* open the menu beside the sidebar when ChatGPT is right to left ([543ca1d](https://github.com/pionxzh/chatgpt-exporter/commit/543ca1dbf468c1982ad8dc3b849ad64547b58bfa))
+* translate the dialog labels that were still in English ([d1309a7](https://github.com/pionxzh/chatgpt-exporter/commit/d1309a70da3e24c96235de4406eb6d968175fd47))
+
+## [2.41.0](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.40.3...userscript-v2.41.0) (2026-12-07)
+
+
+### Features
+
+* move the Save to Folder note into a help tooltip ([585d1cd](https://github.com/pionxzh/chatgpt-exporter/commit/585d1cdd28a7d3b8a4c5336140e258d5c8243a6b))
+* report files that could not be saved ([#433](https://github.com/pionxzh/chatgpt-exporter/issues/433)) ([b2aa163](https://github.com/pionxzh/chatgpt-exporter/commit/b2aa1633576a86a0f96a8d61898a4c15a4696b35))
+* save uploaded and generated files in exports ([#433](https://github.com/pionxzh/chatgpt-exporter/issues/433)) ([58374f4](https://github.com/pionxzh/chatgpt-exporter/commit/58374f410d7b376f1e08a72fd4e4080f3f594b5c))
+
+
+### Bug Fixes
+
+* keep the export report inside the Export All dialog ([7a82b16](https://github.com/pionxzh/chatgpt-exporter/commit/7a82b16366d89bfe0e32d3e3e06c26f359694122))
+* leave out the text ChatGPT reads from an uploaded PDF ([ea743bc](https://github.com/pionxzh/chatgpt-exporter/commit/ea743bcab9ef48f10756cfab36677630af3f4493))
+* show images that code interpreter generated ([#433](https://github.com/pionxzh/chatgpt-exporter/issues/433)) ([b7af77f](https://github.com/pionxzh/chatgpt-exporter/commit/b7af77f879fe675f388d7ba20234d1d9953a64cc))
+
+## [2.40.3](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.40.2...userscript-v2.40.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* embed images from older conversations that use file-service pointers ([#431](https://github.com/pionxzh/chatgpt-exporter/issues/431)) ([3cb8dbf](https://github.com/pionxzh/chatgpt-exporter/commit/3cb8dbf7ed8ec1ca48fb4c438f82a9ac9705000b))
+* show image carousels in interactive replies ([#431](https://github.com/pionxzh/chatgpt-exporter/issues/431)) ([33b8e4e](https://github.com/pionxzh/chatgpt-exporter/commit/33b8e4e98c12dee4d7c3d2bc9e0abda49599311e))
+
+## [2.40.2](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.40.1...userscript-v2.40.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* keep batch exports going past failed conversations and show a report ([#430](https://github.com/pionxzh/chatgpt-exporter/issues/430)) ([4830858](https://github.com/pionxzh/chatgpt-exporter/commit/48308589c9c90ba69c8abcb9777a8e791aceb54e))
+* restore width and theme the toggles in HTML export ([#428](https://github.com/pionxzh/chatgpt-exporter/issues/428)) ([8104dec](https://github.com/pionxzh/chatgpt-exporter/commit/8104dec48b99b02f0a4ca88916a5eeeabb17b12d))
+
+## [2.40.1](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.40.0...userscript-v2.40.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* format writing blocks in official exports ([0cf6b87](https://github.com/pionxzh/chatgpt-exporter/commit/0cf6b876619f38a05e5e0fa6d1cb4ed05b35827d))
+* include chats of pinned projects in All conversations ([#426](https://github.com/pionxzh/chatgpt-exporter/issues/426)) ([b1f70cf](https://github.com/pionxzh/chatgpt-exporter/commit/b1f70cf8544507330218ade7f799c16b024fc285))
+
+## [2.40.0](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.39.0...userscript-v2.40.0) (2026-11-28)
+
+
+### Features
+
+* export Canvas documents ([#260](https://github.com/pionxzh/chatgpt-exporter/issues/260)) ([907ec83](https://github.com/pionxzh/chatgpt-exporter/commit/907ec83010578efe3629cf7156c618556be2665d))
+* save Export All straight into a folder ([#425](https://github.com/pionxzh/chatgpt-exporter/issues/425)) ([5d0b1f7](https://github.com/pionxzh/chatgpt-exporter/commit/5d0b1f7e2a8c99dc1f8398176815cea55821386f))
+* track exports per format and select not exported or updated ([#425](https://github.com/pionxzh/chatgpt-exporter/issues/425)) ([55408e1](https://github.com/pionxzh/chatgpt-exporter/commit/55408e19ac0c04a0a1e8d785496b55b67864f47d))
+
+
+### Bug Fixes
+
+* explain Canvas edits that cannot be replayed ([9df0ce2](https://github.com/pionxzh/chatgpt-exporter/commit/9df0ce2e4f0aa64c604c9ff689ba3e544d06c5e5))
+* keep math formulas visible in screenshots ([7fece4b](https://github.com/pionxzh/chatgpt-exporter/commit/7fece4b120133b30dd0f9b7e6505bbf577b3ad80))
+* keep writing block drafts in exports ([416772e](https://github.com/pionxzh/chatgpt-exporter/commit/416772e09e97fe9e76c80de5758c1a0d1dcb046b))
+* read Canvas calls stored as code ([f3833f7](https://github.com/pionxzh/chatgpt-exporter/commit/f3833f7428605c1e252e3b0608121f9d4e40ad12))
+
+## [2.39.0](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.38.3...userscript-v2.39.0) (2026-11-20)
+
+
+### Features
+
+* add prompt headings to Markdown exports ([5879a14](https://github.com/pionxzh/chatgpt-exporter/commit/5879a142d3f5208a7f8e4b1e374012e568fe1ac4)), closes [#370](https://github.com/pionxzh/chatgpt-exporter/issues/370)
+* import an official export split across several files ([023cf2b](https://github.com/pionxzh/chatgpt-exporter/commit/023cf2b1ece2d41d9be326c026f7ae6ae10c9ae5))
+* use # prompt headings and title code-first prompts by their text ([e2eb460](https://github.com/pionxzh/chatgpt-exporter/commit/e2eb460b56b81b765bed0c3d6570a081a9a68958))
+
+
+### Bug Fixes
+
+* hide thinking preambles in official data exports ([8e5bd2a](https://github.com/pionxzh/chatgpt-exporter/commit/8e5bd2a4ad8e3f87a64f0abb7dd4090f86828145))
+* keep prompt and thinking headings under the prompt heading ([ac320be](https://github.com/pionxzh/chatgpt-exporter/commit/ac320be62538d9dbbdb03886d1f3b06adf782815))
+* keep scheduled task runs as separate replies ([8b924f5](https://github.com/pionxzh/chatgpt-exporter/commit/8b924f57f4e2ce0b5bffb55661f8b48ede3bc0b6))
+* retain official JSON messages with missing recipient ([44affd4](https://github.com/pionxzh/chatgpt-exporter/commit/44affd4d68c88f73be59f8adda521da08ba95ba0))
+
+## [2.38.3](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.38.2...userscript-v2.38.3) (2026-11-04)
+
+
+### Bug Fixes
+
+* go back to jszip 3.9.1 so zip exports finish in the userscript sandbox ([2e9b8e9](https://github.com/pionxzh/chatgpt-exporter/commit/2e9b8e9bdd4ddf6b19c6d407f22abd068f0f06a8)), closes [#419](https://github.com/pionxzh/chatgpt-exporter/issues/419)
+
+## [2.38.2](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.38.1...userscript-v2.38.2) (2026-11-03)
+
+
+### Bug Fixes
+
+* check the highlight.js theme's integrity like the other CDN files ([35cd24d](https://github.com/pionxzh/chatgpt-exporter/commit/35cd24d3eff4864d1dab151dbd1315079d8249e8))
+* don't wait on cancelling the temporary chat stream copy ([fa23073](https://github.com/pionxzh/chatgpt-exporter/commit/fa23073a428a6b36dc64ff284d06073757cd3671))
+* keep entity names and drop image groups left in interactive replies ([7a7b447](https://github.com/pionxzh/chatgpt-exporter/commit/7a7b44760758a9f73c47af4da1958abfcb908d64))
+* keep the user avatar in the HTML export's CSS ([f69361e](https://github.com/pionxzh/chatgpt-exporter/commit/f69361e066e9cc316687aa18742e22789caf7823))
+* load every image in the HTML export up front ([85634cf](https://github.com/pionxzh/chatgpt-exporter/commit/85634cffebb9d7b8d3e4b1c6c8e98c4b29e3c59a))
+* mark exported zips as made on Unix so macOS unzip keeps names ([cf44458](https://github.com/pionxzh/chatgpt-exporter/commit/cf44458b8bc6947dcc6deae2e78755581aa559a4))
+* show the menu in the expanded sidebar of another layout variant ([6588bee](https://github.com/pionxzh/chatgpt-exporter/commit/6588bee706ef4130add8ebd7d461713ddc576c86)), closes [#397](https://github.com/pionxzh/chatgpt-exporter/issues/397)
+
+
+### Performance Improvements
+
+* reduce export polling and image processing overhead ([fa6662a](https://github.com/pionxzh/chatgpt-exporter/commit/fa6662a3cf09ddd6898bb8473e74d1ab2caebe53))
+
+## [2.38.1](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.38.0...userscript-v2.38.1) (2026-10-30)
+
+
+### Bug Fixes
+
+* keep inline links that ChatGPT writes as url markers ([ba36a28](https://github.com/pionxzh/chatgpt-exporter/commit/ba36a289195288f97c81ff2f2af308fda11f319e)), closes [#413](https://github.com/pionxzh/chatgpt-exporter/issues/413)
+
+## [2.38.0](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.37.1...userscript-v2.38.0) (2026-10-17)
+
+
+### Features
+
+* add TavernAI JSONL to bulk export ([c8bd69c](https://github.com/pionxzh/chatgpt-exporter/commit/c8bd69c36702b417aa20e2af3d35d77ea7c06d93)), closes [#404](https://github.com/pionxzh/chatgpt-exporter/issues/404)
+
+
+### Bug Fixes
+
+* keep the bulk export buttons together when the bar wraps ([9e8d822](https://github.com/pionxzh/chatgpt-exporter/commit/9e8d822280d150f8d87f1e3e42164805f6670a67))
+
+## [2.37.1](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.37.0...userscript-v2.37.1) (2026-10-12)
+
+
+### Bug Fixes
+
+* export interactive replies from their Markdown version ([7076330](https://github.com/pionxzh/chatgpt-exporter/commit/70763307f0debb65dd7fbbb139d605dcea1f8246))
+* highlight the export trigger while its menu is open ([ee812c6](https://github.com/pionxzh/chatgpt-exporter/commit/ee812c69b527ad4c7c9059714bc7f2c8767ff3ac))
+* keep code blocks and charts that ChatGPT draws as widgets ([9a0ac68](https://github.com/pionxzh/chatgpt-exporter/commit/9a0ac6844459a81491b15c1e73c3daccf95c9e00))
+* keep menu labels clear of the item edge ([f78692c](https://github.com/pionxzh/chatgpt-exporter/commit/f78692cbe8fe9dc86b5883a5a463075072b54159))
+* keep the page's CJK font in screenshots when it already fits ([88e293f](https://github.com/pionxzh/chatgpt-exporter/commit/88e293f05775fccd662febabdebc88cbb3739a63))
+* skip hidden cached conversations during export ([a14a5e9](https://github.com/pionxzh/chatgpt-exporter/commit/a14a5e9beb6bda277adb405a90b321f497d2c863))
+* use PostScript names for CJK font faces in screenshots ([1fe8e1b](https://github.com/pionxzh/chatgpt-exporter/commit/1fe8e1b156f2f6ae26e0e73b873db4b18e2c9e59))
+
+## [2.37.0](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.36.3...userscript-v2.37.0) (2026-10-11)
+
+
+### Features
+
+* choose how Markdown exports save images ([ec966c5](https://github.com/pionxzh/chatgpt-exporter/commit/ec966c51654c2726fec78b4b10f041be69999979)), closes [#405](https://github.com/pionxzh/chatgpt-exporter/issues/405)
+* save JSON (ZIP) images as files too ([82ec4bc](https://github.com/pionxzh/chatgpt-exporter/commit/82ec4bcfea9f6c651393861dbdf7c8eae8330045)), closes [#295](https://github.com/pionxzh/chatgpt-exporter/issues/295)
+
+
+### Bug Fixes
+
+* keep assistant text as written in markdown and text exports ([4c8fe6e](https://github.com/pionxzh/chatgpt-exporter/commit/4c8fe6ea01d58a59bc59aea9ba1421fee7d80969))
+
+
+### Performance Improvements
+
+* compile markdown to HTML with micromark directly ([f9d9e4c](https://github.com/pionxzh/chatgpt-exporter/commit/f9d9e4c1b0d59f38b7b83dd65bb5967bfbd34609))
+
 ## [2.36.3](https://github.com/pionxzh/chatgpt-exporter/compare/userscript-v2.36.2...userscript-v2.36.3) (2026-09-26)
 
 

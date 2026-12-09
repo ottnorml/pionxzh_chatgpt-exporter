@@ -6,8 +6,10 @@ import { checkIfConversationStarted, getChatIdFromUrl } from '../page'
 import { getBase64FromImg } from '../utils/dom'
 import { downloadFile, getFileNameWithFormat } from '../utils/download'
 import { Effect } from '../utils/effect'
+import { dropRemoteFontFaces } from '../utils/fontFaces'
 import { encodePng } from '../utils/png'
 import { getColorScheme, sleep } from '../utils/utils'
+import { escapeHtml } from './htmlTemplate'
 
 const MAX_SCREENSHOT_DIMENSION = 16_000
 const MAX_TILE_PIXELS = 16_000_000
@@ -126,31 +128,103 @@ const growUserBubbles: SnapdomPlugin = {
     },
 }
 
+/**
+ * An SVG image cannot load remote resources, so a `@font-face` that SnapDOM
+ * could not inline only hides the faces it did inline. ChatGPT declares the
+ * KaTeX fonts twice, the second time from cdn.openai.com, which the page CSP
+ * lets it load as a font but not fetch. That later copy wins, and formulas
+ * come out blank unless the browser happens to have it cached. Keep only
+ * faces that an image can load.
+ */
+const keepLoadableFontFaces: SnapdomPlugin = {
+    name: 'chatgpt-exporter-keep-loadable-font-faces',
+    beforeRender(context) {
+        if (context.fontsCSS) context.fontsCSS = dropRemoteFontFaces(context.fontsCSS)
+    },
+}
+
 const CJK_FONT_FAMILY = 'chatgpt-exporter-cjk'
 const CJK_UNICODE_RANGE = 'U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-31FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF'
 const CJK_FONT_FACES = [
-    { weight: '100 400', names: ['PingFang TC', 'PingFangTC-Regular'] },
-    { weight: '500', names: ['PingFangTC-Medium'] },
-    { weight: '600 900', names: ['PingFangTC-Semibold'] },
-].map(({ weight, names }) => `
+    // The family-only local name maps to incorrect glyphs in Firefox SVG images.
+    { weight: '100 400', name: 'PingFangTC-Regular' },
+    { weight: '500', name: 'PingFangTC-Medium' },
+    { weight: '600 900', name: 'PingFangTC-Semibold' },
+].map(({ weight, name }) => `
     @font-face {
         font-family: "${CJK_FONT_FAMILY}";
-        src: ${names.map(name => `local("${name}")`).join(', ')};
+        src: local("${name}");
         font-weight: ${weight};
         unicode-range: ${CJK_UNICODE_RANGE};
     }
 `).join('')
 
+const CJK_PROBE_TEXT = '中文字寬測試一二三四五六七八九十'
+/** Tracked text measures about 8.6px wider over the probe text, so 2px is noise. */
+const CJK_PROBE_TOLERANCE = 2
+
 /**
- * On macOS, `system-ui` tracks its CJK fallback tighter on the page than
- * inside the SVG image (15.34px vs 16px per glyph at 16px). Every
- * shrink-to-fit box, such as a user bubble, is frozen at its page width, so
- * the wider text in the image wraps its last character or gets truncated.
- * Lay the copy out with an untracked CJK font so both sides agree. Where the
- * font is missing, the face does not load and the original stack applies.
+ * How much wider CJK text in `root`'s font is inside an SVG image than on
+ * the page. Null when the image cannot be drawn or read back.
+ */
+async function measureCjkGap(root: HTMLElement): Promise<number | null> {
+    const probe = document.createElement('span')
+    probe.textContent = CJK_PROBE_TEXT
+    probe.style.cssText = 'position: absolute; font-size: 16px; white-space: pre'
+    root.appendChild(probe)
+    const pageWidth = probe.getBoundingClientRect().width
+    const { fontFamily, fontWeight } = getComputedStyle(probe)
+    probe.remove()
+
+    // Paint the span's box and find where it ends. The box follows the
+    // advance widths, not the glyph ink.
+    const scale = 2
+    const width = Math.ceil(pageWidth) + 40
+    const height = 32
+    const lang = root.closest<HTMLElement>('[lang]')?.lang ?? ''
+    const style = `font-family: ${fontFamily}; font-weight: ${fontWeight}; font-size: 16px; white-space: pre; background: #f00; color: transparent`
+    const img = await loadCorsImage(toSvgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`
+        + `<foreignObject width="100%" height="100%">`
+        + `<div xmlns="http://www.w3.org/1999/xhtml" lang="${escapeHtml(lang)}"><span style="${escapeHtml(style)}">${CJK_PROBE_TEXT}</span></div>`
+        + `</foreignObject></svg>`))
+    if (!img) return null
+
+    try {
+        const canvas = document.createElement('canvas')
+        canvas.width = width * scale
+        canvas.height = height * scale
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return null
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        const { data } = ctx.getImageData(0, 8 * scale, canvas.width, 1)
+        let right = 0
+        for (let x = 0; x < canvas.width; x++) {
+            if (data[x * 4] > 200 && data[x * 4 + 1] < 60 && data[x * 4 + 3] > 128) right = x + 1
+        }
+        return right / scale - pageWidth
+    }
+    catch {
+        // Some browsers taint the canvas with any SVG image.
+        return null
+    }
+}
+
+/**
+ * On macOS, when the system's first language is not CJK, `system-ui` falls
+ * back to a CJK face that is tracked tighter on the page than inside the SVG
+ * image (15.34px vs 16px per glyph at 16px). Every shrink-to-fit box, such as
+ * a user bubble, is frozen at its page width, so the wider text in the image
+ * wraps its last character or gets truncated. Lay the copy out with an
+ * untracked CJK font so both sides agree. Where the font is missing, the face
+ * does not load and the original stack applies.
  * `root` must be attached and include `CJK_FONT_FACES`.
  */
 async function matchCjkMetrics(root: HTMLElement) {
+    // Elsewhere the page already uses an untracked face, such as Hiragino in
+    // a Japanese UI, and swapping it would only change the glyphs.
+    const gap = await measureCjkGap(root)
+    if (gap !== null && gap < CJK_PROBE_TOLERANCE) return
+
     // Prepend the face to every element that sets its own font stack.
     const elements = [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))]
     const families = new Map(elements.map(el => [el, getComputedStyle(el).fontFamily]))
@@ -325,13 +399,16 @@ async function inlineExternalImages(root: HTMLElement, isDarkMode: boolean) {
         catch {
             return
         }
-        imagesBySrc.set(src, [...(imagesBySrc.get(src) ?? []), img])
+        const targets = imagesBySrc.get(src)
+        if (targets) targets.push(img)
+        else imagesBySrc.set(src, [img])
     })
 
     const queue = Array.from(imagesBySrc.entries())
+    let nextIndex = 0
     const worker = async () => {
-        for (let entry = queue.shift(); entry; entry = queue.shift()) {
-            const [src, targets] = entry
+        while (nextIndex < queue.length) {
+            const [src, targets] = queue[nextIndex++]
             const source = await loadCorsImage(src)
             targets.forEach((target) => {
                 let dataUrl: string | null = null
@@ -722,7 +799,10 @@ export async function exportToPng(fileNameFormat: string) {
 
     const effect = new Effect()
     const isDarkMode = getColorScheme() === 'dark'
-    const redesignedThread = document.querySelector<HTMLElement>(REDESIGNED_THREAD_SELECTOR)
+    // ChatGPT keeps previous conversations mounted under hidden ancestors.
+    // Capture the visible thread, not the first cached conversation in the DOM.
+    const redesignedThread = Array.from(document.querySelectorAll<HTMLElement>(REDESIGNED_THREAD_SELECTOR))
+        .find(thread => thread.offsetHeight > 0)
     const source = redesignedThread
         ? await prepareRedesignedThread(redesignedThread, effect, isDarkMode)
         : await prepareLegacyThread(effect, isDarkMode)
@@ -759,7 +839,8 @@ export async function exportToPng(fileNameFormat: string) {
         zip.file(`${baseName}-${String(index + 1).padStart(digits, '0')}.png`, png)
     })
     // PNGs are already compressed.
-    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' })
+    // A DOS-made zip makes macOS `unzip` garble non-ASCII file names
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE', platform: 'UNIX' })
     downloadFile(getFileNameWithFormat(fileNameFormat, 'zip', { chatId }), 'application/zip', blob)
 
     return true
@@ -786,7 +867,7 @@ async function renderPng(screenshotEl: HTMLElement, effect: Effect, backgroundCo
             embedFonts: true,
             // Keep text from re-wrapping and clipping under font fallback.
             reconcile: true,
-            plugins: [growUserBubbles],
+            plugins: [growUserBubbles, keepLoadableFontFaces],
             backgroundColor,
         })
     }
@@ -887,7 +968,7 @@ async function renderPng(screenshotEl: HTMLElement, effect: Effect, backgroundCo
             console.error('Failed to take screenshot', error)
         }
 
-        // eslint-disable-next-line no-console
+        // oxlint-disable-next-line no-console
         console.log(`ChatGPT Exporter:takeScreenshot with height=${height} width=${width} targetHeight=${targetHeight} targetWidth=${targetWidth}`)
 
         /**

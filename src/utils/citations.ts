@@ -1,4 +1,4 @@
-import type { ContentReference, ContentReferenceSource, ConversationNodeMessage } from '../api'
+import type { ContentReference, ContentReferenceSource, ConversationNodeMessage, ImageSearchResult } from '../api'
 
 type CitationOutput = 'markdown' | 'text'
 
@@ -10,6 +10,29 @@ interface TransformContentReferenceOptions {
 }
 
 const CitationMarkerRegex = /\uE200cite(?:\uE202[^\uE200\uE201]*)+\uE201/gu
+/**
+ * An inline link, `urlLabelhttps://\u2026`. The Markdown version of an
+ * interactive reply has these without a content reference.
+ */
+const UrlMarkerRegex = /\uE200url\uE202([^\uE200\uE201\uE202]*)\uE202([^\uE200\uE201\uE202]+)\uE201/gu
+/**
+ * A named place, person or business, `entity["turn0business0","Name"]`.
+ * ChatGPT shows only the name. Interactive replies have these without a
+ * content reference too.
+ */
+const EntityMarkerRegex = /\uE200entity\uE202([^\uE200\uE201]*)\uE201/gu
+/**
+ * An image carousel, `image_group{"query":["..."],...}`, left without a
+ * content reference. Interactive replies keep its images in their widget
+ * results. Otherwise ChatGPT hides it as well, with a `hidden` reference.
+ */
+const ImageGroupMarkerRegex = /\uE200image_group\uE202([^\uE200\uE201]*)\uE201/gu
+/**
+ * A draft such as an email, `:::writing{variant="email" subject="..."}` up to
+ * a closing `:::`. Official exports keep it in the text with no content
+ * reference.
+ */
+const WritingDirectiveRegex = /^:::writing\{([^}\n]*)\}[ \t]*\n([\s\S]*?)\n:::[ \t]*$/gm
 
 export function normalizeCitationText(input: string): string {
     return input
@@ -35,6 +58,10 @@ export function transformContentReferences(
     const fileReplacements = new Set<string>()
     for (const ref of sortedRefs) {
         if (!ref.matched_text) continue
+        // ChatGPT draws these code blocks as widgets, but the text already has their Markdown.
+        if (ref.type === 'client_defined_widget' && ref.data?.widget_type === 'code_block') continue
+        // The marker itself has the link, see UrlMarkerRegex
+        if (ref.type === 'url') continue
 
         const matchedText = normalizeCitationText(ref.matched_text)
         if (!matchedText) continue
@@ -44,11 +71,31 @@ export function transformContentReferences(
         if (ref.type === 'file' && replacement) fileReplacements.add(replacement)
     }
 
+    output = output.replaceAll(WritingDirectiveRegex, (_, attributes: string, content: string) => {
+        const subject = /(?:^|\s)subject="([^"]*)"/.exec(attributes)?.[1]
+        return formatWritingBlock({ content, subject }, outputType)
+    })
+
     // Citations of different lines in the same file would repeat its name
     for (const replacement of fileReplacements) {
         const escaped = escapeRegExp(replacement)
         output = output.replaceAll(new RegExp(`${escaped}(?:\\s*${escaped})+`, 'g'), () => replacement)
     }
+
+    // Alt text is Markdown, as ChatGPT writes it
+    const linkOutput = inlineReferenceMode === 'alt' ? 'markdown' : outputType
+    output = output.replaceAll(UrlMarkerRegex, (_, label: string, url: string) => {
+        return formatCitationSource({ title: label, url }, linkOutput)
+    })
+    output = output.replaceAll(EntityMarkerRegex, (marker, data: string) => {
+        const name = parseEntityName(data)
+        if (name === null) return marker
+        return linkOutput === 'markdown' ? escapeMarkdownText(name) : name
+    })
+    output = output.replaceAll(ImageGroupMarkerRegex, (_, data: string) => {
+        if (outputType !== 'markdown' || inlineReferenceMode !== 'expanded') return ''
+        return formatImageResults({ images: getInteractiveImages(data, metadata) })
+    })
 
     output = output.replace(CitationMarkerRegex, '')
 
@@ -59,7 +106,37 @@ export function transformContentReferences(
         }
     }
 
-    return output
+    return output.replace(/[\uE200-\uE20F]/g, '')
+}
+
+/**
+ * The images an interactive reply's `AsyncImage` widgets found for the
+ * queries of an image group marker. The widget ids do not appear in the
+ * Markdown, so match by query.
+ */
+function getInteractiveImages(data: string, metadata: ConversationNodeMessage['metadata']): ImageSearchResult[] {
+    let queries: unknown
+    try {
+        queries = (JSON.parse(data) as { query?: unknown } | null)?.query
+    }
+    catch {
+        return []
+    }
+    if (!Array.isArray(queries)) return []
+
+    const components = Object.values(metadata?.model_dil_v2?.appData?.opGenui?.componentResults ?? {})
+    return components
+        .flatMap(component => component?.state?.images ?? [])
+        .filter(image => queries.includes(image.image_search_query))
+}
+
+function parseEntityName(data: string): string | null {
+    try {
+        const parsed: unknown = JSON.parse(data)
+        if (Array.isArray(parsed) && typeof parsed[1] === 'string') return parsed[1]
+    }
+    catch {}
+    return null
 }
 
 export function formatCitationSource(source: ContentReferenceSource, output: CitationOutput): string {
@@ -76,6 +153,13 @@ export function formatCitationSource(source: ContentReferenceSource, output: Cit
 }
 
 function formatInlineReference(ref: ContentReference, output: CitationOutput, mode: 'expanded' | 'alt'): string {
+    if (ref.type === 'client_defined_widget' && ref.data?.widget_type === 'charts_widget_v2') {
+        return formatChart(ref.data.content as ChartContent | undefined)
+    }
+    if (ref.type === 'client_defined_widget' && ref.data?.widget_type === 'writing_block') {
+        return formatWritingBlock(ref.data, output)
+    }
+
     if (mode === 'alt') return formatAlt(ref.alt)
 
     if (output === 'markdown' && (ref.type === 'image_group' || ref.type === 'image_v2')) {
@@ -98,7 +182,7 @@ function formatInlineReference(ref: ContentReference, output: CitationOutput, mo
  * Image search results, shown by ChatGPT as a carousel. Link each image to
  * the page it comes from, with the page title as alt text.
  */
-function formatImageResults(ref: ContentReference): string {
+function formatImageResults(ref: Pick<ContentReference, 'images'>): string {
     return (ref.images ?? [])
         .map((entry) => {
             const image = entry.image_result ?? entry
@@ -111,6 +195,51 @@ function formatImageResults(ref: ContentReference): string {
         })
         .filter(Boolean)
         .join('\n\n')
+}
+
+interface ChartContent {
+    meta?: { description?: string }
+    xKey?: string
+    series?: Array<{ dataKey: string, label?: string, valueSuffix?: string }>
+    data?: Array<Record<string, unknown>>
+    /** `data` with units, such as `63.4%` */
+    formattedData?: Array<Record<string, unknown>>
+}
+
+/** A chart becomes its description and a table of its data. */
+function formatChart(chart: ChartContent | undefined): string {
+    const { meta, xKey, series = [], data = [], formattedData } = chart ?? {}
+    if (!xKey || series.length === 0 || data.length === 0) return ''
+
+    const cell = (value: unknown) => String(value ?? '').replaceAll('|', '\\|').replaceAll('\n', ' ')
+    const row = (cells: unknown[]) => `| ${cells.map(cell).join(' | ')} |`
+    const rows = data.map((point, index) => row([
+        point[xKey],
+        ...series.map(({ dataKey, valueSuffix = '' }) => formattedData?.[index]?.[dataKey]
+            ?? (point[dataKey] == null ? '' : `${point[dataKey]}${valueSuffix}`)),
+    ]))
+    const table = [
+        row([xKey, ...series.map(({ dataKey, label }) => label || dataKey)]),
+        row([xKey, ...series].map(() => '---')),
+        ...rows,
+    ].join('\n')
+
+    const description = meta?.description?.trim()
+    return description ? `${description}\n\n${table}` : table
+}
+
+/**
+ * A draft, such as an email, that ChatGPT shows as a card. `matched_text` is
+ * a `:::writing{...}` directive and its `alt` is empty, so the draft would
+ * disappear. `content` is the draft as Markdown.
+ */
+function formatWritingBlock(data: NonNullable<ContentReference['data']>, output: CitationOutput): string {
+    const content = typeof data.content === 'string' ? data.content.trim() : ''
+    const subject = typeof data.subject === 'string' ? data.subject.trim() : ''
+    if (!subject) return content
+
+    const heading = output === 'markdown' ? `**${escapeMarkdownText(subject)}**` : subject
+    return content ? `${heading}\n\n${content}` : heading
 }
 
 /**

@@ -1,20 +1,30 @@
 import JSZip from 'jszip'
-import { fetchConversation, getCurrentChatId, getFileAttachmentNames, processConversation, shouldSkipMessageInExport, withImageAssets } from '../api'
-import { KEY_SOURCES_ENABLED, KEY_THINKING_ENABLED, KEY_TIMESTAMP_24H, KEY_TIMESTAMP_ENABLED, KEY_TIMESTAMP_MARKDOWN, baseUrl } from '../constants'
+import { fetchConversation, getCurrentChatId, getFileAttachmentNames, getFileAttachments, processConversation, shouldSkipMessageInExport, withImageAssets } from '../api'
+import { KEY_PROMPT_HEADINGS_ENABLED, KEY_SOURCES_ENABLED, KEY_THINKING_ENABLED, KEY_TIMESTAMP_24H, KEY_TIMESTAMP_ENABLED, KEY_TIMESTAMP_MARKDOWN, baseUrl } from '../constants'
 import i18n from '../i18n'
 import { checkIfConversationStarted } from '../page'
 import { checkIfTemporaryChatIsExportable } from '../temporaryChat'
 import { transformContentReferences } from '../utils/citations'
 import { buildZipFileName, downloadFile, getFileNameWithFormat } from '../utils/download'
+import { addConversationFilesToZip, formatSkippedFiles, getFilesEnabled, saveConversationFiles, toMarkdownUrl } from '../utils/conversationFiles'
+import { runBatchExport } from '../utils/exportTarget'
+import { addImageFilesToZip, extractImageFiles, getImageMode } from '../utils/imageFiles'
 import { protectMath } from '../utils/latex'
-import { fromMarkdown, toMarkdown } from '../utils/markdown'
+import { escapeMarkdownText, fromMarkdown, getPromptTitle, nestHeadings, nestHeadingsInSource, toMarkdown } from '../utils/markdown'
 import { ScriptStorage } from '../utils/storage'
 import { standardizeLineBreaks } from '../utils/text'
 import { transformAuthor } from '../utils/author'
-import type { ApiConversationWithId, Citation, ConversationNodeMessage, ConversationResult, ThinkingContent } from '../api'
-import type { ExportMeta } from '../ui/SettingContext'
+import type { ApiConversation, ApiConversationWithId, Citation, ConversationNodeMessage, ConversationResult, ThinkingContent } from '../api'
+import type { ConversationFiles, SkippedFile } from '../utils/conversationFiles'
+import type { BatchExportResult, ExportTarget } from '../utils/exportTarget'
+import type { ExportMeta, ImageMode } from '../ui/SettingContext'
 import type { PartInfo } from '../utils/download'
 import { getMetaVariables, resolveMetaList } from './meta'
+
+/** Omitted images skip the download, the other modes need the image data */
+function loadImages<T extends ApiConversation>(conversation: T, imageMode: ImageMode): Promise<T> {
+    return imageMode === 'omit' ? Promise.resolve(conversation) : withImageAssets(conversation)
+}
 
 export async function exportToMarkdown(fileNameFormat: string, metaList: ExportMeta[]) {
     if (!checkIfConversationStarted()) {
@@ -28,57 +38,89 @@ export async function exportToMarkdown(fileNameFormat: string, metaList: ExportM
     }
 
     const chatId = await getCurrentChatId()
-    const rawConversation = await withImageAssets(await fetchConversation(chatId))
+    const imageMode = getImageMode()
+    const assets = new Map<string, string>()
+    let rawConversation = await loadImages(await fetchConversation(chatId), imageMode)
+    if (imageMode === 'files') rawConversation = await extractImageFiles(rawConversation, assets)
+    const files: ConversationFiles = new Map()
+    const skippedFiles: SkippedFile[] = []
+    if (getFilesEnabled()) rawConversation = await saveConversationFiles(rawConversation, files, skippedFiles)
     const enableThinking = ScriptStorage.get<boolean>(KEY_THINKING_ENABLED) ?? false
-    const conversation = processConversation(rawConversation, { enableThinking })
-    const markdown = conversationToMarkdown(conversation, metaList)
+    const conversation = processConversation(rawConversation, { enableThinking, canvasLabels: i18n.t })
+    const markdown = standardizeLineBreaks(conversationToMarkdown(conversation, metaList, imageMode))
 
     const fileName = getFileNameWithFormat(fileNameFormat, 'md', { title: conversation.title, chatId, createTime: conversation.createTime, updateTime: conversation.updateTime })
-    downloadFile(fileName, 'text/markdown', standardizeLineBreaks(markdown))
+    // A conversation without images or files stays a plain Markdown file
+    if (assets.size === 0 && files.size === 0) {
+        downloadFile(fileName, 'text/markdown', markdown)
+    }
+    else {
+        const zip = new JSZip()
+        zip.file(fileName, markdown)
+        addImageFilesToZip(zip, assets)
+        addConversationFilesToZip(zip, files)
+        downloadFile(fileName.replace(/\.md$/, '.zip'), 'application/zip', await generateZip(zip))
+    }
+
+    if (skippedFiles.length > 0) {
+        alert(i18n.t('Files Not Saved', { list: formatSkippedFiles(skippedFiles) }))
+    }
 
     return true
 }
 
-export async function exportAllToMarkdown(fileNameFormat: string, apiConversations: ApiConversationWithId[], metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number) {
-    const zip = new JSZip()
-    const filenameMap = new Map<string, number>()
+export async function exportAllToMarkdown(fileNameFormat: string, apiConversations: ApiConversationWithId[], metaList?: ExportMeta[], projectName?: string, partIndex?: number, totalParts?: number, target?: ExportTarget): Promise<BatchExportResult> {
     const enableThinking = ScriptStorage.get<boolean>(KEY_THINKING_ENABLED) ?? false
-    const conversations = apiConversations.map(x => processConversation(x, { enableThinking }))
-    conversations.forEach((conversation) => {
-        let fileName = getFileNameWithFormat(fileNameFormat, 'md', {
-            title: conversation.title,
-            chatId: conversation.id,
-            createTime: conversation.createTime,
-            updateTime: conversation.updateTime,
-        })
-        if (filenameMap.has(fileName)) {
-            const count = filenameMap.get(fileName) ?? 1
-            filenameMap.set(fileName, count + 1)
-            fileName = `${fileName.slice(0, -3)} (${count}).md`
-        }
-        else {
-            filenameMap.set(fileName, 1)
-        }
-        const content = conversationToMarkdown(conversation, metaList)
-        zip.file(fileName, content)
-    })
+    const imageMode = getImageMode()
+    const filesEnabled = getFilesEnabled()
+    const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
+        ? { part: partIndex, total: totalParts }
+        : undefined
 
-    const blob = await zip.generateAsync({
+    return runBatchExport({
+        conversations: apiConversations,
+        extWithDot: '.md',
+        zipName: buildZipFileName('markdown', projectName, partInfo),
+        target,
+        buildConversation: async (rawConversation) => {
+            const assets = new Map<string, string>()
+            const files: ConversationFiles = new Map()
+            const skippedFiles: SkippedFile[] = []
+            let prepared = imageMode === 'files'
+                ? await extractImageFiles(rawConversation, assets)
+                : rawConversation
+            if (filesEnabled) prepared = await saveConversationFiles(prepared, files, skippedFiles)
+            const conversation = processConversation(prepared, { enableThinking, canvasLabels: i18n.t })
+            const fileName = getFileNameWithFormat(fileNameFormat, 'md', {
+                title: conversation.title,
+                chatId: conversation.id,
+                createTime: conversation.createTime,
+                updateTime: conversation.updateTime,
+            })
+            return {
+                fileName,
+                content: conversationToMarkdown(conversation, metaList, imageMode),
+                assets,
+                files,
+                skippedFiles,
+            }
+        },
+    })
+}
+
+function generateZip(zip: JSZip) {
+    return zip.generateAsync({
         type: 'blob',
+        // A DOS-made zip makes macOS `unzip` garble non-ASCII file names
+        platform: 'UNIX',
         compression: 'DEFLATE',
         compressionOptions: {
             level: 9,
         },
     })
-    const partInfo: PartInfo | undefined = (partIndex != null && totalParts != null)
-        ? { part: partIndex, total: totalParts }
-        : undefined
-    downloadFile(buildZipFileName('markdown', projectName, partInfo), 'application/zip', blob)
-
-    return true
 }
 
-function conversationToMarkdown(conversation: ConversationResult, metaList?: ExportMeta[]) {
+function conversationToMarkdown(conversation: ConversationResult, metaList: ExportMeta[] | undefined, imageMode: ImageMode) {
     const { id, title, conversationNodes } = conversation
     const source = `${baseUrl}/c/${id}`
 
@@ -92,7 +134,13 @@ function conversationToMarkdown(conversation: ConversationResult, metaList?: Exp
     const timeStampMarkdown = ScriptStorage.get<boolean>(KEY_TIMESTAMP_MARKDOWN) ?? false
     const timeStamp24H = ScriptStorage.get<boolean>(KEY_TIMESTAMP_24H) ?? false
     const enableSources = ScriptStorage.get<boolean>(KEY_SOURCES_ENABLED) ?? true
+    const enablePromptHeadings = ScriptStorage.get<boolean>(KEY_PROMPT_HEADINGS_ENABLED) ?? false
+    // Same placeholder as the text export
+    const renderImage = imageMode === 'omit'
+        ? () => '[image]'
+        : (src: string) => `![image](${src})`
 
+    let promptCount = 0
     const content = conversationNodes.map(({ message, thinking }) => {
         if (!message || !message.content) return null
 
@@ -109,7 +157,19 @@ function conversationToMarkdown(conversation: ConversationResult, metaList?: Exp
         }
 
         const author = transformAuthor(message.author)
-        const thinkingBlock = thinking ? formatThinkingMarkdown(thinking) : ''
+        let header = `#### ${author}:\n`
+        if (enablePromptHeadings) {
+            // Only prompts go into the outline, the author stays as a label
+            header = `**${author}:**\n\n`
+            if (message.author.role === 'user') {
+                promptCount++
+                const title = getPromptTitle(getPromptText(message.content))
+                    || getFileAttachmentNames(message)[0]
+                    || i18n.t('Prompt Heading Fallback', { n: promptCount })
+                header = `# ${escapeMarkdownText(title)}\n\n${header}`
+            }
+        }
+        const thinkingBlock = thinking ? formatThinkingMarkdown(thinking, enablePromptHeadings) : ''
 
         const postSteps: Array<(input: string) => string> = []
         if (message.author.role === 'assistant') {
@@ -126,20 +186,51 @@ function conversationToMarkdown(conversation: ConversationResult, metaList?: Exp
             postSteps.push((input) => {
                 // Keep formulas out of the markdown round trip, which would escape them
                 const { text, restore } = protectMath(input)
-                return restore(toMarkdown(fromMarkdown(text), text))
+                const tree = fromMarkdown(text)
+                // Keep the reply's own headings under the prompt heading in the outline
+                if (enablePromptHeadings) nestHeadings(tree, 2)
+                return restore(toMarkdown(tree, text))
             })
         }
+        else if (enablePromptHeadings) {
+            // Prompts and tool output are kept as written, so move only their heading markers
+            postSteps.push(input => nestHeadingsInSource(input, 2))
+        }
         const postProcess = (input: string) => postSteps.reduce((acc, fn) => fn(acc), input)
-        const content = transformContent(message.content, message.metadata, postProcess)
-        const attachments = getFileAttachmentNames(message).map(name => `- 📎 ${name}`).join('\n')
+        const content = transformContent(message.content, message.metadata, postProcess, renderImage)
+        const attachments = getFileAttachments(message)
+            .map(({ name, export_path }) => export_path
+                ? `- 📎 [${escapeMarkdownText(name)}](${toMarkdownUrl(export_path)})`
+                : `- 📎 ${name}`)
+            .join('\n')
         const attachmentsBlock = attachments ? `\n\n${attachments}` : ''
 
-        return `#### ${author}:\n${timestampHtml}${thinkingBlock}${content}${attachmentsBlock}`
+        return `${header}${timestampHtml}${thinkingBlock}${content}${attachmentsBlock}`
     }).filter(Boolean).join('\n\n')
 
     const markdown = `${frontMatter}# ${title}\n\n${content}`
 
     return markdown
+}
+
+/**
+ * What the user typed or said, without images and audio
+ */
+function getPromptText(content: ConversationNodeMessage['content']): string {
+    switch (content.content_type) {
+        case 'text':
+            return content.parts?.join('\n') ?? ''
+        case 'multimodal_text':
+            return content.parts
+                ?.map((part) => {
+                    if (typeof part === 'string') return part
+                    if (part.content_type === 'audio_transcription') return part.text
+                    return ''
+                })
+                .join('\n') ?? ''
+        default:
+            return ''
+    }
 }
 
 /**
@@ -181,6 +272,7 @@ function transformContent(
     content: ConversationNodeMessage['content'],
     metadata: ConversationNodeMessage['metadata'],
     postProcess: (input: string) => string,
+    renderImage: (src: string) => string,
 ) {
     switch (content.content_type) {
         case 'text':
@@ -191,7 +283,7 @@ function transformContent(
             if (metadata?.aggregate_result?.messages) {
                 return metadata.aggregate_result.messages
                     .filter(msg => msg.message_type === 'image')
-                    .map(msg => `![image](${msg.image_url})`)
+                    .map(msg => renderImage(msg.image_url))
                     .join('\n')
             }
             return postProcess(`Result:\n\`\`\`\n${content.text}\n\`\`\`` || '')
@@ -209,7 +301,7 @@ function transformContent(
         case 'multimodal_text': {
             return content.parts?.map((part) => {
                 if (typeof part === 'string') return postProcess(part)
-                if (part.content_type === 'image_asset_pointer') return `![image](${part.asset_pointer})`
+                if (part.content_type === 'image_asset_pointer') return renderImage(part.asset_pointer)
                 if (part.content_type === 'audio_transcription') return `[audio] ${part.text}`
                 if (part.content_type === 'audio_asset_pointer') return null
                 if (part.content_type === 'real_time_user_audio_video_asset_pointer') return null
@@ -222,7 +314,11 @@ function transformContent(
     }
 }
 
-function formatThinkingMarkdown(thinking: ThinkingContent): string {
+/**
+ * With `nestHeadings`, headings in the thoughts move down below the prompt
+ * heading, so the outline lists only prompts at the top level.
+ */
+function formatThinkingMarkdown(thinking: ThinkingContent, nestHeadings: boolean): string {
     const durationLabel = thinking.durationSeconds != null
         ? `Thought for ${thinking.durationSeconds} seconds`
         : 'Thinking'
@@ -237,7 +333,7 @@ function formatThinkingMarkdown(thinking: ThinkingContent): string {
         .map(t => t.content || t.summary)
         .filter(Boolean)
         .join('\n\n')
-    if (thoughts) parts.push(thoughts)
+    if (thoughts) parts.push(nestHeadings ? nestHeadingsInSource(thoughts, 2) : thoughts)
 
     const body = parts.join('\n\n')
 
