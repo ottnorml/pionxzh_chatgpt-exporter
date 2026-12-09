@@ -32,6 +32,7 @@
   "Export Dialog Title": "تصدير المحادثات",
   "Invalid File Format": "تنسيق الملف غير صالح",
   "Export from official export file": "تصدير من ملف التصدير الرسمي",
+  "Import conversation JSON": "استيراد محادثات JSON",
   "Export from API": "تصدير من واجهة برمجة التطبيقات (API)",
   "Available variables": "المتغيرات المتاحة",
   "Conversation Timestamp": "الطابع الزمني للمحادثة",

@@ -32,6 +32,7 @@
   "Export Dialog Title": "Ekspor Percakapan",
   "Invalid File Format": "Format File Tidak Valid",
   "Export from official export file": "Ekspor dari file ekspor resmi",
+  "Import conversation JSON": "Impor percakapan JSON",
   "Export from API": "Ekspor dari API",
   "Available variables": "Variabel yang Tersedia",
   "Conversation Timestamp": "Timestamp Percakapan",
