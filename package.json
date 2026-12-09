@@ -49,8 +49,8 @@
     "urlcat": "^2.0.4"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.3",
-    "@commitlint/config-conventional": "^21.2.3",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@preact/preset-vite": "^2.10.6",
     "@stylistic/eslint-plugin": "^6.0.1",
     "@types/mdast": "^3.0.15",
@@ -65,7 +65,7 @@
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "jsonc-eslint-parser": "^3.3.2",
-    "lint-staged": "^17.5.1",
+    "lint-staged": "^17.6.3",
     "oxlint": "1.96.0",
     "react": "^18.3.1",
     "typescript": "^5.9.3",
