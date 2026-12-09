@@ -348,6 +348,7 @@ export interface ConversationNode {
 }
 
 export interface ApiConversation {
+    gizmo_id?: string | null
     create_time: number
     conversation_id?: string
     current_node: string
@@ -496,7 +497,36 @@ const sessionApi = urlcat(baseUrl, '/api/auth/session')
 const conversationApi = (id: string) => urlcat(apiUrl, '/conversation/:id', { id })
 const shareConversationApi = (id: string) => urlcat(apiUrl, '/share/:id', { id })
 const conversationsApi = (offset: number, limit: number) => urlcat(apiUrl, '/conversations', { offset, limit })
-const fileDownloadApi = (id: string) => urlcat(apiUrl, '/files/download/:id', { id, post_id: '', inline: false })
+const fileDownloadApi = (id: string, conversationId?: string, gizmoId?: string | null) => urlcat(apiUrl, '/files/download/:id', conversationId
+    ? {
+            id,
+            check_context_scopes_for_conversation_id: conversationId,
+            download_intent: false,
+            ...(gizmoId ? { gizmo_id: gizmoId } : {}),
+        }
+    : { id, post_id: '', inline: false })
+
+// Keep list-derived context separate from API response objects: Official JSON
+// must not gain fields from the conversation list.
+const conversationGizmos = new Map<string, string | null>()
+
+function rememberConversationGizmos(items: ApiConversationItem[], project?: string) {
+    for (const item of items) {
+        if (project || item.gizmo_id !== undefined) {
+            conversationGizmos.set(item.id, project ?? item.gizmo_id ?? null)
+        }
+    }
+}
+
+function getAttachmentGizmo(conversationId?: string, gizmoId?: string | null): string | null | undefined {
+    if (gizmoId !== undefined) return gizmoId
+    if (!conversationId) return undefined
+    if (conversationGizmos.has(conversationId)) return conversationGizmos.get(conversationId)
+    // Single-chat exports may run before any conversation list was fetched.
+    // Only use a project route for the exact conversation being exported.
+    const match = location.pathname?.match(/^\/g\/(g-p-[0-9a-f]{32})(?:-[^/]+)?\/c\/([^/]+)\/?$/i)
+    return match && match[2] === conversationId ? match[1] : undefined
+}
 const interpreterDownloadApi = (id: string, messageId: string, path: string) => urlcat(apiUrl, '/conversation/:id/interpreter/download', { id, message_id: messageId, sandbox_path: path })
 const projectsApi = (cursor: number | null) => urlcat(apiUrl, '/gizmos/snorlax/sidebar', { conversations_per_gizmo: 0, cursor })
 const projectConversationsApi = (gizmo: string, cursor: string | number, limit: number) => urlcat(apiUrl, '/gizmos/:gizmo/conversations', { gizmo, cursor, limit })
@@ -565,12 +595,13 @@ async function downloadApiFile(url: string): Promise<DownloadedFile> {
         throw new Error(details.error_message || details.error_code)
     }
 
-    const response = await fetch(details.download_url)
-    if (!response.ok) throw new Error(`Download failed with status ${response.status}`)
+    const response = await fetch(new URL(details.download_url, baseUrl).href)
+    if (!response.ok) throw new Error(`Download failed: HTTP ${response.status}${response.statusText ? `: ${response.statusText}` : ''}`)
 
     let fileId: string | null = null
     try {
-        fileId = new URL(details.download_url, baseUrl).searchParams.get('id')
+        const params = new URL(details.download_url, baseUrl).searchParams
+        fileId = params.get('file_id') ?? params.get('id')
     }
     catch {}
 
@@ -583,8 +614,8 @@ async function downloadApiFile(url: string): Promise<DownloadedFile> {
 }
 
 /** Downloads a file the user uploaded, by the id in `metadata.attachments` */
-export function fetchAttachmentFile(fileId: string): Promise<DownloadedFile> {
-    return downloadApiFile(fileDownloadApi(fileId))
+export function fetchAttachmentFile(fileId: string, conversationId?: string, gizmoId?: string | null): Promise<DownloadedFile> {
+    return downloadApiFile(fileDownloadApi(fileId, conversationId, getAttachmentGizmo(conversationId, gizmoId)))
 }
 
 /**
@@ -845,12 +876,15 @@ async function fetchConversations(offset = 0, limit = 20, project: string | null
         return fetchProjectConversations(project, offset, limit)
     }
     const url = conversationsApi(offset, limit)
-    return fetchApi(url)
+    const result = await fetchApi<ApiConversations>(url)
+    rememberConversationGizmos(result.items ?? [])
+    return result
 }
 
 async function fetchProjectConversations(project: string, cursor: string | number = 0, limit = 20): Promise<ApiConversations> {
     const url = projectConversationsApi(project, cursor, limit)
     const { items, cursor: nextCursor } = await fetchApi<{ items: ApiConversationItem[], cursor: string | null }>(url)
+    rememberConversationGizmos(items ?? [], project)
     return {
         has_missing_conversations: false,
         items,
@@ -1042,7 +1076,7 @@ async function fetchApi<T>(url: string, options?: RequestInit): Promise<T> {
         if (response.status === 429) {
             throw new RateLimitError(response.headers.get('Retry-After'))
         }
-        throw new Error(response.statusText)
+        throw new Error(`HTTP ${response.status}${response.statusText ? `: ${response.statusText}` : ''}`)
     }
     return response.json()
 }

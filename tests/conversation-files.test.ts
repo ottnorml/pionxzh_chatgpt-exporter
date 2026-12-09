@@ -55,9 +55,20 @@ const fetchMock = vi.fn(async (input: string) => {
     const url = new URL(input, 'https://chatgpt.com/')
     if (url.pathname === '/api/auth/session') return Response.json({ accessToken: 'token' })
     if (url.pathname.includes('/accounts/check')) return Response.json({ accounts: {} })
+    if (url.pathname === '/backend-api/gizmos/g-p-test/conversations') {
+        return Response.json({ items: [{ id: 'listed-chat' }], cursor: null })
+    }
 
     const fileId = /\/files\/download\/([^/]+)$/.exec(url.pathname)?.[1]
     if (fileId) {
+        if (fileId === 'file_forbidden') return new Response('{"detail":"Forbidden"}', { status: 403 })
+        if (fileId === 'file_library') {
+            return Response.json({
+                status: 'success',
+                download_url: '/api/library/files/libfile_test/project-content?file_id=file_library&disposition=attachment',
+                file_name: 'notes.txt',
+            })
+        }
         return storage[fileId]
             ? signed(fileId)
             : Response.json({ status: 'error', error_code: 'file_not_found', error_message: null })
@@ -71,6 +82,10 @@ const fetchMock = vi.fn(async (input: string) => {
             : Response.json({ status: 'error', error_code: 'ace_pod_expired', error_message: null })
     }
 
+    if (url.pathname === '/api/library/files/libfile_test/project-content') {
+        return new Response('library bytes', { headers: { 'content-type': 'text/plain' } })
+    }
+
     if (url.pathname === '/backend-api/estuary/content') {
         const file = storage[url.searchParams.get('id')!]
         return new Response(file.body, { headers: { 'content-type': file.type } })
@@ -80,6 +95,7 @@ const fetchMock = vi.fn(async (input: string) => {
 })
 vi.stubGlobal('fetch', fetchMock)
 
+const { fetchAttachmentFile, fetchConversationsPage } = await import('../src/api')
 const { saveConversationFiles } = await import('../src/utils/conversationFiles')
 const { exportAllToMarkdown } = await import('../src/exporter/markdown')
 const { exportAllToJson } = await import('../src/exporter/json')
@@ -152,6 +168,54 @@ describe('saveConversationFiles', () => {
         // Images go through the image setting
         expect(attachments[1].export_path).toBeUndefined()
         expect(raw.mapping.m0.message!.metadata.attachments![0].export_path).toBeUndefined()
+    })
+
+    it('passes conversation and project context and downloads relative library URLs', async () => {
+        const raw = conversation([])
+        raw.gizmo_id = 'g-p-project'
+        raw.mapping.m0.message!.metadata.attachments![0].id = 'file_library'
+        const files = new Map<string, Blob>()
+
+        const result = await saveConversationFiles(raw, files)
+
+        const request = fetchMock.mock.calls.map(([url]) => new URL(url, 'https://chatgpt.com/'))
+            .find(url => url.pathname.endsWith('/files/download/file_library'))!
+        expect(request.searchParams.get('check_context_scopes_for_conversation_id')).toBe('chat')
+        expect(request.searchParams.get('gizmo_id')).toBe('g-p-project')
+        expect(request.searchParams.get('download_intent')).toBe('false')
+        expect(await text(files.get('files/file_library/notes.txt'))).toBe('library bytes')
+        expect(result.mapping.m0.message!.metadata.attachments![0].export_path).toBe('files/file_library/notes.txt')
+    })
+
+    it('uses the project from the list for that conversation only', async () => {
+        await fetchConversationsPage('g-p-test', 0, 20)
+        await fetchAttachmentFile('file_upload', 'listed-chat')
+        await fetchAttachmentFile('file_upload', 'other-chat')
+        const requests = fetchMock.mock.calls.map(([url]) => new URL(url, 'https://chatgpt.com/'))
+            .filter(url => url.pathname.endsWith('/files/download/file_upload'))
+        expect(requests[0].searchParams.get('gizmo_id')).toBe('g-p-test')
+        expect(requests[1].searchParams.has('gizmo_id')).toBe(false)
+        expect(requests[1].searchParams.get('check_context_scopes_for_conversation_id')).toBe('other-chat')
+    })
+
+    it('retains the legacy request when no conversation id is available', async () => {
+        await fetchAttachmentFile('file_upload')
+        const request = fetchMock.mock.calls.map(([url]) => new URL(url, 'https://chatgpt.com/'))
+            .find(url => url.pathname.endsWith('/files/download/file_upload'))!
+        expect(request.searchParams.has('check_context_scopes_for_conversation_id')).toBe(false)
+        expect(request.searchParams.get('inline')).toBe('false')
+    })
+
+    it('reports the HTTP status when an upload is forbidden', async () => {
+        const raw = conversation([])
+        raw.mapping.m0.message!.metadata.attachments![0].id = 'file_forbidden'
+        const files = new Map<string, Blob>()
+        const skipped: SkippedFile[] = []
+        const result = await saveConversationFiles(raw, files, skipped)
+
+        expect(files.size).toBe(0)
+        expect(skipped[0].reason).toBe('HTTP 403')
+        expect(result.mapping.m0.message!.metadata.attachments![0].export_path).toBeUndefined()
     })
 
     it('downloads one path again when a later reply writes it again', async () => {
