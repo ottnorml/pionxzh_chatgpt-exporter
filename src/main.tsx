@@ -212,14 +212,18 @@ function getNavMenuInsertionTarget(target: Element) {
 }
 
 function getMenuMounts(): NavMenuMount[] {
+    const mounts = getNavMenuMounts()
     if (isSharePage()) {
-        return Array.from(document.querySelectorAll(SHARE_MENU_SELECTOR)).map(target => ({
-            target,
-            insert: container => target.prepend(container),
-        }))
+        for (const target of document.querySelectorAll(SHARE_MENU_SELECTOR)) {
+            if (mounts.some(mount => mount.target === target)) continue
+            mounts.push({
+                target,
+                insert: container => target.prepend(container),
+            })
+        }
     }
 
-    return getNavMenuMounts()
+    return mounts
 }
 
 function getNavMenuMounts(): NavMenuMount[] {
