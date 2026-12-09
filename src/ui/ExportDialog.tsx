@@ -1061,7 +1061,7 @@ const DialogContent: FC<DialogContentProps> = ({ format, onClose }) => {
     return (
         <>
             <div className="ce-export-source">
-                {t('Export from official export file')} (conversations*.json)&nbsp;
+                {t('Import conversation JSON')} (*.json)&nbsp;
                 <div className="ce-hstack">
                     {exportSource === 'API' && (
                         <button
@@ -1077,7 +1077,7 @@ const DialogContent: FC<DialogContentProps> = ({ format, onClose }) => {
                         </button>
                     )}
                     {exportSource === 'API' && (
-                        <button className="ce-icon-button" aria-label={t('Export from official export file')} onClick={() => fileInputRef.current?.click()}>
+                        <button className="ce-icon-button" aria-label={t('Import conversation JSON')} onClick={() => fileInputRef.current?.click()}>
                             <IconUpload className="ce-icon" />
                         </button>
                     )}

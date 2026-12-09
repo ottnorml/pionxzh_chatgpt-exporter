@@ -32,6 +32,7 @@
   "Export Dialog Title": "导出对话",
   "Invalid File Format": "无效的文件格式",
   "Export from official export file": "从官方导出文件导出",
+  "Import conversation JSON": "导入对话 JSON",
   "Export from API": "从 API 导出",
   "Available variables": "可用变量",
   "Conversation Timestamp": "对话时间戳",

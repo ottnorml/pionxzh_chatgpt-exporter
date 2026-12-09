@@ -10,6 +10,46 @@ describe('collectConversations', () => {
         expect(result.map(c => c.id)).toEqual(['a', 'b', 'c'])
     })
 
+    it('imports a single conversation backup without an array wrapper', () => {
+        const backup = {
+            ...conversation('a'),
+            mapping: { node: { message: { metadata: { attachments: [{ export_path: 'files/file_a/notes.txt' }] } } } },
+        }
+
+        expect(collectConversations([backup])).toEqual([backup])
+    })
+
+    it('combines official arrays and individual backups and keeps the latest version', () => {
+        const result = collectConversations([
+            conversation('a', 2),
+            [conversation('a', 5), conversation('b')],
+            conversation('c'),
+            conversation('a', 3),
+            conversation('b', 8),
+        ])
+
+        expect(result.map(c => [c.id, c.update_time])).toEqual([['a', 5], ['b', 8], ['c', 1]])
+    })
+
+    it('accepts conversation_id without id in an individual backup', () => {
+        const { id: _, ...withoutId } = conversation('a')
+
+        expect(collectConversations([withoutId]).map(c => c.id)).toEqual(['a'])
+    })
+
+    it('rejects invalid standalone objects and non-object mappings', () => {
+        expect(collectConversations([
+            { id: 'a', mapping: [] },
+            { id: 'b', mapping: null },
+            { id: 3, mapping: {} },
+            { mapping: {} },
+            'text',
+            42,
+            null,
+            [[conversation('nested')]],
+        ])).toEqual([])
+    })
+
     it('skips files and items that are not conversations', () => {
         const result = collectConversations([
             { name: 'user.json' },
