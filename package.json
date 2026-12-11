@@ -54,7 +54,7 @@
     "@preact/preset-vite": "^2.10.6",
     "@stylistic/eslint-plugin": "^6.0.1",
     "@types/mdast": "^3.0.15",
-    "@types/node": "^24.13.6",
+    "@types/node": "^26.6.11",
     "@types/unist": "^2.0.10",
     "@typescript-eslint/parser": "^8.74.0",
     "eslint": "^10.16.0",
