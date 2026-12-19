@@ -97,3 +97,27 @@ describe('share page menu mounts', () => {
         expect(countRoots()).toBe(3)
     })
 })
+
+describe('Dot page menu mounts', () => {
+    it('reconciles mounts when navigating into and out of a Dot conversation', async () => {
+        navigate('/settings')
+        document.body.innerHTML = sidebar
+
+        await import('../src/main')
+        expect(countRoots()).toBe(0)
+
+        navigate('/dots/example-dot')
+        vi.advanceTimersByTime(1000)
+        expect(countRoots('#footer')).toBe(1)
+        expect(countRoots('[data-app-navigation-rail]')).toBe(1)
+        expect(countRoots()).toBe(2)
+
+        navigate('/dots/claim-email')
+        vi.advanceTimersByTime(1000)
+        expect(countRoots()).toBe(0)
+
+        navigate('/dots/example-dot')
+        vi.advanceTimersByTime(1000)
+        expect(countRoots()).toBe(2)
+    })
+})

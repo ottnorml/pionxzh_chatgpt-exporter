@@ -1,6 +1,7 @@
 import urlcatImport from 'urlcat'
-import { apiUrl, baseUrl } from './constants'
-import { getChatIdFromUrl, getConversationFromSharePage, isSharePage, isTemporaryChat } from './page'
+import { EXPORT_OPERATION_BATCH, apiUrl, baseUrl } from './constants'
+import { DOT_CHAT_ID_PREFIX, DotExportError, loadDotConversation } from './dot'
+import { getChatIdFromUrl, getConversationFromSharePage, getDotIdFromUrl, isDotPage, isSharePage, isTemporaryChat } from './page'
 import { loadShareConversation } from './share'
 import { getTemporaryChatId } from './temporaryChat'
 import { replayCanvases } from './utils/canvas'
@@ -267,7 +268,7 @@ interface MultiModalAudioTranscription {
 export interface ConversationNodeMessage {
     author: {
         role: AuthorRole
-        name?: 'browser' | 'python' | 'file_search' & (string & {})
+        name?: 'browser' | 'python' | 'file_search' | (string & {})
         metadata: unknown
     }
     content: {
@@ -359,6 +360,8 @@ export interface ApiConversation {
     is_archived: boolean
     update_time: number
     safe_urls?: string[]
+    /** The messaging room that serves a Dot conversation's attachments. */
+    dot_room_id?: string
 }
 
 export type ApiConversationWithId = ApiConversation & {
@@ -388,15 +391,28 @@ export interface ApiConversationItem {
     is_do_not_remember?: boolean | null
 }
 
-export interface ApiConversations {
-    // what is this for?
-    has_missing_conversations: boolean
+interface ApiConversations {
     items: ApiConversationItem[]
-    limit: number
-    offset: number
     total: number | null
-    cursor?: string | null
 }
+
+export interface ConversationListPage {
+    items: ApiConversationItem[]
+    hasMore: boolean
+}
+
+export interface ProjectConversationList {
+    id: string
+    cursor: string | null
+    seenCursors: Set<string>
+}
+
+export interface HiddenProjectScan {
+    pending: ProjectConversationList[]
+    loadedIds: Set<string>
+}
+
+export const PROJECT_CONVERSATION_PAGE_SIZE = 50
 
 /// "Gizmos" are what OpenAI calls "projects" or other GPTs in the UI
 export interface ApiGizmo {
@@ -503,6 +519,12 @@ const projectConversationsApi = (gizmo: string, cursor: string | number, limit: 
 const accountsCheckApi = urlcat(apiUrl, '/accounts/check/v4-2023-04-27')
 
 export async function getCurrentChatId(): Promise<string> {
+    if (isDotPage()) {
+        const dotId = getDotIdFromUrl()
+        if (!dotId) throw new DotExportError('Please start a conversation first')
+        return `${DOT_CHAT_ID_PREFIX}${dotId}`
+    }
+
     if (isSharePage()) {
         const shareId = getChatIdFromUrl()
         if (!shareId) throw new Error('No share id found.')
@@ -565,26 +587,36 @@ async function downloadApiFile(url: string): Promise<DownloadedFile> {
         throw new Error(details.error_message || details.error_code)
     }
 
-    const response = await fetch(details.download_url)
+    return downloadFileContents(details.download_url, details.file_name)
+}
+
+async function downloadFileContents(url: string, fileName: string | null, fileId: string | null = null): Promise<DownloadedFile> {
+    const response = await fetch(url)
     if (!response.ok) throw new Error(`Download failed with status ${response.status}`)
 
-    let fileId: string | null = null
-    try {
-        fileId = new URL(details.download_url, baseUrl).searchParams.get('id')
+    if (!fileId) {
+        try {
+            fileId = new URL(url, baseUrl).searchParams.get('id')
+        }
+        catch {}
     }
-    catch {}
 
     return {
         blob: await response.blob(),
-        fileName: details.file_name,
+        fileName,
         fileId,
         contentType: response.headers.get('content-type'),
     }
 }
 
 /** Downloads a file the user uploaded, by the id in `metadata.attachments` */
-export function fetchAttachmentFile(fileId: string): Promise<DownloadedFile> {
-    return downloadApiFile(fileDownloadApi(fileId))
+export async function fetchAttachmentFile(fileId: string, dotRoomId?: string): Promise<DownloadedFile> {
+    if (!dotRoomId) return downloadApiFile(fileDownloadApi(fileId))
+
+    const url = urlcat(apiUrl, '/messaging/rooms/:roomId/files/:fileId', { roomId: dotRoomId, fileId })
+    const file = await fetchApi<{ download_url: string, name: string, file_id: string }>(url)
+    if (!file.download_url) throw new Error('The Dot attachment has no download URL.')
+    return downloadFileContents(file.download_url, file.name, file.file_id)
 }
 
 /**
@@ -615,20 +647,22 @@ function getConversationId(conversation: ApiConversation): string | undefined {
     return (conversation as Partial<ApiConversationWithId>).id ?? conversation.conversation_id
 }
 
-async function fetchImage(src: string, conversationId: string | undefined, messageId: string | undefined) {
+async function fetchImage(src: string, conversationId: string | undefined, messageId: string | undefined, dotRoomId?: string) {
     const pointer = ImagePointerRegex.exec(src)?.[1]
     const isSandbox = isSandboxLink(src)
     if (!pointer && !isSandbox) return null
     if (isSandbox && (!conversationId || !messageId)) return null
 
-    const cacheKey = isSandbox ? `${conversationId}/${messageId}/${src}` : src
+    const cacheKey = isSandbox
+        ? `${conversationId}/${messageId}/${src}`
+        : dotRoomId ? `${dotRoomId}/${src}` : src
     const cached = await getCachedImage(cacheKey)
     if (cached) return cached
 
     let file: DownloadedFile
     try {
         file = pointer
-            ? await fetchAttachmentFile(pointer)
+            ? await fetchAttachmentFile(pointer, dotRoomId)
             : await fetchSandboxFile(conversationId!, messageId!, src)
     }
     catch (error) {
@@ -800,10 +834,14 @@ export async function replaceImageSources(
 /** avoid errors in parsing multimodal parts we don't understand */
 function replaceImageAssets(conversation: ApiConversation): Promise<void> {
     const conversationId = getConversationId(conversation)
-    return replaceImageSources(conversation, (src, { messageId }) => fetchImage(src, conversationId, messageId))
+    return replaceImageSources(conversation, (src, { messageId }) => fetchImage(src, conversationId, messageId, conversation.dot_room_id))
 }
 
 export async function fetchConversation(chatId: string): Promise<ApiConversationWithId> {
+    if (chatId.startsWith(DOT_CHAT_ID_PREFIX)) {
+        return loadDotConversation(chatId.slice(DOT_CHAT_ID_PREFIX.length), path => fetchApi(`${apiUrl}${path}`))
+    }
+
     if (chatId.startsWith('__share__')) {
         const id = chatId.replace('__share__', '')
         const shareConversation = await loadShareConversation(
@@ -826,138 +864,131 @@ export async function fetchConversation(chatId: string): Promise<ApiConversation
     }
 }
 
-export async function fetchProjects(): Promise<ApiProjectInfo[]> {
+export async function fetchProjects(signal?: AbortSignal): Promise<ApiProjectInfo[]> {
     let cursor: number | null = null
-    const allItems: ApiGizmo[] = []
+    const seen = new Set<number>()
+    const projects = new Map<string, ApiProjectInfo>()
     while (true) {
         const url = projectsApi(cursor)
-        const { items, cursor: nextCursor = null } = await fetchApi<{ cursor: number | null, items: ApiGizmo[] }>(url)
+        signal?.throwIfAborted()
+        const { items, cursor: nextCursor = null } = await fetchApi<{ cursor: number | null, items: ApiGizmo[] }>(url, { signal })
+        signal?.throwIfAborted()
         cursor = nextCursor
-        allItems.push(...items)
+        for (const { gizmo: { gizmo } } of items) projects.set(gizmo.id, gizmo)
         if (nextCursor === null) break
+        if (seen.has(nextCursor)) throw new Error('Repeated project list cursor')
+        seen.add(nextCursor)
     }
 
-    return allItems.map(gizmo => (gizmo.gizmo.gizmo))
+    return [...projects.values()]
 }
 
-async function fetchConversations(offset = 0, limit = 20, project: string | null = null): Promise<ApiConversations> {
-    if (project) {
-        return fetchProjectConversations(project, offset, limit)
-    }
-    const url = conversationsApi(offset, limit)
-    return fetchApi(url)
-}
-
-async function fetchProjectConversations(project: string, cursor: string | number = 0, limit = 20): Promise<ApiConversations> {
-    const url = projectConversationsApi(project, cursor, limit)
-    const { items, cursor: nextCursor } = await fetchApi<{ items: ApiConversationItem[], cursor: string | null }>(url)
-    return {
-        has_missing_conversations: false,
-        items,
-        limit,
-        offset: typeof cursor === 'number' ? cursor : 0,
-        total: null,
-        cursor: nextCursor ?? null,
+function validateConversationItems(items: unknown) {
+    if (!Array.isArray(items) || items.some(item => !item || typeof item.id !== 'string' || !item.id)) {
+        throw new Error('Invalid conversation list items')
     }
 }
 
-/**
- * Fetch a single page of conversations starting at `offset`.
- * Useful for "load more" functionality in the UI — call this after the initial
- * full load to append additional pages without re-fetching everything.
- */
-export async function fetchConversationsPage(
-    project: string | null,
-    offset: number,
+function fetchConversations(offset = 0, limit = 20, signal?: AbortSignal): Promise<ApiConversations> {
+    return fetchApi(conversationsApi(offset, limit), { signal })
+}
+
+export async function fetchConversationsPage(offset: number, limit: number, signal?: AbortSignal): Promise<ConversationListPage> {
+    const page = await fetchConversations(offset, limit, signal)
+    signal?.throwIfAborted()
+    validateConversationItems(page?.items)
+    if (page.total !== null && (!Number.isSafeInteger(page.total) || page.total < 0)) {
+        throw new Error('Invalid conversation list total')
+    }
+    // The API adds one to the end of this page when another page exists.
+    const hasMore = page.items.length > 0 && page.total !== null && page.total > offset + page.items.length
+    return { items: page.items, hasMore }
+}
+
+async function fetchProjectConversationsPage(project: string, cursor: string | null, limit: number, signal?: AbortSignal) {
+    const url = projectConversationsApi(project, cursor ?? 0, Math.min(limit, PROJECT_CONVERSATION_PAGE_SIZE))
+    const page = await fetchApi<{ items: ApiConversationItem[], cursor?: string | null }>(url, { signal })
+    signal?.throwIfAborted()
+    validateConversationItems(page?.items)
+    if (page.cursor != null && typeof page.cursor !== 'string') throw new Error('Invalid project conversation cursor')
+    return { items: page.items, cursor: page.items.length > 0 ? page.cursor ?? null : null }
+}
+
+function newConversations(items: ApiConversationItem[], loadedIds: Set<string>, limit = Infinity) {
+    const batch: ApiConversationItem[] = []
+    for (const item of items) {
+        if (loadedIds.has(item.id)) continue
+        if (batch.length === limit) return { items: batch, truncated: true }
+        loadedIds.add(item.id)
+        batch.push(item)
+    }
+    return { items: batch, truncated: false }
+}
+
+function advanceProjectCursor(project: ProjectConversationList, cursor: string | null): Error | undefined {
+    if (cursor !== null && project.seenCursors.has(cursor)) {
+        project.cursor = null
+        return new Error('Repeated project conversation cursor')
+    }
+    project.cursor = cursor
+    if (cursor !== null) project.seenCursors.add(cursor)
+    return undefined
+}
+
+export async function fetchConversationListPage(
+    project: ProjectConversationList | null,
+    loadedIds: Set<string>,
     limit: number,
-): Promise<ApiConversations> {
-    return fetchConversations(offset, limit, project)
-}
-
-export async function fetchAllConversations(project: string | null = null, maxConversations = 1000, onBatch?: (batch: ApiConversationItem[]) => void, onHasMore?: (hasMore: boolean) => void, onError?: (error: unknown) => void): Promise<ApiConversationItem[]> {
-    const conversations: ApiConversationItem[] = []
-    const limit = project === null ? 100 : 50 // gizmos api uses a smaller limit
-    let offset = 0
-    let cursor: string | number = 0 // project conversations use alphanumeric cursors
-    while (true) {
-        try {
-            const result: ApiConversations = project === null
-                ? await fetchConversations(offset, limit)
-                : await fetchProjectConversations(project, cursor, limit)
-            if (!result.items) {
-                // Handle potential API errors or empty responses
-                console.warn('fetchAllConversations received no items at offset:', offset)
-                break
-            }
-            conversations.push(...result.items)
-            if (result.items.length === 0) break
-            onBatch?.(result.items)
-            // Stop if the API signals no more pages (no total count and no next cursor)
-            if (result.total == null && result.cursor == null) break
-            // Stop if we've reached the total reported by the API OR the user-defined limit
-            if (result.total !== null && offset + limit >= result.total) break
-            if (conversations.length >= maxConversations) break
-            // Use the alphanumeric cursor for project conversations, fall back to numeric offset otherwise
-            if (result.cursor != null) {
-                cursor = result.cursor
-            }
-            else {
-                offset += limit
-            }
+    signal?: AbortSignal,
+): Promise<ConversationListPage & { error?: Error }> {
+    if (project === null) {
+        // A full page can get past overlapping rows even when the initial budget has one slot left.
+        const page = await fetchConversationsPage(loadedIds.size, EXPORT_OPERATION_BATCH, signal)
+        const { items, truncated } = newConversations(page.items, loadedIds, limit)
+        if (page.hasMore && items.length === 0) {
+            return { items, hasMore: true, error: new Error('Conversation list did not advance') }
         }
-        catch (error) {
-            console.error('Error fetching conversations batch:', error)
-            onError?.(error)
-            break
-        }
+        return { items, hasMore: page.hasMore || truncated }
     }
-    // Ensure we don't return more than the requested limit if the last batch pushed us over
-    const result = conversations.slice(0, maxConversations)
-    // Let the caller know whether the fetch was cut off by the user limit vs the API having no more data
-    onHasMore?.(result.length >= maxConversations)
-    return result
+
+    const page = await fetchProjectConversationsPage(project.id, project.cursor, limit, signal)
+    const { items } = newConversations(page.items, loadedIds)
+    const error = advanceProjectCursor(project, page.cursor)
+    return { items, hasMore: project.cursor !== null, error }
 }
 
 /**
- * Fetch conversations from every source: the main conversation list (no-project)
- * plus each project's own list.  Deduplicates by ID so a conversation that
- * appears in both won't be exported twice.
- */
-/**
- * The main list leaves out the chats of pinned projects, on personal and Team
- * plans alike, and the API does not say which projects are pinned. A
- * project's first page tells: when none of its newest chats are in the main
- * list, the project is hidden from it, and the rest of its pages are fetched.
- *
- * A project whose chats are all older than the loaded part of the main list
- * looks hidden too. It costs a few more requests, the result is the same.
+ * Projects with conversations absent from the loaded main list may be pinned.
+ * Scan their pages in order and keep unfinished project cursors for Load More.
+ * A fetched page stays intact so no rows are skipped when resuming a cursor.
  */
 export async function fetchHiddenProjectConversations(
-    projects: ApiProjectInfo[],
-    inMainList: (id: string) => boolean,
+    scan: HiddenProjectScan,
+    mainIds: ReadonlySet<string>,
     maxConversations: number,
-    onBatch?: (batch: ApiConversationItem[]) => void,
-): Promise<ApiConversationItem[]> {
-    const found: ApiConversationItem[] = []
-    for (const project of projects) {
-        let cursor: string | number = 0
-        let firstPage = true
-        while (found.length < maxConversations) {
-            const page = await fetchProjectConversations(project.id, cursor, 50)
-            const items = page.items ?? []
-            const missing = items.filter(c => !inMainList(c.id))
-            // Shown in the main list already
-            if (firstPage && items.length > 0 && missing.length === 0) break
-            firstPage = false
-            if (missing.length > 0) {
-                found.push(...missing)
-                onBatch?.(missing)
-            }
-            if (items.length === 0 || page.cursor == null) break
-            cursor = page.cursor
+    onBatch: (batch: ApiConversationItem[]) => void,
+    signal: AbortSignal,
+): Promise<void> {
+    let loaded = 0
+    while (loaded < maxConversations && scan.pending.length > 0) {
+        const project = scan.pending[0]
+        const page = await fetchProjectConversationsPage(project.id, project.cursor, PROJECT_CONVERSATION_PAGE_SIZE, signal)
+        const missing = page.items.filter(({ id }) => !mainIds.has(id))
+        // A first page already present in the main list is enough to skip this project.
+        if (project.cursor === null && missing.length === 0) {
+            scan.pending.shift()
+            continue
         }
+
+        const { items } = newConversations(missing, scan.loadedIds)
+        if (items.length > 0) {
+            loaded += items.length
+            onBatch(items)
+        }
+        const error = advanceProjectCursor(project, page.cursor)
+        if (project.cursor === null) scan.pending.shift()
+        if (error) throw error
     }
-    return found
 }
 
 export async function archiveConversation(chatId: string): Promise<boolean> {
@@ -992,10 +1023,13 @@ export class RateLimitError extends Error {
     constructor(retryAfterHeader: string | null) {
         super('Too Many Requests (429)')
         this.name = 'RateLimitError'
-        const secs = retryAfterHeader != null ? Number.parseInt(retryAfterHeader, 10) : Number.NaN
-        this.retryAfterFromServer = Number.isFinite(secs) && secs > 0
-        // Default to 30 s if the header is missing or unparseable
-        this.retryAfterMs = this.retryAfterFromServer ? secs * 1000 : 30_000
+        const header = retryAfterHeader?.trim() ?? ''
+        const wait = /^\d+$/.test(header)
+            ? Number(header) * 1000
+            : /^[a-z]{3}, /i.test(header) ? Date.parse(header) - Date.now() : Number.NaN
+        this.retryAfterFromServer = Number.isFinite(wait) && wait > 0
+        // Default to 30 s if the header is missing, expired or unparseable
+        this.retryAfterMs = this.retryAfterFromServer ? wait : 30_000
     }
 }
 
@@ -1025,6 +1059,7 @@ function logRateLimitHeaders(response: Response) {
 async function fetchApi<T>(url: string, options?: RequestInit): Promise<T> {
     const accessToken = await getAccessToken()
     const accountId = await getTeamAccountId()
+    options?.signal?.throwIfAborted()
 
     const response = await fetch(url, {
         ...options,
@@ -1053,7 +1088,7 @@ async function fetchApi<T>(url: string, options?: RequestInit): Promise<T> {
  * display before the user starts a large export.
  */
 export async function probeApi(): Promise<{
-    ok: boolean
+    status: 'ok' | 'rate_limited' | 'error'
     retryAfterMs?: number
     rateLimitHeaders: Record<string, string>
 }> {
@@ -1075,16 +1110,12 @@ export async function probeApi(): Promise<{
         if (val != null) rateLimitHeaders[h] = val
     }
 
-    if (!response.ok) {
-        if (response.status === 429) {
-            const secs = response.headers.get('retry-after')
-            const ms = secs ? Number.parseInt(secs, 10) * 1000 : 60_000
-            return { ok: false, retryAfterMs: ms, rateLimitHeaders }
-        }
-        return { ok: false, rateLimitHeaders }
+    if (response.status === 429) {
+        const error = new RateLimitError(response.headers.get('Retry-After'))
+        const retryAfterMs = error.retryAfterFromServer ? error.retryAfterMs : undefined
+        return { status: 'rate_limited', retryAfterMs, rateLimitHeaders }
     }
-
-    return { ok: true, rateLimitHeaders }
+    return { status: response.ok ? 'ok' : 'error', rateLimitHeaders }
 }
 
 async function _fetchSession(): Promise<ApiSession> {
