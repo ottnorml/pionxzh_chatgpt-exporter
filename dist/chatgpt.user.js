@@ -3,7 +3,7 @@
 // @name:zh-CN         ChatGPT Exporter
 // @name:zh-TW         ChatGPT Exporter
 // @namespace          pionxzh
-// @version            2.42.0
+// @version            2.44.0
 // @author             pionxzh
 // @description        Export ChatGPT conversations with one click — backup & share effortlessly!
 // @description:zh-CN  一键导出 ChatGPT 对话，轻松备份与分享
@@ -21,6 +21,8 @@
 // @match              https://chatgpt.com/
 // @match              https://chatgpt.com/?*
 // @match              https://chatgpt.com/c/*
+// @match              https://chatgpt.com/dots
+// @match              https://chatgpt.com/dots/*
 // @match              https://chatgpt.com/g/*
 // @match              https://chatgpt.com/gpts
 // @match              https://chatgpt.com/gpts/*
@@ -30,12 +32,13 @@
 // @require            https://cdn.jsdelivr.net/npm/@zumer/snapdom@2.24.10/dist/snapdom.js
 // @grant              GM_deleteValue
 // @grant              GM_getValue
+// @grant              GM_setClipboard
 // @grant              GM_setValue
 // @grant              unsafeWindow
 // @run-at             document-end
 // ==/UserScript==
 
-(function(jszip, _zumer_snapdom) {
+(function(_zumer_snapdom, jszip) {
 	"use strict";
 	var __create$1 = Object.create;
 	var __defProp$1 = Object.defineProperty;
@@ -550,8 +553,147 @@
 	var KEY_EXPORTED_UPDATE_TIMES = "exporter:exported_update_times";
 	var KEY_EXPORTED_UPDATE_TIMES_BY_FORMAT = "exporter:exported_update_times_by_format";
 	var KEY_EXPORT_TO_FOLDER = "exporter:export_to_folder";
+	var DOT_CHAT_ID_PREFIX = "__dot__";
+	var PAGE_SIZE = 32;
+	var DotExportError = class extends Error {};
+	async function loadDotConversation(dotId, request) {
+		try {
+			const dot = await request(`/tbo/${encodeURIComponent(dotId)}`);
+			if (!dot?.messaging_room_id) throw new DotExportError("This Dot conversation has no messages to export.");
+			const roomPath = `/messaging/rooms/${encodeURIComponent(dot.messaging_room_id)}`;
+			const room = await request(roomPath);
+			if (!Array.isArray(room?.members)) throw new TypeError("The Dot room has no member data.");
+			const dotSenders = new Set(room.members.filter((member) => member.aeon_id).map((member) => member.account_user_id));
+			if (!room.members.some((member) => member.aeon_id === dot.id && member.account_user_id)) throw new Error("The Dot is missing from the room members.");
+			const history = await loadHistory(dotId, roomPath, request);
+			const root = {
+				id: "__dot_root__",
+				children: []
+			};
+			const nodes = [root];
+			let parent = root;
+			for (const item of history) {
+				if (item.deleted_at || item.role !== "user" && item.role !== "assistant") continue;
+				const message = toConversationMessage(item, dotSenders, dot.display_name);
+				if (!message) continue;
+				const node = {
+					id: message.id,
+					parent: parent.id,
+					children: [],
+					message
+				};
+				parent.children.push(node.id);
+				nodes.push(node);
+				parent = node;
+			}
+			if (parent === root) throw new DotExportError("This Dot conversation has no messages to export.");
+			const id = `${DOT_CHAT_ID_PREFIX}${dotId}`;
+			return {
+				id,
+				conversation_id: id,
+				dot_room_id: dot.messaging_room_id,
+				title: dot.display_name || "Dot conversation",
+				create_time: Date.parse(room.created_at) / 1e3,
+				update_time: Date.parse(room.updated_at) / 1e3,
+				current_node: parent.id,
+				mapping: Object.fromEntries(nodes.map((node) => [node.id, node])),
+				moderation_results: [],
+				is_archived: false
+			};
+		} catch (error) {
+			if (error instanceof DotExportError) throw error;
+			throw new DotExportError("Could not load the full Dot conversation history.", { cause: error });
+		}
+	}
+	var historyCache = new Map();
+	var historyRequests = new Map();
+	function loadHistory(dotId, roomPath, request) {
+		let pending = historyRequests.get(dotId);
+		if (!pending) {
+			pending = fetchHistory(roomPath, request, historyCache.get(dotId) ?? []).then((history) => {
+				historyCache.set(dotId, history);
+				return history;
+			}).finally(() => historyRequests.delete(dotId));
+			historyRequests.set(dotId, pending);
+		}
+		return pending;
+	}
+	async function fetchHistory(roomPath, request, cached) {
+		const known = new Set(cached.map((item) => item.id));
+		const pages = [];
+		const seenMessages = new Set();
+		const seenCursors = new Set();
+		const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
+		while (true) {
+			const page = await request(`${roomPath}/messages?${query}`);
+			if (!Array.isArray(page?.items) || page.items.some((item) => !item?.id)) throw new Error("Invalid Dot history page.");
+			pages.push(page.items.filter((item) => {
+				if (seenMessages.has(item.id)) return false;
+				seenMessages.add(item.id);
+				return true;
+			}));
+			if (page.items.some((item) => known.has(item.id))) break;
+			const before = page.prev_cursor ?? page.items[0]?.id;
+			if (!before) break;
+			if (seenCursors.has(before)) throw new Error("The Dot history cursor repeated.");
+			seenCursors.add(before);
+			query.set("before", before);
+		}
+		const fetched = pages.reverse().flat();
+		const start = fetched.length ? cached.findIndex((item) => item.id === fetched[0].id) : -1;
+		return start < 0 ? fetched : [...cached.slice(0, start), ...fetched];
+	}
+	function toConversationMessage(item, dotSenders, dotName) {
+		const files = [];
+		const parts = [];
+		const text = item.content?.text?.trim() ? item.content.text : item.preview;
+		if (text?.trim()) parts.push(text);
+		for (const attachment of item.content?.attachments ?? []) {
+			const { file_id: id, file } = attachment;
+			if (attachment.type !== "file" || !id || !file) continue;
+			if (file.mime_type?.startsWith("image/")) parts.push({
+				content_type: "image_asset_pointer",
+				asset_pointer: `sediment://${id}`,
+				height: file.image_metadata?.height ?? 0,
+				width: file.image_metadata?.width ?? 0,
+				size_bytes: 0,
+				fovea: 0
+			});
+			else if (file.name) files.push({
+				id,
+				name: file.name,
+				mime_type: file.mime_type
+			});
+		}
+		if (parts.length === 0 && files.length === 0) return null;
+		const fromDot = item.role === "assistant" || dotSenders.has(item.account_user_id);
+		return {
+			id: item.id,
+			author: fromDot ? {
+				role: "assistant",
+				name: dotName || void 0,
+				metadata: {}
+			} : {
+				role: "user",
+				metadata: {}
+			},
+			content: parts.length === 1 && typeof parts[0] === "string" ? {
+				content_type: "text",
+				parts: [parts[0]]
+			} : {
+				content_type: "multimodal_text",
+				parts
+			},
+			metadata: files.length ? { attachments: files } : void 0,
+			create_time: Date.parse(item.created_at) / 1e3,
+			update_time: Date.parse(item.updated_at) / 1e3,
+			status: "finished_successfully",
+			weight: 1
+		};
+	}
 	var _GM_deleteValue = (() => typeof GM_deleteValue != "undefined" ? GM_deleteValue : void 0)();
 	var _GM_getValue = (() => typeof GM_getValue != "undefined" ? GM_getValue : void 0)();
+	var _GM_setClipboard = (() => typeof GM_setClipboard != "undefined" ? GM_setClipboard : void 0)();
 	var _GM_setValue = (() => typeof GM_setValue != "undefined" ? GM_setValue : void 0)();
 	var _unsafeWindow = (() => typeof unsafeWindow != "undefined" ? unsafeWindow : void 0)();
 	function getBase64FromImg(el) {
@@ -576,6 +718,20 @@
 		if (match) return match[1];
 		return null;
 	}
+	function isDotPage() {
+		return /^\/dots(?:\/|$)/i.test(location.pathname);
+	}
+	function getDotIdFromUrl() {
+		const id = /^\/dots\/([a-z0-9_-]+(?:~[a-z0-9_-]+)?)\/?$/i.exec(location.pathname)?.[1];
+		if (!id || [
+			"home",
+			"start",
+			"new",
+			"claim-email",
+			"approve"
+		].includes(id.toLowerCase())) return null;
+		return id;
+	}
 	function isTemporaryChat() {
 		return new URLSearchParams(location.search).get("temporary-chat") === "true";
 	}
@@ -597,6 +753,7 @@
 		return defaultAvatar;
 	}
 	function checkIfConversationStarted() {
+		if (isDotPage()) return getDotIdFromUrl() !== null;
 		return Array.from(document.querySelectorAll(["[data-testid^=\"conversation-turn-\"]", "[data-chatgpt-conversation-selection-target] [data-chatgpt-search-message-ids]"].join(", "))).some((el) => el.offsetHeight > 0);
 	}
 	function isCompleteConversation(conversation) {
@@ -9169,6 +9326,11 @@
 	});
 	var accountsCheckApi = urlcat(apiUrl, "/accounts/check/v4-2023-04-27");
 	async function getCurrentChatId() {
+		if (isDotPage()) {
+			const dotId = getDotIdFromUrl();
+			if (!dotId) throw new DotExportError("Please start a conversation first");
+			return `${DOT_CHAT_ID_PREFIX}${dotId}`;
+		}
 		if (isSharePage()) {
 			const shareId = getChatIdFromUrl();
 			if (!shareId) throw new Error("No share id found.");
@@ -9190,21 +9352,29 @@
 	async function downloadApiFile(url) {
 		const details = await fetchApi(url);
 		if (details.status === "error") throw new Error(details.error_message || details.error_code);
-		const response = await fetch(details.download_url);
+		return downloadFileContents(details.download_url, details.file_name);
+	}
+	async function downloadFileContents(url, fileName, fileId = null) {
+		const response = await fetch(url);
 		if (!response.ok) throw new Error(`Download failed with status ${response.status}`);
-		let fileId = null;
-		try {
-			fileId = new URL(details.download_url, baseUrl).searchParams.get("id");
+		if (!fileId) try {
+			fileId = new URL(url, baseUrl).searchParams.get("id");
 		} catch {}
 		return {
 			blob: await response.blob(),
-			fileName: details.file_name,
+			fileName,
 			fileId,
 			contentType: response.headers.get("content-type")
 		};
 	}
-	function fetchAttachmentFile(fileId) {
-		return downloadApiFile(fileDownloadApi(fileId));
+	async function fetchAttachmentFile(fileId, dotRoomId) {
+		if (!dotRoomId) return downloadApiFile(fileDownloadApi(fileId));
+		const file = await fetchApi(urlcat(apiUrl, "/messaging/rooms/:roomId/files/:fileId", {
+			roomId: dotRoomId,
+			fileId
+		}));
+		if (!file.download_url) throw new Error("The Dot attachment has no download URL.");
+		return downloadFileContents(file.download_url, file.name, file.file_id);
 	}
 	function fetchSandboxFile(conversationId, messageId, link) {
 		const path = SandboxLinkRegex.exec(link)?.[1];
@@ -9224,17 +9394,17 @@
 	function getConversationId(conversation) {
 		return conversation.id ?? conversation.conversation_id;
 	}
-	async function fetchImage(src, conversationId, messageId) {
+	async function fetchImage(src, conversationId, messageId, dotRoomId) {
 		const pointer = ImagePointerRegex.exec(src)?.[1];
 		const isSandbox = isSandboxLink(src);
 		if (!pointer && !isSandbox) return null;
 		if (isSandbox && (!conversationId || !messageId)) return null;
-		const cacheKey = isSandbox ? `${conversationId}/${messageId}/${src}` : src;
+		const cacheKey = isSandbox ? `${conversationId}/${messageId}/${src}` : dotRoomId ? `${dotRoomId}/${src}` : src;
 		const cached = await getCachedImage(cacheKey);
 		if (cached) return cached;
 		let file;
 		try {
-			file = pointer ? await fetchAttachmentFile(pointer) : await fetchSandboxFile(conversationId, messageId, src);
+			file = pointer ? await fetchAttachmentFile(pointer, dotRoomId) : await fetchSandboxFile(conversationId, messageId, src);
 		} catch (error) {
 			console.error("Failed to fetch image asset", error);
 			return null;
@@ -9360,9 +9530,10 @@
 	}
 	function replaceImageAssets(conversation) {
 		const conversationId = getConversationId(conversation);
-		return replaceImageSources(conversation, (src, { messageId }) => fetchImage(src, conversationId, messageId));
+		return replaceImageSources(conversation, (src, { messageId }) => fetchImage(src, conversationId, messageId, conversation.dot_room_id));
 	}
 	async function fetchConversation(chatId) {
+		if (chatId.startsWith("__dot__")) return loadDotConversation(chatId.slice(DOT_CHAT_ID_PREFIX.length), (path) => fetchApi(`${apiUrl}${path}`));
 		if (chatId.startsWith("__share__")) {
 			const id = chatId.replace("__share__", "");
 			return {
@@ -9375,83 +9546,116 @@
 			...await fetchApi(conversationApi(chatId))
 		};
 	}
-	async function fetchProjects() {
+	async function fetchProjects(signal) {
 		let cursor = null;
-		const allItems = [];
+		const seen = new Set();
+		const projects = new Map();
 		while (true) {
-			const { items, cursor: nextCursor = null } = await fetchApi(projectsApi(cursor));
+			const url = projectsApi(cursor);
+			signal?.throwIfAborted();
+			const { items, cursor: nextCursor = null } = await fetchApi(url, { signal });
+			signal?.throwIfAborted();
 			cursor = nextCursor;
-			allItems.push(...items);
+			for (const { gizmo: { gizmo } } of items) projects.set(gizmo.id, gizmo);
 			if (nextCursor === null) break;
+			if (seen.has(nextCursor)) throw new Error("Repeated project list cursor");
+			seen.add(nextCursor);
 		}
-		return allItems.map((gizmo) => gizmo.gizmo.gizmo);
+		return [...projects.values()];
 	}
-	async function fetchConversations(offset = 0, limit = 20, project = null) {
-		if (project) return fetchProjectConversations(project, offset, limit);
-		return fetchApi(conversationsApi(offset, limit));
+	function validateConversationItems(items) {
+		if (!Array.isArray(items) || items.some((item) => !item || typeof item.id !== "string" || !item.id)) throw new Error("Invalid conversation list items");
 	}
-	async function fetchProjectConversations(project, cursor = 0, limit = 20) {
-		const { items, cursor: nextCursor } = await fetchApi(projectConversationsApi(project, cursor, limit));
+	function fetchConversations(offset = 0, limit = 20, signal) {
+		return fetchApi(conversationsApi(offset, limit), { signal });
+	}
+	async function fetchConversationsPage(offset, limit, signal) {
+		const page = await fetchConversations(offset, limit, signal);
+		signal?.throwIfAborted();
+		validateConversationItems(page?.items);
+		if (page.total !== null && (!Number.isSafeInteger(page.total) || page.total < 0)) throw new Error("Invalid conversation list total");
+		const hasMore = page.items.length > 0 && page.total !== null && page.total > offset + page.items.length;
 		return {
-			has_missing_conversations: false,
-			items,
-			limit,
-			offset: typeof cursor === "number" ? cursor : 0,
-			total: null,
-			cursor: nextCursor ?? null
+			items: page.items,
+			hasMore
 		};
 	}
-	async function fetchConversationsPage(project, offset, limit) {
-		return fetchConversations(offset, limit, project);
+	async function fetchProjectConversationsPage(project, cursor, limit, signal) {
+		const page = await fetchApi(projectConversationsApi(project, cursor ?? 0, Math.min(limit, 50)), { signal });
+		signal?.throwIfAborted();
+		validateConversationItems(page?.items);
+		if (page.cursor != null && typeof page.cursor !== "string") throw new Error("Invalid project conversation cursor");
+		return {
+			items: page.items,
+			cursor: page.items.length > 0 ? page.cursor ?? null : null
+		};
 	}
-	async function fetchAllConversations(project = null, maxConversations = 1e3, onBatch, onHasMore, onError) {
-		const conversations = [];
-		const limit = project === null ? 100 : 50;
-		let offset = 0;
-		let cursor = 0;
-		while (true) try {
-			const result = project === null ? await fetchConversations(offset, limit) : await fetchProjectConversations(project, cursor, limit);
-			if (!result.items) {
-				console.warn("fetchAllConversations received no items at offset:", offset);
-				break;
-			}
-			conversations.push(...result.items);
-			if (result.items.length === 0) break;
-			onBatch?.(result.items);
-			if (result.total == null && result.cursor == null) break;
-			if (result.total !== null && offset + limit >= result.total) break;
-			if (conversations.length >= maxConversations) break;
-			if (result.cursor != null) cursor = result.cursor;
-			else offset += limit;
-		} catch (error) {
-			console.error("Error fetching conversations batch:", error);
-			onError?.(error);
-			break;
+	function newConversations(items, loadedIds, limit = 1e400) {
+		const batch = [];
+		for (const item of items) {
+			if (loadedIds.has(item.id)) continue;
+			if (batch.length === limit) return {
+				items: batch,
+				truncated: true
+			};
+			loadedIds.add(item.id);
+			batch.push(item);
 		}
-		const result = conversations.slice(0, maxConversations);
-		onHasMore?.(result.length >= maxConversations);
-		return result;
+		return {
+			items: batch,
+			truncated: false
+		};
 	}
-	async function fetchHiddenProjectConversations(projects, inMainList, maxConversations, onBatch) {
-		const found = [];
-		for (const project of projects) {
-			let cursor = 0;
-			let firstPage = true;
-			while (found.length < maxConversations) {
-				const page = await fetchProjectConversations(project.id, cursor, 50);
-				const items = page.items ?? [];
-				const missing = items.filter((c) => !inMainList(c.id));
-				if (firstPage && items.length > 0 && missing.length === 0) break;
-				firstPage = false;
-				if (missing.length > 0) {
-					found.push(...missing);
-					onBatch?.(missing);
-				}
-				if (items.length === 0 || page.cursor == null) break;
-				cursor = page.cursor;
-			}
+	function advanceProjectCursor(project, cursor) {
+		if (cursor !== null && project.seenCursors.has(cursor)) {
+			project.cursor = null;
+			return new Error("Repeated project conversation cursor");
 		}
-		return found;
+		project.cursor = cursor;
+		if (cursor !== null) project.seenCursors.add(cursor);
+	}
+	async function fetchConversationListPage(project, loadedIds, limit, signal) {
+		if (project === null) {
+			const page = await fetchConversationsPage(loadedIds.size, 100, signal);
+			const { items, truncated } = newConversations(page.items, loadedIds, limit);
+			if (page.hasMore && items.length === 0) return {
+				items,
+				hasMore: true,
+				error: new Error("Conversation list did not advance")
+			};
+			return {
+				items,
+				hasMore: page.hasMore || truncated
+			};
+		}
+		const page = await fetchProjectConversationsPage(project.id, project.cursor, limit, signal);
+		const { items } = newConversations(page.items, loadedIds);
+		const error = advanceProjectCursor(project, page.cursor);
+		return {
+			items,
+			hasMore: project.cursor !== null,
+			error
+		};
+	}
+	async function fetchHiddenProjectConversations(scan, mainIds, maxConversations, onBatch, signal) {
+		let loaded = 0;
+		while (loaded < maxConversations && scan.pending.length > 0) {
+			const project = scan.pending[0];
+			const page = await fetchProjectConversationsPage(project.id, project.cursor, 50, signal);
+			const missing = page.items.filter(({ id }) => !mainIds.has(id));
+			if (project.cursor === null && missing.length === 0) {
+				scan.pending.shift();
+				continue;
+			}
+			const { items } = newConversations(missing, scan.loadedIds);
+			if (items.length > 0) {
+				loaded += items.length;
+				onBatch(items);
+			}
+			const error = advanceProjectCursor(project, page.cursor);
+			if (project.cursor === null) scan.pending.shift();
+			if (error) throw error;
+		}
 	}
 	async function archiveConversation(chatId) {
 		const { success } = await fetchApi(conversationApi(chatId), {
@@ -9475,9 +9679,10 @@
 		constructor(retryAfterHeader) {
 			super("Too Many Requests (429)");
 			this.name = "RateLimitError";
-			const secs = retryAfterHeader != null ? Number.parseInt(retryAfterHeader, 10) : NaN;
-			this.retryAfterFromServer = Number.isFinite(secs) && secs > 0;
-			this.retryAfterMs = this.retryAfterFromServer ? secs * 1e3 : 3e4;
+			const header = retryAfterHeader?.trim() ?? "";
+			const wait = /^\d+$/.test(header) ? Number(header) * 1e3 : /^[a-z]{3}, /i.test(header) ? Date.parse(header) - Date.now() : NaN;
+			this.retryAfterFromServer = Number.isFinite(wait) && wait > 0;
+			this.retryAfterMs = this.retryAfterFromServer ? wait : 3e4;
 		}
 	};
 	var RATE_LIMIT_HEADERS = [
@@ -9500,6 +9705,7 @@
 	async function fetchApi(url, options) {
 		const accessToken = await getAccessToken();
 		const accountId = await getTeamAccountId();
+		options?.signal?.throwIfAborted();
 		const response = await fetch(url, {
 			...options,
 			headers: {
@@ -9530,22 +9736,16 @@
 			const val = response.headers.get(h);
 			if (val != null) rateLimitHeaders[h] = val;
 		}
-		if (!response.ok) {
-			if (response.status === 429) {
-				const secs = response.headers.get("retry-after");
-				return {
-					ok: false,
-					retryAfterMs: secs ? Number.parseInt(secs, 10) * 1e3 : 6e4,
-					rateLimitHeaders
-				};
-			}
+		if (response.status === 429) {
+			const error = new RateLimitError(response.headers.get("Retry-After"));
 			return {
-				ok: false,
+				status: "rate_limited",
+				retryAfterMs: error.retryAfterFromServer ? error.retryAfterMs : void 0,
 				rateLimitHeaders
 			};
 		}
 		return {
-			ok: true,
+			status: response.ok ? "ok" : "error",
 			rateLimitHeaders
 		};
 	}
@@ -10212,6 +10412,10 @@
 		"Save to Folder": "حفظ في مجلد",
 		"Save to Folder Description": "اكتب الملفات مباشرةً في المجلد الذي تختاره، مع استبدال النسخ القديمة، بدلًا من تنزيل ملف ZIP. تتضمن أسماء الملفات معرّف المحادثة، فتحتفظ كل محادثة بملف واحد.",
 		"Export Failed": "تعذّر التصدير: {{error}}",
+		"Library Load Failed": "تعذّر تحميل {{library}}، لذا لا يمكن التصدير. ربما تحظر شبكتك cdn.jsdelivr.net. إذا كنت تستخدم وكيلًا أو VPN، فمرّر jsdelivr.net عبره، ثم أعد تثبيت السكربت.",
+		"Screenshot Unavailable for Dot": "لقطة الشاشة غير متاحة لمحادثات Dot.",
+		"This Dot conversation has no messages to export.": "لا تحتوي محادثة Dot هذه على رسائل للتصدير.",
+		"Could not load the full Dot conversation history.": "تعذّر تحميل سجل محادثة Dot بالكامل.",
 		"Shift Select Hint": "نصيحة: اضغط Shift مع النقر لتحديد نطاق",
 		Export: "تصدير",
 		Error: "خطأ",
@@ -10223,14 +10427,12 @@
 		"Export Dialog Title": "تصدير المحادثات",
 		"Invalid File Format": "تنسيق الملف غير صالح",
 		"Export from official export file": "تصدير من ملف التصدير الرسمي",
-		"Export from API": "تصدير من واجهة برمجة التطبيقات (API)",
 		"Available variables": "المتغيرات المتاحة",
 		"Conversation Timestamp": "الطابع الزمني للمحادثة",
 		"Conversation Timestamp Description": "سيظهر في الصفحة.",
 		"Enable on HTML": "تفعيل في ملفات HTML",
 		"Enable on Markdown": "تفعيل في ملفات Markdown",
 		"Use 24-hour format": "استخدام تنسيق 24 ساعةً (مثال: 23:59)",
-		"Export Format": "تنسيق التصدير",
 		"Export Metadata": "تصدير البيانات الوصفية",
 		"Export Metadata Description": "إضافة البيانات الوصفية إلى ملفات Markdown و HTML المُصدَّرة.",
 		"Export Thinking Process": "تصدير عملية التفكير",
@@ -10259,16 +10461,13 @@
 		"Please start a conversation first": "يرجى بدء محادثة أولًا.",
 		"Temporary chat could not be captured": "تعذّر قراءة هذه المحادثة المؤقتة. ربما بدأت قبل تحميل المُصدِّر. يمكنك مع ذلك تصديرها كلقطة شاشة PNG.",
 		"Select Project": "تحديد مشروع",
-		"(no project)": "(بدون مشروع)",
 		"Export All Limit": "حد تصدير الكل",
 		"Export All Limit Description": "حدِّد أقصى عدد من المحادثات يُحمَّل. تعمل عمليات التصدير على دفعات من 100 محادثة للبقاء ضمن حدود معدل واجهة برمجة التطبيقات.",
-		"Select a source to load conversations": "حدِّد مشروعًا أعلاه لتحميل المحادثات.",
 		Search: "بحث",
 		"No results": "لا توجد نتائج",
 		"Batch progress": "الدفعة {{current}} من {{total}}",
 		"All conversations": "جميع المحادثات",
 		"Load more conversations": "تحميل {{n}} أخرى",
-		"Load more conversations remaining": "تحميل {{n}} أخرى · المتبقي {{remaining}}",
 		"Export Complete": "تم التصدير",
 		"Export Cancelled": "أُلغي التصدير",
 		"Export Stopped": "توقّف التصدير",
@@ -10313,6 +10512,129 @@
 		"Batch Note": "عدد التنزيلات: {{n}} · {{size}} محادثة لكل تنزيل",
 		"Export Rate Limited Wait": "تم تقييد الطلبات · انتظار {{n}} ث"
 	};
+	var de_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "Exportieren",
+		Setting: "Einstellungen",
+		Language: "Sprache",
+		"Copy Text": "Text kopieren",
+		"Copied!": "Kopiert!",
+		Screenshot: "Screenshot",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "Archivieren",
+		Save: "Speichern",
+		Delete: "Löschen",
+		Cancel: "Abbrechen",
+		"Select All": "Alle auswählen",
+		"Select...": "Auswählen...",
+		"Select Not Exported": "Nicht exportierte auswählen",
+		"Select Updated": "Aktualisierte auswählen",
+		"Select Not Exported or Updated": "Nicht exportierte oder aktualisierte auswählen",
+		"Save to Folder": "In Ordner speichern",
+		"Save to Folder Description": "Die Dateien direkt in einem ausgewählten Ordner speichern und ältere Kopien ersetzen, statt eine ZIP-Datei herunterzuladen. Die Dateinamen enthalten die Chat-ID, sodass für jede Unterhaltung eine Datei erhalten bleibt.",
+		"Export Failed": "Export fehlgeschlagen: {{error}}",
+		"Library Load Failed": "{{library}} wurde nicht geladen, daher ist dieser Export nicht möglich. Möglicherweise blockiert dein Netzwerk cdn.jsdelivr.net. Wenn du einen Proxy oder VPN nutzt, leite den Datenverkehr zu jsdelivr.net darüber und installiere das Skript erneut.",
+		"Screenshot Unavailable for Dot": "Screenshots sind für Dot-Unterhaltungen nicht verfügbar.",
+		"This Dot conversation has no messages to export.": "Diese Dot-Unterhaltung enthält keine Nachrichten zum Exportieren.",
+		"Could not load the full Dot conversation history.": "Der vollständige Verlauf der Dot-Unterhaltung konnte nicht geladen werden.",
+		"Shift Select Hint": "Tipp: Umschalttaste gedrückt halten und klicken, um einen Bereich auszuwählen",
+		Export: "Exportieren",
+		Error: "Fehler",
+		Loading: "Wird geladen",
+		Preview: "Vorschau",
+		"File Name": "Dateiname",
+		"Export All": "Alle exportieren",
+		"Exporter Settings": "Exporteinstellungen",
+		"Export Dialog Title": "Unterhaltungen exportieren",
+		"Invalid File Format": "Ungültiges Dateiformat",
+		"Export from official export file": "Aus offizieller Exportdatei exportieren",
+		"Available variables": "Verfügbare Variablen",
+		"Conversation Timestamp": "Zeitstempel der Unterhaltung",
+		"Conversation Timestamp Description": "Wird auf der Seite angezeigt.",
+		"Enable on HTML": "Für HTML-Dateien aktivieren",
+		"Enable on Markdown": "Für Markdown-Dateien aktivieren",
+		"Use 24-hour format": "24-Stunden-Format verwenden (z. B. 23:59)",
+		"Export Metadata": "Metadaten exportieren",
+		"Export Metadata Description": "Metadaten zu exportierten Markdown- und HTML-Dateien hinzufügen.",
+		"Export Thinking Process": "Denkprozess exportieren",
+		"Export Thinking Process Description": "Den Denk- und Schlussfolgerungsprozess des Modells in exportierte Markdown- und HTML-Dateien aufnehmen.",
+		"Export Sources": "Quellen exportieren",
+		"Export Sources Description": "Die am Ende jeder Antwort angezeigte Quellenliste in exportierte Markdown- und HTML-Dateien aufnehmen.",
+		"Prompt Headings": "Überschriften für Prompts",
+		"Prompt Headings Description": "In Markdown-Exporten die ersten Wörter jedes Prompts als Überschrift verwenden, damit die Dokumentgliederung deine Prompts statt „Du“ und „ChatGPT“ auflistet.",
+		"Prompt Heading Fallback": "Prompt {{n}}",
+		Images: "Bilder",
+		"Images Description": "Legt fest, wie Bilder in Markdown- und JSON-Exporten (ZIP) gespeichert werden. Werden sie weggelassen, zeigt Markdown stattdessen [image] an. HTML bettet Bilder immer ein.",
+		"Images Embed": "In die Datei einbetten (base64)",
+		"Images Omit": "Bilder weglassen",
+		"Images Files": "Als separate Dateien speichern (.zip)",
+		"Export Files": "Dateien speichern",
+		"Export Files Description": "Von dir hochgeladene und von ChatGPT erstellte Dateien, etwa PDF- oder DOCX-Dateien, in einem Dateiordner in Markdown- und JSON-Exporten (ZIP) speichern.",
+		Sources: "Quellen",
+		"Canvas Created": "Canvas: {{title}}",
+		"Canvas Updated": "Canvas: {{title}} (bearbeitet)",
+		"Canvas Edit Unavailable": "Diese Bearbeitung konnte nicht auf den vorherigen Text angewendet werden. Daher wird nur der neue Text angezeigt.",
+		"OpenAI Official Format": "Offizielles OpenAI-Format",
+		"Conversation Archive Alert": "Möchtest du wirklich alle ausgewählten Unterhaltungen archivieren?",
+		"Conversation Archived Message": "Alle ausgewählten Unterhaltungen wurden archiviert. Lade die Seite neu, um die Änderungen zu sehen.",
+		"Conversation Delete Alert": "Möchtest du wirklich alle ausgewählten Unterhaltungen löschen?",
+		"Conversation Deleted Message": "Alle ausgewählten Unterhaltungen wurden gelöscht. Lade die Seite neu, um die Änderungen zu sehen.",
+		"Please start a conversation first": "Starte zuerst eine Unterhaltung.",
+		"Temporary chat could not be captured": "Dieser temporäre Chat konnte nicht gelesen werden. Möglicherweise wurde er gestartet, bevor das Exportskript geladen wurde. Du kannst ihn weiterhin als PNG-Screenshot exportieren.",
+		"Select Project": "Projekt auswählen",
+		"Export All Limit": "Limit für Gesamtexport",
+		"Export All Limit Description": "Maximale Anzahl zu ladender Unterhaltungen festlegen. Exporte erfolgen in Gruppen von je 100 Unterhaltungen, um die API-Anfragelimits einzuhalten.",
+		Search: "Suchen",
+		"No results": "Keine Ergebnisse",
+		"Batch progress": "Stapel {{current}}/{{total}}",
+		"All conversations": "Alle Unterhaltungen",
+		"Load more conversations": "{{n}} weitere laden",
+		"Export Complete": "Export abgeschlossen",
+		"Export Cancelled": "Export abgebrochen",
+		"Export Stopped": "Export gestoppt",
+		"Export Stopped Reason": "Der Export wurde nach diesem Fehler gestoppt: {{error}}",
+		"Export Report Total": "Unterhaltungen insgesamt: {{n}}",
+		"Export Report Succeeded": "Erfolgreich exportiert: {{n}}",
+		"Export Report Failed": "Fehlgeschlagen: {{n}}",
+		"Export Report All Succeeded": "Alle {{n}} Unterhaltungen wurden erfolgreich exportiert.",
+		"Export Report Failed Records": "Fehlgeschlagene Einträge:",
+		"Export Report Title Label": "Titel",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "Grund",
+		"Export Report File Label": "Datei",
+		"Export Report Files Skipped": "Nicht gespeicherte Dateien: {{n}}",
+		"Export Report Files Skipped Records": "Nicht gespeicherte Dateien:",
+		"Files Not Saved": "Einige Dateien konnten nicht gespeichert werden. Der Export behält ihre ursprünglichen Links bei.\n\n{{list}}",
+		"Download Failures JSON": "Fehlerliste herunterladen (JSON)",
+		"Download Failures TXT": "Fehlerliste herunterladen (TXT)",
+		"List Rate Limited Wait": "API-Anfragelimit erreicht · {{n}} s warten und erneut versuchen",
+		"List Rate Limited": "API-Anfragelimit erreicht · später erneut versuchen",
+		"List Load Failed": "Unterhaltungen konnten nicht geladen werden",
+		"List Column Title": "Titel",
+		"List Column Created": "Erstellt",
+		"List Column Updated": "Aktualisiert",
+		"Created Time": "Erstellt: {{time}}",
+		"Updated Time": "Aktualisiert: {{time}}",
+		Starred: "Favoriten",
+		"Select by Export Status": "Unterhaltungen nach Exportstatus auswählen",
+		"Stop Export Hint": "Export stoppen. Bereits heruntergeladene Stapel bleiben erhalten.",
+		"Export In Progress": "Export läuft",
+		"Close During Export Hint": "Klicke auf „Abbrechen“, um den Export zu stoppen",
+		Close: "Schließen",
+		Add: "Hinzufügen",
+		Remove: "Entfernen",
+		"Test API": "API testen",
+		"Test API Description": "Prüfen, ob die API derzeit Anfragen begrenzt",
+		"Test API Headers": "Header zum Anfragelimit: {{headers}}",
+		"Test API Testing": "Wird getestet…",
+		"Test API Ready": "API bereit",
+		"Test API Rate Limited": "Anfragelimit erreicht",
+		"Test API Rate Limited Wait": "Anfragelimit erreicht · {{n}} s warten",
+		"Batch Note": "{{n}} Downloads · je {{size}} Unterhaltungen",
+		"Export Rate Limited Wait": "Anfragelimit erreicht · Wartezeit {{n}} s"
+	};
 	var en_default = {
 		title: "ChatGPT Exporter",
 		ExportHelper: "Export",
@@ -10336,6 +10658,10 @@
 		"Save to Folder": "Save to Folder",
 		"Save to Folder Description": "Write the files straight into a folder you choose, replacing older copies, instead of downloading a ZIP. File names include the chat id, so each conversation keeps one file.",
 		"Export Failed": "Export failed: {{error}}",
+		"Library Load Failed": "{{library}} did not load, so this export cannot run. Your network may be blocking cdn.jsdelivr.net. If you use a proxy or VPN, send jsdelivr.net through it, then reinstall the script.",
+		"Screenshot Unavailable for Dot": "Screenshot is not available for Dot conversations.",
+		"This Dot conversation has no messages to export.": "This Dot conversation has no messages to export.",
+		"Could not load the full Dot conversation history.": "Could not load the full Dot conversation history.",
 		"Shift Select Hint": "Tip: Shift+click to select a range",
 		Export: "Export",
 		Error: "Error",
@@ -10347,14 +10673,12 @@
 		"Export Dialog Title": "Export Conversations",
 		"Invalid File Format": "Invalid File Format",
 		"Export from official export file": "Export from official export file",
-		"Export from API": "Export from API",
 		"Available variables": "Available variables",
 		"Conversation Timestamp": "Conversation Timestamp",
 		"Conversation Timestamp Description": "Will show on the page.",
 		"Enable on HTML": "Enable on HTML files",
 		"Enable on Markdown": "Enable on Markdown files",
 		"Use 24-hour format": "Use 24-hour format (eg. 23:59)",
-		"Export Format": "Export Format",
 		"Export Metadata": "Export Metadata",
 		"Export Metadata Description": "Add metadata to exported Markdown and HTML files.",
 		"Export Thinking Process": "Export Thinking Process",
@@ -10383,16 +10707,13 @@
 		"Please start a conversation first": "Please start a conversation first.",
 		"Temporary chat could not be captured": "This temporary chat could not be read. It may have started before the exporter was loaded. You can still export it as a PNG screenshot.",
 		"Select Project": "Select Project",
-		"(no project)": "(no project)",
 		"Export All Limit": "Export All Limit",
 		"Export All Limit Description": "Set the maximum number of conversations to load. Exports run in waves of 100 conversations to stay within API rate limits.",
-		"Select a source to load conversations": "Select a project above to load conversations.",
 		Search: "Search",
 		"No results": "No results",
 		"Batch progress": "Batch {{current}}/{{total}}",
 		"All conversations": "All conversations",
 		"Load more conversations": "Load {{n}} more",
-		"Load more conversations remaining": "Load {{n}} more · {{remaining}} left",
 		"Export Complete": "Export complete",
 		"Export Cancelled": "Export cancelled",
 		"Export Stopped": "Export stopped",
@@ -10460,6 +10781,10 @@
 		"Save to Folder": "Guardar en una carpeta",
 		"Save to Folder Description": "Escribe los archivos directamente en la carpeta que elijas, reemplazando las copias anteriores, en lugar de descargar un ZIP. Los nombres incluyen el id del chat, así que cada conversación conserva un solo archivo.",
 		"Export Failed": "La exportación falló: {{error}}",
+		"Library Load Failed": "{{library}} no se cargó, así que no se puede exportar. Es posible que tu red bloquee cdn.jsdelivr.net. Si usas un proxy o una VPN, haz que jsdelivr.net pase por ella y vuelve a instalar el script.",
+		"Screenshot Unavailable for Dot": "La captura de pantalla no está disponible para las conversaciones de Dot.",
+		"This Dot conversation has no messages to export.": "Esta conversación de Dot no tiene mensajes para exportar.",
+		"Could not load the full Dot conversation history.": "No se pudo cargar el historial completo de la conversación de Dot.",
 		"Shift Select Hint": "Consejo: Shift+clic para seleccionar un rango",
 		Export: "Exportar",
 		Error: "Error",
@@ -10471,14 +10796,12 @@
 		"Export Dialog Title": "Exportar Conversaciones",
 		"Invalid File Format": "Formato de archivo inválido",
 		"Export from official export file": "Exportar desde archivo de exportación oficial",
-		"Export from API": "Exportar desde API",
 		"Available variables": "Variables Disponibles",
 		"Conversation Timestamp": "Marca de Tiempo",
 		"Conversation Timestamp Description": "Aparecerá en la página.",
 		"Enable on HTML": "Habilitar en archivos HTML",
 		"Enable on Markdown": "Habilitar en archivos Markdown",
 		"Use 24-hour format": "Usar formato de 24 horas (ej. 23:59)",
-		"Export Format": "Formato de Exportación",
 		"Export Metadata": "Exportar Metadatos",
 		"Export Metadata Description": "Añadir Metadatos a los archivos Markdown y HTML exportados.",
 		"Export Thinking Process": "Exportar Proceso de Pensamiento",
@@ -10507,16 +10830,13 @@
 		"Please start a conversation first": "Por favor empieza una conversación antes.",
 		"Temporary chat could not be captured": "No se pudo leer este chat temporal. Es posible que haya comenzado antes de que se cargara el exportador. Aún puedes exportarlo como una captura de pantalla PNG.",
 		"Select Project": "Seleccionar proyecto",
-		"(no project)": "(sin proyecto)",
 		"Export All Limit": "Límite de Exportar Todos",
 		"Export All Limit Description": "Establece el número máximo de conversaciones a cargar en el diálogo 'Exportar Todos'.",
-		"Select a source to load conversations": "Selecciona un proyecto arriba para cargar conversaciones.",
 		Search: "Buscar",
 		"No results": "Sin resultados",
 		"Batch progress": "Lote {{current}}/{{total}}",
 		"All conversations": "Todas las conversaciones",
 		"Load more conversations": "Cargar {{n}} más",
-		"Load more conversations remaining": "Cargar {{n}} más · quedan {{remaining}}",
 		"Export Complete": "Exportación completada",
 		"Export Cancelled": "Exportación cancelada",
 		"Export Stopped": "Exportación detenida",
@@ -10584,6 +10904,10 @@
 		"Save to Folder": "Enregistrer dans un dossier",
 		"Save to Folder Description": "Écrit les fichiers directement dans le dossier choisi, en remplaçant les anciennes copies, au lieu de télécharger un ZIP. Les noms incluent l’id du chat, chaque conversation garde donc un seul fichier.",
 		"Export Failed": "L’export a échoué : {{error}}",
+		"Library Load Failed": "{{library}} n’a pas pu être chargé, l’export est donc impossible. Votre réseau bloque peut-être cdn.jsdelivr.net. Si vous utilisez un proxy ou un VPN, faites passer jsdelivr.net par celui-ci, puis réinstallez le script.",
+		"Screenshot Unavailable for Dot": "La capture d’écran n’est pas disponible pour les conversations Dot.",
+		"This Dot conversation has no messages to export.": "Cette conversation Dot ne contient aucun message à exporter.",
+		"Could not load the full Dot conversation history.": "Impossible de charger l’historique complet de la conversation Dot.",
 		"Shift Select Hint": "Astuce : Maj+clic pour sélectionner une plage",
 		Export: "Exporter",
 		Error: "Erreur",
@@ -10595,14 +10919,12 @@
 		"Export Dialog Title": "Exporter les conversations",
 		"Invalid File Format": "Format de fichier invalide",
 		"Export from official export file": "Exporter depuis un fichier officiel",
-		"Export from API": "Exporter depuis l'API",
 		"Available variables": "Variables disponibles",
 		"Conversation Timestamp": "Horodatage de la conversation",
 		"Conversation Timestamp Description": "S'affichera sur la page.",
 		"Enable on HTML": "Activer sur les fichiers HTML",
 		"Enable on Markdown": "Activer sur les fichiers Markdown",
 		"Use 24-hour format": "Utiliser le format 24 heures (ex. 23:59)",
-		"Export Format": "Format d'exportation",
 		"Export Metadata": "Exporter les métadonnées",
 		"Export Metadata Description": "Ajouter des métadonnées aux fichiers Markdown et HTML exportés.",
 		"Export Thinking Process": "Exporter le processus de réflexion",
@@ -10631,16 +10953,13 @@
 		"Please start a conversation first": "Veuillez commencer une conversation d'abord.",
 		"Temporary chat could not be captured": "Ce chat éphémère n'a pas pu être lu. Il a peut-être commencé avant le chargement de l'exportateur. Vous pouvez toujours l'exporter en capture d'écran PNG.",
 		"Select Project": "Sélectionner un projet",
-		"(no project)": "(aucun projet)",
 		"Export All Limit": "Limite d'Exportation Multiple",
 		"Export All Limit Description": "Définit le nombre maximal de conversations à charger dans la boîte de dialogue 'Tout exporter'.",
-		"Select a source to load conversations": "Sélectionnez un projet ci-dessus pour charger les conversations.",
 		Search: "Rechercher",
 		"No results": "Aucun résultat",
 		"Batch progress": "Lot {{current}}/{{total}}",
 		"All conversations": "Toutes les conversations",
 		"Load more conversations": "Charger {{n}} de plus",
-		"Load more conversations remaining": "Charger {{n}} de plus · {{remaining}} restantes",
 		"Export Complete": "Export terminé",
 		"Export Cancelled": "Export annulé",
 		"Export Stopped": "Export interrompu",
@@ -10708,6 +11027,10 @@
 		"Save to Folder": "Simpan ke folder",
 		"Save to Folder Description": "Tulis file langsung ke folder pilihan Anda, menggantikan salinan lama, alih-alih mengunduh ZIP. Nama file menyertakan id chat, jadi setiap percakapan hanya punya satu file.",
 		"Export Failed": "Ekspor gagal: {{error}}",
+		"Library Load Failed": "{{library}} gagal dimuat, jadi ekspor tidak bisa dijalankan. Jaringan Anda mungkin memblokir cdn.jsdelivr.net. Jika Anda memakai proxy atau VPN, arahkan jsdelivr.net melaluinya, lalu pasang ulang skripnya.",
+		"Screenshot Unavailable for Dot": "Tangkapan layar tidak tersedia untuk percakapan Dot.",
+		"This Dot conversation has no messages to export.": "Percakapan Dot ini tidak memiliki pesan untuk diekspor.",
+		"Could not load the full Dot conversation history.": "Tidak dapat memuat seluruh riwayat percakapan Dot.",
 		"Shift Select Hint": "Tips: Shift+klik untuk memilih rentang",
 		Export: "Ekspor",
 		Error: "Kesalahan",
@@ -10719,14 +11042,12 @@
 		"Export Dialog Title": "Ekspor Percakapan",
 		"Invalid File Format": "Format File Tidak Valid",
 		"Export from official export file": "Ekspor dari file ekspor resmi",
-		"Export from API": "Ekspor dari API",
 		"Available variables": "Variabel yang Tersedia",
 		"Conversation Timestamp": "Timestamp Percakapan",
 		"Conversation Timestamp Description": "Akan ditampilkan pada halaman.",
 		"Enable on HTML": "Aktifkan pada file HTML",
 		"Enable on Markdown": "Aktifkan pada file Markdown",
 		"Use 24-hour format": "Gunakan format 24 jam (contohnya: 23:59)",
-		"Export Format": "Format Ekspor",
 		"Export Metadata": "Ekspor Metada",
 		"Export Metadata Description": "Tambahkan metadata ke file Markdown dan HTML yang diekspor.",
 		"Export Thinking Process": "Ekspor Proses Berpikir",
@@ -10755,16 +11076,13 @@
 		"Please start a conversation first": "Harap mulai percakapan terlebih dahulu.",
 		"Temporary chat could not be captured": "Obrolan sementara ini tidak dapat dibaca. Mungkin obrolan dimulai sebelum pengekspor dimuat. Anda masih dapat mengekspornya sebagai tangkapan layar PNG.",
 		"Select Project": "Pilih Proyek",
-		"(no project)": "(tidak ada proyek)",
 		"Export All Limit": "Batas Ekspor Semua",
 		"Export All Limit Description": "Atur jumlah maksimum percakapan yang akan dimuat dalam dialog 'Ekspor Semua'.",
-		"Select a source to load conversations": "Pilih proyek di atas untuk memuat percakapan.",
 		Search: "Cari",
 		"No results": "Tidak ada hasil",
 		"Batch progress": "Kelompok {{current}}/{{total}}",
 		"All conversations": "Semua percakapan",
 		"Load more conversations": "Muat {{n}} lagi",
-		"Load more conversations remaining": "Muat {{n}} lagi · tersisa {{remaining}}",
 		"Export Complete": "Ekspor selesai",
 		"Export Cancelled": "Ekspor dibatalkan",
 		"Export Stopped": "Ekspor dihentikan",
@@ -10809,6 +11127,129 @@
 		"Batch Note": "{{n}} unduhan · masing-masing {{size}} percakapan",
 		"Export Rate Limited Wait": "Dibatasi oleh API · menunggu {{n}} dtk"
 	};
+	var it_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "Esporta",
+		Setting: "Impostazioni",
+		Language: "Lingua",
+		"Copy Text": "Copia testo",
+		"Copied!": "Copiato!",
+		Screenshot: "Screenshot",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "Archivia",
+		Save: "Salva",
+		Delete: "Elimina",
+		Cancel: "Annulla",
+		"Select All": "Seleziona tutto",
+		"Select...": "Seleziona...",
+		"Select Not Exported": "Seleziona le conversazioni non esportate",
+		"Select Updated": "Seleziona le conversazioni aggiornate",
+		"Select Not Exported or Updated": "Seleziona le conversazioni non esportate o aggiornate",
+		"Save to Folder": "Salva nella cartella",
+		"Save to Folder Description": "Salva i file direttamente in una cartella a tua scelta, sostituendo le copie precedenti, anziché scaricare un archivio ZIP. I nomi dei file includono l'ID della chat, così ogni conversazione mantiene un solo file.",
+		"Export Failed": "Esportazione non riuscita: {{error}}",
+		"Library Load Failed": "{{library}} non è stata caricata, quindi non è possibile eseguire l'esportazione. La tua rete potrebbe bloccare cdn.jsdelivr.net. Se usi un proxy o una VPN, instrada il traffico verso jsdelivr.net tramite tale servizio, quindi reinstalla lo script.",
+		"Screenshot Unavailable for Dot": "Gli screenshot non sono disponibili per le conversazioni con i Dot.",
+		"This Dot conversation has no messages to export.": "Questa conversazione con il Dot non contiene messaggi da esportare.",
+		"Could not load the full Dot conversation history.": "Impossibile caricare l'intera cronologia della conversazione con il Dot.",
+		"Shift Select Hint": "Suggerimento: tieni premuto Maiusc e fai clic per selezionare un intervallo",
+		Export: "Esporta",
+		Error: "Errore",
+		Loading: "Caricamento",
+		Preview: "Anteprima",
+		"File Name": "Nome del file",
+		"Export All": "Esporta tutto",
+		"Exporter Settings": "Impostazioni di esportazione",
+		"Export Dialog Title": "Esporta conversazioni",
+		"Invalid File Format": "Formato file non valido",
+		"Export from official export file": "Esporta da un file di esportazione ufficiale",
+		"Available variables": "Variabili disponibili",
+		"Conversation Timestamp": "Data e ora della conversazione",
+		"Conversation Timestamp Description": "Verranno mostrate nella pagina.",
+		"Enable on HTML": "Abilita per i file HTML",
+		"Enable on Markdown": "Abilita per i file Markdown",
+		"Use 24-hour format": "Usa il formato a 24 ore (ad es. 23:59)",
+		"Export Metadata": "Esporta metadati",
+		"Export Metadata Description": "Aggiungi metadati ai file Markdown e HTML esportati.",
+		"Export Thinking Process": "Esporta il processo di ragionamento",
+		"Export Thinking Process Description": "Includi il processo di pensiero/ragionamento del modello nei file Markdown e HTML esportati.",
+		"Export Sources": "Esporta le fonti",
+		"Export Sources Description": "Includi l'elenco delle fonti mostrato alla fine di ogni risposta nei file Markdown e HTML esportati.",
+		"Prompt Headings": "Intestazioni dei prompt",
+		"Prompt Headings Description": "Nelle esportazioni Markdown, usa le prime parole di ciascun prompt come intestazione, così la struttura del documento elenca i tuoi prompt anziché «Tu» e «ChatGPT».",
+		"Prompt Heading Fallback": "Prompt {{n}}",
+		Images: "Immagini",
+		"Images Description": "Modalità di salvataggio delle immagini nelle esportazioni Markdown e JSON (ZIP). Se omesse, Markdown mostra [image] al loro posto. HTML incorpora sempre le immagini.",
+		"Images Embed": "Incorpora nel file (base64)",
+		"Images Omit": "Ometti le immagini",
+		"Images Files": "Salva come file separati (.zip)",
+		"Export Files": "Salva i file",
+		"Export Files Description": "Salva i file che hai caricato e quelli generati da ChatGPT, ad esempio PDF o DOCX, in una cartella per i file nelle esportazioni Markdown e JSON (ZIP).",
+		Sources: "Fonti",
+		"Canvas Created": "Canvas: {{title}}",
+		"Canvas Updated": "Canvas: {{title}} (modificato)",
+		"Canvas Edit Unavailable": "Non è stato possibile applicare questa modifica al testo precedente, quindi viene mostrato solo il nuovo testo.",
+		"OpenAI Official Format": "Formato ufficiale OpenAI",
+		"Conversation Archive Alert": "Vuoi davvero archiviare tutte le conversazioni selezionate?",
+		"Conversation Archived Message": "Tutte le conversazioni selezionate sono state archiviate. Ricarica la pagina per vedere le modifiche.",
+		"Conversation Delete Alert": "Vuoi davvero eliminare tutte le conversazioni selezionate?",
+		"Conversation Deleted Message": "Tutte le conversazioni selezionate sono state eliminate. Ricarica la pagina per vedere le modifiche.",
+		"Please start a conversation first": "Avvia prima una conversazione.",
+		"Temporary chat could not be captured": "Impossibile leggere questa chat temporanea. Potrebbe essere stata avviata prima del caricamento dello script di esportazione. Puoi comunque esportarla come screenshot PNG.",
+		"Select Project": "Seleziona progetto",
+		"Export All Limit": "Limite per l'esportazione completa",
+		"Export All Limit Description": "Imposta il numero massimo di conversazioni da caricare. Le esportazioni avvengono in gruppi di 100 conversazioni per rispettare i limiti di richieste dell'API.",
+		Search: "Cerca",
+		"No results": "Nessun risultato",
+		"Batch progress": "Lotto {{current}}/{{total}}",
+		"All conversations": "Tutte le conversazioni",
+		"Load more conversations": "Caricane altre {{n}}",
+		"Export Complete": "Esportazione completata",
+		"Export Cancelled": "Esportazione annullata",
+		"Export Stopped": "Esportazione interrotta",
+		"Export Stopped Reason": "L'esportazione si è interrotta dopo questo errore: {{error}}",
+		"Export Report Total": "Conversazioni totali: {{n}}",
+		"Export Report Succeeded": "Esportate correttamente: {{n}}",
+		"Export Report Failed": "Non riuscite: {{n}}",
+		"Export Report All Succeeded": "Tutte le {{n}} conversazioni sono state esportate correttamente.",
+		"Export Report Failed Records": "Elementi con errori:",
+		"Export Report Title Label": "Titolo",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "Motivo",
+		"Export Report File Label": "File",
+		"Export Report Files Skipped": "File non salvati: {{n}}",
+		"Export Report Files Skipped Records": "File non salvati:",
+		"Files Not Saved": "Non è stato possibile salvare alcuni file. L'esportazione mantiene i loro link originali.\n\n{{list}}",
+		"Download Failures JSON": "Scarica l'elenco degli errori (JSON)",
+		"Download Failures TXT": "Scarica l'elenco degli errori (TXT)",
+		"List Rate Limited Wait": "Limite di richieste API raggiunto · attendi {{n}} s e riprova",
+		"List Rate Limited": "Limite di richieste API raggiunto · riprova tra poco",
+		"List Load Failed": "Impossibile caricare le conversazioni",
+		"List Column Title": "Titolo",
+		"List Column Created": "Creazione",
+		"List Column Updated": "Aggiornamento",
+		"Created Time": "Data di creazione: {{time}}",
+		"Updated Time": "Data di aggiornamento: {{time}}",
+		Starred: "Preferite",
+		"Select by Export Status": "Seleziona le conversazioni in base allo stato di esportazione",
+		"Stop Export Hint": "Interrompi l'esportazione. I lotti già scaricati vengono conservati.",
+		"Export In Progress": "Esportazione in corso",
+		"Close During Export Hint": "Fai clic su Annulla per interrompere l'esportazione",
+		Close: "Chiudi",
+		Add: "Aggiungi",
+		Remove: "Rimuovi",
+		"Test API": "Verifica API",
+		"Test API Description": "Verifica se l'API sta limitando le richieste",
+		"Test API Headers": "Intestazioni del limite di richieste: {{headers}}",
+		"Test API Testing": "Verifica in corso…",
+		"Test API Ready": "API pronta",
+		"Test API Rate Limited": "Limite di richieste raggiunto",
+		"Test API Rate Limited Wait": "Limite di richieste raggiunto · attendi {{n}} s",
+		"Batch Note": "{{n}} download · {{size}} conversazioni ciascuno",
+		"Export Rate Limited Wait": "Limite di richieste raggiunto · attesa di {{n}} s"
+	};
 	var jp_default = {
 		title: "ChatGPTエクスポーター",
 		ExportHelper: "エクスポート",
@@ -10832,6 +11273,10 @@
 		"Save to Folder": "フォルダに保存",
 		"Save to Folder Description": "ZIP をダウンロードする代わりに、選んだフォルダへ直接ファイルを書き込み、古いコピーを置き換えます。ファイル名にチャット ID が入るため、会話ごとにファイルは 1 つです。",
 		"Export Failed": "エクスポートに失敗しました: {{error}}",
+		"Library Load Failed": "{{library}} を読み込めなかったため、エクスポートできません。ネットワークが cdn.jsdelivr.net をブロックしている可能性があります。プロキシや VPN を使っている場合は、jsdelivr.net をそれ経由にしてから、スクリプトを再インストールしてください。",
+		"Screenshot Unavailable for Dot": "Dot の会話ではスクリーンショットを使用できません。",
+		"This Dot conversation has no messages to export.": "この Dot の会話にはエクスポートできるメッセージがありません。",
+		"Could not load the full Dot conversation history.": "Dot の会話履歴をすべて読み込めませんでした。",
 		"Shift Select Hint": "ヒント: Shift+クリックで範囲選択",
 		Export: "エクスポート",
 		Error: "エラー",
@@ -10843,14 +11288,12 @@
 		"Export Dialog Title": "会話をエクスポート",
 		"Invalid File Format": "無効なファイル形式",
 		"Export from official export file": "公式エクスポートファイルからエクスポートする",
-		"Export from API": "APIからエクスポートする",
 		"Available variables": "使用可能な変数",
 		"Conversation Timestamp": "会話のタイムスタンプ",
 		"Conversation Timestamp Description": "ページに表示されます。",
 		"Enable on HTML": "HTML ファイルで有効にする",
 		"Enable on Markdown": "Markdown ファイルで有効にする",
 		"Use 24-hour format": "24時間形式を使用する (例: 23:59)",
-		"Export Format": "エクスポートフォーマット",
 		"Export Metadata": "メタデータをエクスポート",
 		"Export Metadata Description": "エクスポートされたMarkdownおよびHTMLファイルにメタデータを追加します。",
 		"Export Thinking Process": "思考プロセスをエクスポート",
@@ -10879,16 +11322,13 @@
 		"Please start a conversation first": "まず会話を開始してください。",
 		"Temporary chat could not be captured": "この一時チャットを読み取れませんでした。エクスポーターが読み込まれる前に開始された可能性があります。PNG スクリーンショットとしてエクスポートすることは可能です。",
 		"Select Project": "プロジェクトを選択",
-		"(no project)": "（プロジェクトなし）",
 		"Export All Limit": "すべてエクスポートの上限",
 		"Export All Limit Description": "「すべてエクスポート」ダイアログで読み込む会話の最大数を設定します。",
-		"Select a source to load conversations": "上からプロジェクトを選択して会話を読み込んでください。",
 		Search: "検索",
 		"No results": "結果なし",
 		"Batch progress": "バッチ {{current}}/{{total}}",
 		"All conversations": "すべての会話",
 		"Load more conversations": "さらに {{n}} 件読み込む",
-		"Load more conversations remaining": "さらに {{n}} 件読み込む · 残り {{remaining}} 件",
 		"Export Complete": "エクスポート完了",
 		"Export Cancelled": "エクスポートをキャンセルしました",
 		"Export Stopped": "エクスポートを中断しました",
@@ -10933,6 +11373,252 @@
 		"Batch Note": "{{n}} 回のダウンロード · 各 {{size}} 件の会話",
 		"Export Rate Limited Wait": "リクエストが多すぎます · {{n}} 秒待機中"
 	};
+	var ko_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "내보내기",
+		Setting: "설정",
+		Language: "언어",
+		"Copy Text": "텍스트 복사",
+		"Copied!": "복사 완료!",
+		Screenshot: "스크린샷",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "보관",
+		Save: "저장",
+		Delete: "삭제",
+		Cancel: "취소",
+		"Select All": "모두 선택",
+		"Select...": "선택...",
+		"Select Not Exported": "내보내지 않은 대화 선택",
+		"Select Updated": "업데이트된 대화 선택",
+		"Select Not Exported or Updated": "내보내지 않았거나 업데이트된 대화 선택",
+		"Save to Folder": "폴더에 저장",
+		"Save to Folder Description": "ZIP 파일을 다운로드하는 대신 선택한 폴더에 파일을 직접 저장하고 기존 파일을 덮어씁니다. 파일 이름에는 채팅 ID가 포함되므로 대화마다 파일 하나가 유지됩니다.",
+		"Export Failed": "내보내기 실패: {{error}}",
+		"Library Load Failed": "{{library}} 라이브러리를 불러오지 못해 내보낼 수 없습니다. 네트워크에서 cdn.jsdelivr.net을 차단하고 있을 수 있습니다. 프록시 또는 VPN을 사용한다면 jsdelivr.net으로 연결하는 트래픽을 해당 서비스를 통해 보내고 스크립트를 다시 설치하세요.",
+		"Screenshot Unavailable for Dot": "Dot 대화에서는 스크린샷을 사용할 수 없습니다.",
+		"This Dot conversation has no messages to export.": "이 Dot 대화에는 내보낼 메시지가 없습니다.",
+		"Could not load the full Dot conversation history.": "Dot 대화의 전체 기록을 불러오지 못했습니다.",
+		"Shift Select Hint": "팁: Shift 키를 누른 상태에서 클릭하여 범위를 선택하세요.",
+		Export: "내보내기",
+		Error: "오류",
+		Loading: "불러오는 중",
+		Preview: "미리보기",
+		"File Name": "파일 이름",
+		"Export All": "모두 내보내기",
+		"Exporter Settings": "내보내기 설정",
+		"Export Dialog Title": "대화 내보내기",
+		"Invalid File Format": "잘못된 파일 형식",
+		"Export from official export file": "공식 내보내기 파일에서 내보내기",
+		"Available variables": "사용 가능한 변수",
+		"Conversation Timestamp": "대화 날짜 및 시간",
+		"Conversation Timestamp Description": "페이지에 표시됩니다.",
+		"Enable on HTML": "HTML 파일에 표시",
+		"Enable on Markdown": "Markdown 파일에 표시",
+		"Use 24-hour format": "24시간제 사용(예: 23:59)",
+		"Export Metadata": "메타데이터 내보내기",
+		"Export Metadata Description": "내보낸 Markdown 및 HTML 파일에 메타데이터를 추가합니다.",
+		"Export Thinking Process": "추론 과정 내보내기",
+		"Export Thinking Process Description": "내보낸 Markdown 및 HTML 파일에 모델의 사고 및 추론 과정을 포함합니다.",
+		"Export Sources": "출처 내보내기",
+		"Export Sources Description": "각 답변 끝에 표시되는 출처 목록을 내보낸 Markdown 및 HTML 파일에 포함합니다.",
+		"Prompt Headings": "프롬프트 제목",
+		"Prompt Headings Description": "Markdown으로 내보낼 때 각 프롬프트의 첫 몇 단어를 제목으로 사용하여 문서 개요에 '나'와 'ChatGPT' 대신 프롬프트가 표시되도록 합니다.",
+		"Prompt Heading Fallback": "프롬프트 {{n}}",
+		Images: "이미지",
+		"Images Description": "Markdown 및 JSON(ZIP)으로 내보낼 때 이미지를 저장하는 방식입니다. 이미지를 제외하면 Markdown에 대신 [image]가 표시됩니다. HTML에는 이미지가 항상 포함됩니다.",
+		"Images Embed": "파일에 삽입(base64)",
+		"Images Omit": "이미지 제외",
+		"Images Files": "별도 파일로 저장(.zip)",
+		"Export Files": "파일 저장",
+		"Export Files Description": "업로드한 파일과 ChatGPT에서 생성한 PDF, DOCX 등의 파일을 Markdown 및 JSON(ZIP) 내보내기의 파일 폴더에 저장합니다.",
+		Sources: "출처",
+		"Canvas Created": "Canvas: {{title}}",
+		"Canvas Updated": "Canvas: {{title}}(편집됨)",
+		"Canvas Edit Unavailable": "이 편집 내용을 이전 텍스트에 적용할 수 없어 새 텍스트만 표시됩니다.",
+		"OpenAI Official Format": "OpenAI 공식 형식",
+		"Conversation Archive Alert": "선택한 모든 대화를 보관하시겠습니까?",
+		"Conversation Archived Message": "선택한 모든 대화를 보관했습니다. 변경 사항을 확인하려면 페이지를 새로고침하세요.",
+		"Conversation Delete Alert": "선택한 모든 대화를 삭제하시겠습니까?",
+		"Conversation Deleted Message": "선택한 모든 대화를 삭제했습니다. 변경 사항을 확인하려면 페이지를 새로고침하세요.",
+		"Please start a conversation first": "먼저 대화를 시작하세요.",
+		"Temporary chat could not be captured": "이 임시 채팅을 읽을 수 없습니다. 내보내기 스크립트가 로드되기 전에 시작된 채팅일 수 있습니다. PNG 스크린샷으로는 여전히 내보낼 수 있습니다.",
+		"Select Project": "프로젝트 선택",
+		"Export All Limit": "전체 내보내기 한도",
+		"Export All Limit Description": "불러올 최대 대화 수를 설정합니다. API 요청 한도를 준수하기 위해 대화를 100개씩 나누어 내보냅니다.",
+		Search: "검색",
+		"No results": "결과 없음",
+		"Batch progress": "일괄 작업 {{current}}/{{total}}",
+		"All conversations": "모든 대화",
+		"Load more conversations": "{{n}}개 더 불러오기",
+		"Export Complete": "내보내기 완료",
+		"Export Cancelled": "내보내기 취소됨",
+		"Export Stopped": "내보내기 중단됨",
+		"Export Stopped Reason": "다음 오류로 내보내기가 중단되었습니다: {{error}}",
+		"Export Report Total": "전체 대화 수: {{n}}",
+		"Export Report Succeeded": "내보내기 성공: {{n}}",
+		"Export Report Failed": "실패: {{n}}",
+		"Export Report All Succeeded": "대화 {{n}}개를 모두 성공적으로 내보냈습니다.",
+		"Export Report Failed Records": "실패 항목:",
+		"Export Report Title Label": "제목",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "이유",
+		"Export Report File Label": "파일",
+		"Export Report Files Skipped": "저장하지 못한 파일: {{n}}개",
+		"Export Report Files Skipped Records": "저장하지 못한 파일:",
+		"Files Not Saved": "일부 파일을 저장하지 못했습니다. 내보낸 데이터에는 원래 링크가 유지됩니다.\n\n{{list}}",
+		"Download Failures JSON": "실패 목록 다운로드(JSON)",
+		"Download Failures TXT": "실패 목록 다운로드(TXT)",
+		"List Rate Limited Wait": "API 요청 한도에 도달함 · {{n}}초 후 다시 시도하세요.",
+		"List Rate Limited": "API 요청 한도에 도달함 · 잠시 후 다시 시도하세요.",
+		"List Load Failed": "대화를 불러오지 못했습니다.",
+		"List Column Title": "제목",
+		"List Column Created": "생성일",
+		"List Column Updated": "수정일",
+		"Created Time": "생성: {{time}}",
+		"Updated Time": "수정: {{time}}",
+		Starred: "즐겨찾기",
+		"Select by Export Status": "내보내기 상태별로 대화 선택",
+		"Stop Export Hint": "내보내기를 중단합니다. 이미 다운로드한 파일은 유지됩니다.",
+		"Export In Progress": "내보내는 중",
+		"Close During Export Hint": "내보내기를 중단하려면 취소를 클릭하세요.",
+		Close: "닫기",
+		Add: "추가",
+		Remove: "제거",
+		"Test API": "API 테스트",
+		"Test API Description": "API에서 현재 요청을 제한하는지 확인합니다.",
+		"Test API Headers": "요청 한도 헤더: {{headers}}",
+		"Test API Testing": "테스트 중…",
+		"Test API Ready": "API 사용 가능",
+		"Test API Rate Limited": "요청 한도 도달",
+		"Test API Rate Limited Wait": "요청 한도 도달 · {{n}}초 기다리세요.",
+		"Batch Note": "다운로드 {{n}}회 · 회당 대화 {{size}}개",
+		"Export Rate Limited Wait": "요청 한도 도달 · {{n}}초 대기 중"
+	};
+	var pt_BR_default = {
+		title: "ChatGPT Exporter",
+		ExportHelper: "Exportar",
+		Setting: "Configurações",
+		Language: "Idioma",
+		"Copy Text": "Copiar texto",
+		"Copied!": "Copiado!",
+		Screenshot: "Captura de tela",
+		Markdown: "Markdown",
+		HTML: "HTML",
+		JSON: "JSON",
+		Archive: "Arquivar",
+		Save: "Salvar",
+		Delete: "Excluir",
+		Cancel: "Cancelar",
+		"Select All": "Selecionar tudo",
+		"Select...": "Selecionar...",
+		"Select Not Exported": "Selecionar não exportadas",
+		"Select Updated": "Selecionar atualizadas",
+		"Select Not Exported or Updated": "Selecionar não exportadas ou atualizadas",
+		"Save to Folder": "Salvar em pasta",
+		"Save to Folder Description": "Salve os arquivos diretamente em uma pasta de sua escolha, substituindo as cópias antigas, em vez de baixar um ZIP. Os nomes dos arquivos incluem o ID da conversa, para manter um arquivo por conversa.",
+		"Export Failed": "Falha na exportação: {{error}}",
+		"Library Load Failed": "{{library}} não foi carregada, portanto não é possível realizar esta exportação. Sua rede pode estar bloqueando cdn.jsdelivr.net. Se você usa um proxy ou VPN, encaminhe o tráfego para jsdelivr.net por esse serviço e reinstale o script.",
+		"Screenshot Unavailable for Dot": "A captura de tela não está disponível para conversas com Dots.",
+		"This Dot conversation has no messages to export.": "Esta conversa com o Dot não tem mensagens para exportar.",
+		"Could not load the full Dot conversation history.": "Não foi possível carregar todo o histórico da conversa com o Dot.",
+		"Shift Select Hint": "Dica: mantenha Shift pressionado e clique para selecionar um intervalo",
+		Export: "Exportar",
+		Error: "Erro",
+		Loading: "Carregando",
+		Preview: "Prévia",
+		"File Name": "Nome do arquivo",
+		"Export All": "Exportar tudo",
+		"Exporter Settings": "Configurações de exportação",
+		"Export Dialog Title": "Exportar conversas",
+		"Invalid File Format": "Formato de arquivo inválido",
+		"Export from official export file": "Exportar do arquivo de exportação oficial",
+		"Available variables": "Variáveis disponíveis",
+		"Conversation Timestamp": "Data e hora da conversa",
+		"Conversation Timestamp Description": "Serão exibidas na página.",
+		"Enable on HTML": "Ativar em arquivos HTML",
+		"Enable on Markdown": "Ativar em arquivos Markdown",
+		"Use 24-hour format": "Usar formato de 24 horas (ex.: 23:59)",
+		"Export Metadata": "Exportar metadados",
+		"Export Metadata Description": "Adicionar metadados aos arquivos Markdown e HTML exportados.",
+		"Export Thinking Process": "Exportar processo de raciocínio",
+		"Export Thinking Process Description": "Incluir o processo de pensamento/raciocínio do modelo nos arquivos Markdown e HTML exportados.",
+		"Export Sources": "Exportar fontes",
+		"Export Sources Description": "Incluir a lista de fontes exibida ao final de cada resposta nos arquivos Markdown e HTML exportados.",
+		"Prompt Headings": "Títulos dos prompts",
+		"Prompt Headings Description": "Nas exportações Markdown, usar as primeiras palavras de cada prompt como título, para que a estrutura do documento liste seus prompts em vez de Você e ChatGPT.",
+		"Prompt Heading Fallback": "Prompt {{n}}",
+		Images: "Imagens",
+		"Images Description": "Define como as imagens são salvas nas exportações Markdown e JSON (ZIP). Quando omitidas, o Markdown exibe [image] no lugar delas. O HTML sempre incorpora as imagens.",
+		"Images Embed": "Incorporar no arquivo (base64)",
+		"Images Omit": "Omitir imagens",
+		"Images Files": "Salvar como arquivos separados (.zip)",
+		"Export Files": "Salvar arquivos",
+		"Export Files Description": "Salvar os arquivos enviados por você e os gerados pelo ChatGPT, como PDF ou DOCX, em uma pasta de arquivos nas exportações Markdown e JSON (ZIP).",
+		Sources: "Fontes",
+		"Canvas Created": "Canvas: {{title}}",
+		"Canvas Updated": "Canvas: {{title}} (editado)",
+		"Canvas Edit Unavailable": "Não foi possível aplicar esta edição ao texto anterior, por isso apenas o novo texto é exibido.",
+		"OpenAI Official Format": "Formato oficial da OpenAI",
+		"Conversation Archive Alert": "Tem certeza de que deseja arquivar todas as conversas selecionadas?",
+		"Conversation Archived Message": "Todas as conversas selecionadas foram arquivadas. Atualize a página para ver as alterações.",
+		"Conversation Delete Alert": "Tem certeza de que deseja excluir todas as conversas selecionadas?",
+		"Conversation Deleted Message": "Todas as conversas selecionadas foram excluídas. Atualize a página para ver as alterações.",
+		"Please start a conversation first": "Inicie uma conversa primeiro.",
+		"Temporary chat could not be captured": "Não foi possível ler esta conversa temporária. Ela pode ter começado antes de o script de exportação ser carregado. Você ainda pode exportá-la como uma captura de tela PNG.",
+		"Select Project": "Selecionar projeto",
+		"Export All Limit": "Limite de exportação total",
+		"Export All Limit Description": "Defina o número máximo de conversas a carregar. As exportações são feitas em lotes de 100 conversas para respeitar os limites de requisições da API.",
+		Search: "Pesquisar",
+		"No results": "Nenhum resultado",
+		"Batch progress": "Lote {{current}}/{{total}}",
+		"All conversations": "Todas as conversas",
+		"Load more conversations": "Carregar mais {{n}}",
+		"Export Complete": "Exportação concluída",
+		"Export Cancelled": "Exportação cancelada",
+		"Export Stopped": "Exportação interrompida",
+		"Export Stopped Reason": "A exportação foi interrompida após este erro: {{error}}",
+		"Export Report Total": "Total de conversas: {{n}}",
+		"Export Report Succeeded": "Exportadas com sucesso: {{n}}",
+		"Export Report Failed": "Falhas: {{n}}",
+		"Export Report All Succeeded": "Todas as {{n}} conversas foram exportadas com sucesso.",
+		"Export Report Failed Records": "Registros com falha:",
+		"Export Report Title Label": "Título",
+		"Export Report Id Label": "ID",
+		"Export Report Reason Label": "Motivo",
+		"Export Report File Label": "Arquivo",
+		"Export Report Files Skipped": "Arquivos não salvos: {{n}}",
+		"Export Report Files Skipped Records": "Arquivos não salvos:",
+		"Files Not Saved": "Não foi possível salvar alguns arquivos. A exportação mantém os links originais.\n\n{{list}}",
+		"Download Failures JSON": "Baixar lista de falhas (JSON)",
+		"Download Failures TXT": "Baixar lista de falhas (TXT)",
+		"List Rate Limited Wait": "Limite de requisições da API atingido · aguarde {{n}} s e tente novamente",
+		"List Rate Limited": "Limite de requisições da API atingido · tente novamente em instantes",
+		"List Load Failed": "Falha ao carregar conversas",
+		"List Column Title": "Título",
+		"List Column Created": "Criação",
+		"List Column Updated": "Atualização",
+		"Created Time": "Criada em: {{time}}",
+		"Updated Time": "Atualizada em: {{time}}",
+		Starred: "Favoritas",
+		"Select by Export Status": "Selecionar conversas pelo status da exportação",
+		"Stop Export Hint": "Interrompa a exportação. Os lotes já baixados serão mantidos.",
+		"Export In Progress": "Exportação em andamento",
+		"Close During Export Hint": "Clique em Cancelar para interromper a exportação",
+		Close: "Fechar",
+		Add: "Adicionar",
+		Remove: "Remover",
+		"Test API": "Testar API",
+		"Test API Description": "Verificar se a API está limitando as requisições no momento",
+		"Test API Headers": "Cabeçalhos de limite de requisições: {{headers}}",
+		"Test API Testing": "Testando…",
+		"Test API Ready": "API disponível",
+		"Test API Rate Limited": "Limite de requisições atingido",
+		"Test API Rate Limited Wait": "Limite de requisições atingido · aguarde {{n}} s",
+		"Batch Note": "{{n}} downloads · {{size}} conversas por download",
+		"Export Rate Limited Wait": "Limite de requisições atingido · aguardando {{n}} s"
+	};
 	var ru_default = {
 		title: "ChatGPT Exporter",
 		ExportHelper: "Export",
@@ -10956,6 +11642,10 @@
 		"Save to Folder": "Сохранить в папку",
 		"Save to Folder Description": "Записывает файлы прямо в выбранную папку, заменяя старые копии, вместо загрузки ZIP. В имена файлов входит id чата, поэтому у каждого разговора остаётся один файл.",
 		"Export Failed": "Не удалось экспортировать: {{error}}",
+		"Library Load Failed": "Не удалось загрузить {{library}}, поэтому экспорт невозможен. Возможно, ваша сеть блокирует cdn.jsdelivr.net. Если вы используете прокси или VPN, пустите jsdelivr.net через него и переустановите скрипт.",
+		"Screenshot Unavailable for Dot": "Скриншот недоступен для разговоров с Dot.",
+		"This Dot conversation has no messages to export.": "В этом разговоре с Dot нет сообщений для экспорта.",
+		"Could not load the full Dot conversation history.": "Не удалось загрузить всю историю разговора с Dot.",
 		"Shift Select Hint": "Совет: Shift+клик выбирает диапазон",
 		Export: "Экспорт",
 		Error: "Ошибка",
@@ -10967,14 +11657,12 @@
 		"Export Dialog Title": "Экспортировать беседы",
 		"Invalid File Format": "Неверный формат файла",
 		"Export from official export file": "Экспорт из официального файла",
-		"Export from API": "Экспорт из API",
 		"Available variables": "Доступные переменные",
 		"Conversation Timestamp": "Временная метка разговора",
 		"Conversation Timestamp Description": "Будет отображаться на странице.",
 		"Enable on HTML": "Включить для HTML-файлов",
 		"Enable on Markdown": "Включить для файлов Markdown",
 		"Use 24-hour format": "Использовать 24-часовой формат (например, 23:59)",
-		"Export Format": "Формат экспорта",
 		"Export Metadata": "Экспорт метаданных",
 		"Export Metadata Description": "Добавляйте метаданные в экспортированные файлы Markdown и HTML.",
 		"Export Thinking Process": "Экспорт процесса мышления",
@@ -11003,16 +11691,13 @@
 		"Please start a conversation first": "Пожалуйста, начните разговор первым.",
 		"Temporary chat could not be captured": "Не удалось прочитать этот временный чат. Возможно, он был начат до загрузки экспортёра. Вы всё ещё можете экспортировать его как PNG-скриншот.",
 		"Select Project": "Выберите проект",
-		"(no project)": "(нет проекта)",
 		"Export All Limit": "Лимит экспорта всех",
 		"Export All Limit Description": "Установите максимальное количество бесед для загрузки в диалоге 'Экспортировать все'.",
-		"Select a source to load conversations": "Выберите проект выше, чтобы загрузить беседы.",
 		Search: "Поиск",
 		"No results": "Нет результатов",
 		"Batch progress": "Партия {{current}}/{{total}}",
 		"All conversations": "Все разговоры",
 		"Load more conversations": "Загрузить ещё {{n}}",
-		"Load more conversations remaining": "Загрузить ещё {{n}} · осталось {{remaining}}",
 		"Export Complete": "Экспорт завершён",
 		"Export Cancelled": "Экспорт отменён",
 		"Export Stopped": "Экспорт остановлен",
@@ -11080,6 +11765,10 @@
 		"Save to Folder": "Klasöre kaydet",
 		"Save to Folder Description": "ZIP indirmek yerine dosyaları seçtiğiniz klasöre doğrudan yazar ve eski kopyaların yerine koyar. Dosya adları sohbet kimliğini içerir, böylece her konuşmanın tek bir dosyası olur.",
 		"Export Failed": "Dışa aktarma başarısız oldu: {{error}}",
+		"Library Load Failed": "{{library}} yüklenemediği için dışa aktarma yapılamıyor. Ağınız cdn.jsdelivr.net adresini engelliyor olabilir. Proxy veya VPN kullanıyorsanız jsdelivr.net trafiğini onun üzerinden geçirin, ardından betiği yeniden yükleyin.",
+		"Screenshot Unavailable for Dot": "Ekran görüntüsü Dot konuşmalarında kullanılamaz.",
+		"This Dot conversation has no messages to export.": "Bu Dot konuşmasında dışa aktarılacak mesaj yok.",
+		"Could not load the full Dot conversation history.": "Dot konuşma geçmişinin tamamı yüklenemedi.",
 		"Shift Select Hint": "İpucu: Aralık seçmek için Shift+tık",
 		Export: "Dışa Aktar",
 		Error: "Hata",
@@ -11091,14 +11780,12 @@
 		"Export Dialog Title": "Konuşmaları Dışa Aktar",
 		"Invalid File Format": "Dosya Biçimi Geçersiz",
 		"Export from official export file": "Resmi dışa aktarma dosyasından dışa aktar",
-		"Export from API": "API'den dışa aktar",
 		"Available variables": "Kullanılabilir değişkenler",
 		"Conversation Timestamp": "Konuşma zaman bilgisi",
 		"Conversation Timestamp Description": "Sayfada gösterilir.",
 		"Enable on HTML": "HTML dosyalarında etkinleştir",
 		"Enable on Markdown": "Markdown dosyalarında etkinleştir",
 		"Use 24-hour format": "24 saat biçimini kullan (örn. 23:59)",
-		"Export Format": "Dışa Aktarma Formatı",
 		"Export Metadata": "Üst veriyi dışa aktar",
 		"Export Metadata Description": "Dışa aktarılan Markdown ve HTML dosyalarına üst veri ekle",
 		"Export Thinking Process": "Düşünme Sürecini Dışa Aktar",
@@ -11127,16 +11814,13 @@
 		"Please start a conversation first": "Lütfen önce bir konuşma başlatın.",
 		"Temporary chat could not be captured": "Bu geçici sohbet okunamadı. Dışa aktarıcı yüklenmeden önce başlamış olabilir. Yine de PNG ekran görüntüsü olarak dışa aktarabilirsiniz.",
 		"Select Project": "Proje Seç",
-		"(no project)": "(proje yok)",
 		"Export All Limit": "Tümünü Dışa Aktarma Limiti",
 		"Export All Limit Description": "'Tümünü Dışa Aktar' iletişim kutusunda yüklenecek maksimum konuşma sayısını ayarlayın.",
-		"Select a source to load conversations": "Konuşmaları yüklemek için yukarıdan bir proje seçin.",
 		Search: "Ara",
 		"No results": "Sonuç yok",
 		"Batch progress": "Grup {{current}}/{{total}}",
 		"All conversations": "Tüm konuşmalar",
 		"Load more conversations": "{{n}} tane daha yükle",
-		"Load more conversations remaining": "{{n}} tane daha yükle · {{remaining}} kaldı",
 		"Export Complete": "Dışa aktarma tamamlandı",
 		"Export Cancelled": "Dışa aktarma iptal edildi",
 		"Export Stopped": "Dışa aktarma durduruldu",
@@ -11204,6 +11888,10 @@
 		"Save to Folder": "保存到文件夹",
 		"Save to Folder Description": "不下载 ZIP，直接把文件写入你选择的文件夹，并替换旧的副本。文件名会包含对话 ID，每个对话只保留一个文件。",
 		"Export Failed": "导出失败：{{error}}",
+		"Library Load Failed": "{{library}} 没有加载，所以无法导出。你的网络可能连不上 cdn.jsdelivr.net。如果你在用代理、梯子或加速器，请在分流规则里让 jsdelivr.net 走代理，或者临时切到全局模式，然后重新安装脚本。",
+		"Screenshot Unavailable for Dot": "Dot 对话不支持截图。",
+		"This Dot conversation has no messages to export.": "这个 Dot 对话没有可导出的消息。",
+		"Could not load the full Dot conversation history.": "无法加载完整的 Dot 对话记录。",
 		"Shift Select Hint": "提示：Shift+点击可选择范围",
 		Export: "导出",
 		Error: "错误",
@@ -11215,14 +11903,12 @@
 		"Export Dialog Title": "导出对话",
 		"Invalid File Format": "无效的文件格式",
 		"Export from official export file": "从官方导出文件导出",
-		"Export from API": "从 API 导出",
 		"Available variables": "可用变量",
 		"Conversation Timestamp": "对话时间戳",
 		"Conversation Timestamp Description": "会显示在页面上。",
 		"Enable on HTML": "在 HTML 文件上启用",
 		"Enable on Markdown": "在 Markdown 文件上启用",
 		"Use 24-hour format": "使用24小时制 (例如 23:59)",
-		"Export Format": "导出格式",
 		"Export Metadata": "导出元数据",
 		"Export Metadata Description": "会添加至 Markdown 以及 HTML 导出。",
 		"Export Thinking Process": "导出思考过程",
@@ -11251,16 +11937,13 @@
 		"Please start a conversation first": "请先开始对话。",
 		"Temporary chat could not be captured": "无法读取此临时聊天，它可能在导出工具加载前就已开始。你仍可以将其导出为 PNG 截图。",
 		"Select Project": "选择项目",
-		"(no project)": "（无项目）",
 		"Export All Limit": "批量导出上限",
 		"Export All Limit Description": "设置“批量导出”对话框中加载的最大对话数量。",
-		"Select a source to load conversations": "请在上方选择一个项目以加载对话。",
 		Search: "搜索",
 		"No results": "无结果",
 		"Batch progress": "第 {{current}}/{{total}} 批",
 		"All conversations": "全部对话",
 		"Load more conversations": "再加载 {{n}} 条",
-		"Load more conversations remaining": "再加载 {{n}} 条 · 剩余 {{remaining}} 条",
 		"Export Complete": "导出完成",
 		"Export Cancelled": "已取消导出",
 		"Export Stopped": "导出已中止",
@@ -11328,6 +12011,10 @@
 		"Save to Folder": "儲存到資料夾",
 		"Save to Folder Description": "不下載 ZIP，直接把檔案寫入你選擇的資料夾，並取代舊的副本。檔名會包含對話 ID，每個對話只保留一個檔案。",
 		"Export Failed": "匯出失敗：{{error}}",
+		"Library Load Failed": "{{library}} 沒有載入，所以無法匯出。你的網路可能連不上 cdn.jsdelivr.net。如果你使用代理或 VPN，請讓 jsdelivr.net 經過它連線，再重新安裝腳本。",
+		"Screenshot Unavailable for Dot": "Dot 對話不支援截圖。",
+		"This Dot conversation has no messages to export.": "這個 Dot 對話沒有可匯出的訊息。",
+		"Could not load the full Dot conversation history.": "無法載入完整的 Dot 對話紀錄。",
 		"Shift Select Hint": "提示：Shift+點擊可選取範圍",
 		Export: "匯出",
 		Error: "錯誤",
@@ -11339,14 +12026,12 @@
 		"Export Dialog Title": "匯出對話",
 		"Invalid File Format": "無效的檔案格式",
 		"Export from official export file": "從官方匯出檔案匯出",
-		"Export from API": "從 API 匯出",
 		"Available variables": "可用變數",
 		"Conversation Timestamp": "對話時間戳",
 		"Conversation Timestamp Description": "會顯示在頁面上。",
 		"Enable on HTML": "在 HTML 檔案上啟用",
 		"Enable on Markdown": "在 Markdown 檔案上啟用",
 		"Use 24-hour format": "使用24小時制 (例如 23:59)",
-		"Export Format": "匯出格式",
 		"Export Metadata": "匯出元資料",
 		"Export Metadata Description": "會添加至 Markdown 以及 HTML 匯出。",
 		"Export Thinking Process": "匯出思考過程",
@@ -11375,16 +12060,13 @@
 		"Please start a conversation first": "請先開始對話。",
 		"Temporary chat could not be captured": "無法讀取此暫存對話，它可能在匯出工具載入前就已開始。你仍可以將其匯出為 PNG 截圖。",
 		"Select Project": "選擇專案",
-		"(no project)": "（無專案）",
 		"Export All Limit": "批量匯出上限",
 		"Export All Limit Description": "設定「批量匯出」對話方塊中載入的最大對話數量。",
-		"Select a source to load conversations": "請在上方選擇一個專案以載入對話。",
 		Search: "搜尋",
 		"No results": "無結果",
 		"Batch progress": "第 {{current}}/{{total}} 批",
 		"All conversations": "全部對話",
 		"Load more conversations": "再載入 {{n}} 筆",
-		"Load more conversations remaining": "再載入 {{n}} 筆 · 剩餘 {{remaining}} 筆",
 		"Export Complete": "匯出完成",
 		"Export Cancelled": "已取消匯出",
 		"Export Stopped": "匯出已中止",
@@ -11521,6 +12203,11 @@
 		dir: "rtl",
 		resource: ar_default
 	};
+	var DE = {
+		name: "Deutsch",
+		code: "de",
+		resource: de_default
+	};
 	var ES = {
 		name: "Español",
 		code: "es",
@@ -11536,10 +12223,25 @@
 		code: "id-ID",
 		resource: id_default
 	};
+	var IT = {
+		name: "Italiano",
+		code: "it",
+		resource: it_default
+	};
 	var JA_JP = {
 		name: "日本語",
 		code: "ja-JP",
 		resource: jp_default
+	};
+	var KO = {
+		name: "한국어",
+		code: "ko",
+		resource: ko_default
+	};
+	var PT_BR = {
+		name: "Português (Brasil)",
+		code: "pt-BR",
+		resource: pt_BR_default
 	};
 	var RU = {
 		name: "Русский",
@@ -11564,10 +12266,14 @@
 	var LOCALES = [
 		EN_US,
 		AR,
+		DE,
 		ES,
 		FR,
 		ID_ID,
+		IT,
 		JA_JP,
+		KO,
+		PT_BR,
 		RU,
 		TR_TR,
 		ZH_Hans,
@@ -11579,6 +12285,8 @@
 		"ar": AR.code,
 		"ar-SA": AR.code,
 		"ar-EG": AR.code,
+		"de": DE.code,
+		"de-DE": DE.code,
 		"es": ES.code,
 		"es-ES": ES.code,
 		"es-AR": ES.code,
@@ -11590,8 +12298,15 @@
 		"fr-FR": FR.code,
 		"id": ID_ID.code,
 		"id-ID": ID_ID.code,
+		"it": IT.code,
+		"it-IT": IT.code,
 		"ja": JA_JP.code,
 		"ja-JP": JA_JP.code,
+		"ko": KO.code,
+		"ko-KR": KO.code,
+		"pt": PT_BR.code,
+		"pt-BR": PT_BR.code,
+		"pt-PT": PT_BR.code,
 		"ru": RU.code,
 		"ru-RU": RU.code,
 		"tr": TR_TR.code,
@@ -12136,7 +12851,7 @@
 			const message = node.message;
 			if (!message?.content) continue;
 			for (const attachment of getFileAttachments(message)) add(attachment.id, {
-				download: () => fetchAttachmentFile(attachment.id),
+				download: () => fetchAttachmentFile(attachment.id, conversation.dot_room_id),
 				fallbackName: attachment.name,
 				fallbackId: attachment.id,
 				replace: (path) => {
@@ -12236,6 +12951,20 @@
 		const digest = await crypto.subtle.digest("SHA-256", bytes);
 		return Array.from(new Uint8Array(digest).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
 	}
+	var LibraryLoadError = class extends Error {
+		constructor(library) {
+			super(i18n.t("Library Load Failed", { library }));
+			this.name = "LibraryLoadError";
+		}
+	};
+	function createZip() {
+		if (typeof jszip.default !== "function") throw new LibraryLoadError("JSZip");
+		return new jszip.default();
+	}
+	function getSnapdom() {
+		if (typeof _zumer_snapdom.snapdom !== "function") throw new LibraryLoadError("SnapDOM");
+		return _zumer_snapdom.snapdom;
+	}
 	function createFolderExportSession() {
 		return {
 			usedFileNames: new Set(),
@@ -12328,7 +13057,7 @@
 		const writtenIds = session ? session.writtenConversationIds : new Set();
 		const writtenAssets = session ? session.writtenAssets : new Set();
 		const writtenFiles = session ? session.writtenFiles : new Set();
-		const zip = isFolder ? null : new jszip.default();
+		const zip = isFolder ? null : createZip();
 		const zipAssets = new Map();
 		const zipFiles = new Map();
 		for (const conversation of conversations) {
@@ -12390,7 +13119,7 @@
 	}
 	function transformAuthor(author) {
 		switch (author.role) {
-			case "assistant":
+			case "assistant": return author.name || "ChatGPT";
 			case "tool": return "ChatGPT";
 			case "user": return "You";
 			default: return author.role;
@@ -12412,6 +13141,9 @@
         ${metaList.map(([name, value]) => `<div class="metadata_item"><div>${escapeHtml(name)}</div><div>${escapeHtml(value)}</div></div>`).join("\n")}
     </div>
 </details>`;
+	}
+	function getConversationSource(baseUrl, id) {
+		return id.startsWith("__dot__") ? `${baseUrl}/dots/${id.slice(DOT_CHAT_ID_PREFIX.length)}` : `${baseUrl}/c/${id}`;
 	}
 	function getMetaVariables({ title, model, modelSlug, createTime, updateTime }, source, date = dateStr()) {
 		return {
@@ -12542,7 +13274,7 @@
 		}).filter(Boolean).join("\n\n");
 		const date = dateStr();
 		const time = new Date().toISOString();
-		const source = `${baseUrl}/c/${id}`;
+		const source = getConversationSource(baseUrl, id);
 		const lang = document.documentElement.lang ?? "en";
 		const theme = getColorScheme();
 		const _metaList = resolveMetaList(metaList, getMetaVariables(conversation, source, date));
@@ -13328,6 +14060,7 @@
 			alert(i18n.t("Please start a conversation first"));
 			return false;
 		}
+		getSnapdom();
 		const effect = new Effect();
 		const isDarkMode = getColorScheme() === "dark";
 		const redesignedThread = Array.from(document.querySelectorAll(REDESIGNED_THREAD_SELECTOR)).find((thread) => thread.offsetHeight > 0);
@@ -13355,7 +14088,7 @@
 			downloadFile(fileName, "image/png", pngs[0]);
 			return true;
 		}
-		const zip = new jszip.default();
+		const zip = createZip();
 		const baseName = fileName.replace(/\.png$/, "");
 		const digits = String(pngs.length).length;
 		pngs.forEach((png, index) => {
@@ -13383,7 +14116,7 @@
 		const height = Math.max(screenshotEl.offsetHeight, screenshotEl.scrollHeight);
 		let capture = null;
 		try {
-			capture = await (0, _zumer_snapdom.snapdom)(screenshotEl, {
+			capture = await getSnapdom()(screenshotEl, {
 				embedFonts: true,
 				reconcile: true,
 				plugins: [growUserBubbles, keepLoadableFontFaces],
@@ -13691,7 +14424,7 @@
 		});
 		if (assets.size === 0 && files.size === 0) downloadFile(fileName, "text/markdown", markdown);
 		else {
-			const zip = new jszip.default();
+			const zip = createZip();
 			zip.file(fileName, markdown);
 			addImageFilesToZip(zip, assets);
 			addConversationFilesToZip(zip, files);
@@ -13747,7 +14480,7 @@
 	}
 	function conversationToMarkdown(conversation, metaList, imageMode) {
 		const { id, title, conversationNodes } = conversation;
-		const _metaList = resolveMetaList(metaList, getMetaVariables(conversation, `${baseUrl}/c/${id}`)).map(([name, val]) => `${name}: ${val}`);
+		const _metaList = resolveMetaList(metaList, getMetaVariables(conversation, getConversationSource(baseUrl, id))).map(([name, val]) => `${name}: ${val}`);
 		const frontMatter = _metaList.length > 0 ? `---\n${_metaList.join("\n")}\n---\n\n` : "";
 		const enableTimestamp = ScriptStorage.get("exporter:enable_timestamp") ?? false;
 		const timeStampMarkdown = ScriptStorage.get("exporter:timestamp_markdown") ?? false;
@@ -13866,6 +14599,10 @@
 		return `<details>\n<summary>${durationLabel}</summary>\n\n${body}\n\n</details>\n\n`;
 	}
 	function copyToClipboard(text) {
+		if (typeof _GM_setClipboard === "function") {
+			_GM_setClipboard(text, "text");
+			return;
+		}
 		try {
 			navigator.clipboard.writeText(text);
 		} catch {
@@ -14060,32 +14797,27 @@
 	}
 	var Divider = () => o("div", { className: "ce-divider" });
 	async function refreshConversationList(cached, fetchPage, pageSize, maxItems) {
-		const known = new Map(cached.map((c) => [c.id, c.update_time]));
-		const fresh = [];
-		let total = null;
-		let offset = 0;
-		while (offset < maxItems) {
+		const known = new Map(cached.items.map((c) => [c.id, c.update_time]));
+		const head = new Map();
+		let hasMore = false;
+		while (head.size < maxItems) {
+			const offset = head.size;
 			const page = await fetchPage(offset, pageSize);
-			const items = page.items ?? [];
-			total = page.total;
-			const firstUnchanged = items.findIndex((c) => known.has(c.id) && known.get(c.id) === c.update_time);
-			if (firstUnchanged !== -1) {
-				fresh.push(...items.slice(0, firstUnchanged));
-				break;
+			for (const item of page.items) {
+				if (known.has(item.id) && known.get(item.id) === item.update_time) return {
+					items: [...head.values(), ...cached.items.filter((c) => !head.has(c.id))],
+					hasMore: cached.hasMore
+				};
+				if (!head.has(item.id)) head.set(item.id, item);
 			}
-			fresh.push(...items);
-			if (items.length < pageSize) break;
-			offset += pageSize;
+			hasMore = page.hasMore;
+			if (!hasMore) break;
+			if (head.size === offset) throw new Error("Conversation list refresh did not advance");
 		}
 		return {
-			head: fresh,
-			total
+			items: [...head.values()],
+			hasMore
 		};
-	}
-	function applyHead(head, items) {
-		if (head.length === 0) return items;
-		const headIds = new Set(head.map((c) => c.id));
-		return [...head, ...items.filter((c) => !headIds.has(c.id))];
 	}
 	function useGMStorage(key, initialValue) {
 		const [storedValue, setStoredValue] = h(() => ScriptStorage.get(key) ?? initialValue);
@@ -14716,10 +15448,8 @@
 	var exportingRef = { current: false };
 	var conversationCache = new Map();
 	var listCache = null;
-	function dropFromListCache(removed) {
-		if (!listCache) return;
-		const ids = new Set(removed.map((c) => c.id));
-		listCache = {
+	function dropFromListCache(ids) {
+		if (listCache) listCache = {
 			...listCache,
 			items: listCache.items.filter((c) => !ids.has(c.id))
 		};
@@ -14804,7 +15534,6 @@
 	}
 	function describeListLoadError(error) {
 		if (error instanceof RateLimitError) return error.retryAfterFromServer ? i18n.t("List Rate Limited Wait", { n: Math.ceil(error.retryAfterMs / 1e3) }) : i18n.t("List Rate Limited");
-		if (error instanceof Error && error.message) return error.message;
 		return i18n.t("List Load Failed");
 	}
 	var ProjectSelect = ({ projects, selected, setSelected, disabled, loading }) => {
@@ -15111,6 +15840,7 @@
 		const [projects, setProjects] = h([]);
 		const [selectedProjectId, setSelectedProjectId] = h(null);
 		const [projectsLoading, setProjectsLoading] = h(false);
+		const projectsRequestRef = _$1(null);
 		const selectedProject = projects.find((p) => p.id === selectedProjectId) ?? null;
 		const [loading, setLoading] = h(false);
 		const [error, setError] = h("");
@@ -15123,8 +15853,13 @@
 		const targetRef = _$1({ kind: "zip" });
 		const disabled = processing || selected.length === 0;
 		const [hasMore, setHasMore] = h(false);
+		const [hasMoreHidden, setHasMoreHidden] = h(false);
 		const [loadingMore, setLoadingMore] = h(false);
-		const [totalAvailable, setTotalAvailable] = h(null);
+		const loadMoreRequestRef = _$1(null);
+		const projectListRef = _$1(null);
+		const hiddenProjectScanRef = _$1(null);
+		const listAbortRef = _$1(null);
+		const [listRevision, setListRevision] = h(0);
 		const requestQueue = F$1(() => new RequestQueue(200, 1600), []);
 		const archiveQueue = F$1(() => new RequestQueue(200, 1600), []);
 		const deleteQueue = F$1(() => new RequestQueue(200, 1600), []);
@@ -15332,33 +16067,49 @@
 			startApiBatch,
 			finishExport
 		]);
+		const reloadAfterCancelledRemoval = T$1(() => {
+			setListRevision((revision) => revision + 1);
+		}, []);
+		const removeConversations = T$1((results) => {
+			const ids = new Set(results.filter((id) => id !== null));
+			setApiConversations((prev) => prev.filter((c) => !ids.has(c.id)));
+			setHiddenConversations((prev) => prev.filter((c) => !ids.has(c.id)));
+			dropFromListCache(ids);
+			setSelected([]);
+		}, []);
 		p(() => {
-			const off = archiveQueue.on("done", () => {
+			const off = archiveQueue.on("done", (results) => {
 				setProcessing(false);
-				setApiConversations((prev) => prev.filter((c) => !selected.some((s) => s.id === c.id)));
-				setHiddenConversations((prev) => prev.filter((c) => !selected.some((s) => s.id === c.id)));
-				dropFromListCache(selected);
-				setSelected([]);
-				alert(t("Conversation Archived Message"));
+				if (cancelledRef.current) {
+					reloadAfterCancelledRemoval();
+					return;
+				}
+				removeConversations(results);
+				alert(results.length === selected.length && results.every((id) => id !== null) ? t("Conversation Archived Message") : t("Error"));
 			});
 			return () => off();
 		}, [
 			archiveQueue,
+			reloadAfterCancelledRemoval,
+			removeConversations,
 			selected,
 			t
 		]);
 		p(() => {
-			const off = deleteQueue.on("done", () => {
+			const off = deleteQueue.on("done", (results) => {
 				setProcessing(false);
-				setApiConversations((prev) => prev.filter((c) => !selected.some((s) => s.id === c.id)));
-				setHiddenConversations((prev) => prev.filter((c) => !selected.some((s) => s.id === c.id)));
-				dropFromListCache(selected);
-				setSelected([]);
-				alert(t("Conversation Deleted Message"));
+				if (cancelledRef.current) {
+					reloadAfterCancelledRemoval();
+					return;
+				}
+				removeConversations(results);
+				alert(results.length === selected.length && results.every((id) => id !== null) ? t("Conversation Deleted Message") : t("Error"));
 			});
 			return () => off();
 		}, [
 			deleteQueue,
+			reloadAfterCancelledRemoval,
+			removeConversations,
 			selected,
 			t
 		]);
@@ -15488,35 +16239,43 @@
 			t
 		]);
 		const deleteAll = T$1(() => {
-			if (disabled) return;
+			if (disabled || loading || loadingMore) return;
 			if (!confirm(t("Conversation Delete Alert"))) return;
+			cancelledRef.current = false;
+			listCache = null;
 			deleteQueue.clear();
 			selected.forEach(({ id, title }) => {
 				deleteQueue.add({
 					name: title,
-					request: () => deleteConversation(id)
+					request: () => deleteConversation(id).then((success) => success ? id : null)
 				});
 			});
 			deleteQueue.start();
 		}, [
 			disabled,
+			loading,
+			loadingMore,
 			selected,
 			deleteQueue,
 			t
 		]);
 		const archiveAll = T$1(() => {
-			if (disabled) return;
+			if (disabled || loading || loadingMore) return;
 			if (!confirm(t("Conversation Archive Alert"))) return;
+			cancelledRef.current = false;
+			listCache = null;
 			archiveQueue.clear();
 			selected.forEach(({ id, title }) => {
 				archiveQueue.add({
 					name: title,
-					request: () => archiveConversation(id)
+					request: () => archiveConversation(id).then((success) => success ? id : null)
 				});
 			});
 			archiveQueue.start();
 		}, [
 			disabled,
+			loading,
+			loadingMore,
 			selected,
 			archiveQueue,
 			t
@@ -15526,6 +16285,7 @@
 			return () => {
 				exportingRef.current = false;
 				genRef.current++;
+				listAbortRef.current?.abort();
 				requestQueue.clear();
 				archiveQueue.clear();
 				deleteQueue.clear();
@@ -15539,103 +16299,156 @@
 			exportingRef.current = processing;
 		}, [processing]);
 		p(() => {
+			const controller = new AbortController();
 			setProjectsLoading(true);
-			fetchProjects().then(setProjects).catch((err) => console.error("Error fetching projects:", err)).finally(() => setProjectsLoading(false));
+			const request = fetchProjects(controller.signal);
+			projectsRequestRef.current = request;
+			request.then((items) => {
+				if (!controller.signal.aborted) setProjects(items);
+			}).catch((err) => {
+				if (!controller.signal.aborted) console.error("Error fetching projects:", err);
+			}).finally(() => {
+				if (!controller.signal.aborted) setProjectsLoading(false);
+			});
+			return () => controller.abort();
+		}, []);
+		const loadHiddenProjects = T$1(async (mainItems, limit, signal) => {
+			if (!hiddenProjectScanRef.current) {
+				const projects = await projectsRequestRef.current;
+				if (!projects || signal.aborted) return;
+				hiddenProjectScanRef.current = {
+					pending: projects.map(({ id }) => ({
+						id,
+						cursor: null,
+						seenCursors: new Set()
+					})),
+					loadedIds: new Set()
+				};
+			}
+			const scan = hiddenProjectScanRef.current;
+			const mainIds = new Set(mainItems.map(({ id }) => id));
+			try {
+				await fetchHiddenProjectConversations(scan, mainIds, limit, (batch) => {
+					if (!signal.aborted) setHiddenConversations((previous) => [...previous, ...batch]);
+				}, signal);
+			} finally {
+				if (!signal.aborted) setHasMoreHidden(scan.pending.length > 0);
+			}
 		}, []);
 		p(() => {
 			const gen = ++fetchGenRef.current;
-			const alive = () => gen === fetchGenRef.current;
+			const controller = new AbortController();
+			listAbortRef.current = controller;
+			const { signal } = controller;
+			const alive = () => gen === fetchGenRef.current && !signal.aborted;
+			const project = selectedProjectId === null ? null : {
+				id: selectedProjectId,
+				cursor: null,
+				seenCursors: new Set()
+			};
+			projectListRef.current = project;
+			hiddenProjectScanRef.current = null;
+			const cache = project === null && listCache?.limit === exportAllLimit ? listCache : null;
 			setSelected([]);
 			setHiddenConversations([]);
-			const loadHiddenProjectConversations = async (mainIds) => {
-				const projects = await fetchProjects();
-				if (!alive()) return;
-				await fetchHiddenProjectConversations(projects, (id) => mainIds.has(id), exportAllLimit, (batch) => {
-					if (alive()) setHiddenConversations((prev) => [...prev, ...batch]);
-				});
-			};
-			const cache = selectedProjectId === null && listCache?.limit === exportAllLimit ? listCache : null;
-			if (cache) {
-				setApiConversations(cache.items);
-				setHasMore(cache.hasMore);
-				setTotalAvailable(cache.total);
-				setError("");
-				setLoading(true);
-				loadHiddenProjectConversations(new Set(cache.items.map((c) => c.id))).catch((err) => {
-					console.error("Error fetching project conversations:", err);
-					if (alive()) setError(describeListLoadError(err));
-				}).finally(() => {
-					if (alive()) setLoading(false);
-				});
-				refreshConversationList(cache.items, (offset, limit) => fetchConversationsPage(null, offset, limit), 100, exportAllLimit).then(({ head, total }) => {
-					if (listCache) listCache = {
-						...listCache,
-						items: applyHead(head, listCache.items),
-						total: listCache.total !== null ? total : null
-					};
-					if (!alive() || !listCache) return;
-					setApiConversations((prev) => applyHead(head, prev));
-					setTotalAvailable(listCache.total);
-					const byId = new Map(head.map((c) => [c.id, c]));
-					setSelected((prev) => prev.map((c) => byId.get(c.id) ?? c));
-				}).catch((err) => console.error("Error refreshing conversations:", err));
-				return;
-			}
-			setApiConversations([]);
-			setHasMore(false);
-			setTotalAvailable(null);
+			setLoadingMore(false);
+			setApiConversations(cache?.items ?? []);
+			setHasMore(cache?.hasMore ?? false);
+			setHasMoreHidden(false);
 			setError("");
 			setLoading(true);
-			let loadedHasMore = false;
-			let loadFailed = false;
-			fetchAllConversations(selectedProjectId, exportAllLimit, (batch) => {
-				if (alive()) setApiConversations((prev) => [...prev, ...batch]);
-			}, (hasMore) => {
-				loadedHasMore = hasMore;
-				if (alive()) setHasMore(hasMore);
-			}, (error) => {
-				loadFailed = true;
-				if (alive()) setError(describeListLoadError(error));
-			}).then(async (items) => {
-				if (selectedProjectId === null && items.length > 0 && !loadFailed) listCache = {
+			const load = async () => {
+				let items = [];
+				let hasMore = false;
+				if (cache) {
+					const refreshed = await refreshConversationList(cache, (offset, limit) => fetchConversationsPage(offset, limit, signal), 100, exportAllLimit);
+					if (!alive()) return;
+					items = refreshed.items;
+					hasMore = refreshed.hasMore;
+					setApiConversations(items);
+					setHasMore(hasMore);
+					const byId = new Map(items.map((item) => [item.id, item]));
+					setSelected((previous) => previous.flatMap(({ id }) => {
+						const refreshedItem = byId.get(id);
+						return refreshedItem ? [refreshedItem] : [];
+					}));
+				} else {
+					const loadedIds = new Set();
+					while (items.length < exportAllLimit) {
+						const page = await fetchConversationListPage(project, loadedIds, exportAllLimit - items.length, signal);
+						if (!alive()) return;
+						items.push(...page.items);
+						hasMore = page.hasMore;
+						if (page.items.length > 0) setApiConversations((prev) => [...prev, ...page.items]);
+						setHasMore(hasMore);
+						if (page.error) throw page.error;
+						if (!hasMore) break;
+					}
+				}
+				if (project !== null) return;
+				if (!cache || listCache === cache) listCache = {
 					limit: exportAllLimit,
 					items,
-					hasMore: loadedHasMore,
-					total: null
+					hasMore
 				};
-				if (selectedProjectId === null && !loadFailed && alive()) await loadHiddenProjectConversations(new Set(items.map((c) => c.id)));
-			}).catch((err) => {
+				await loadHiddenProjects(items, exportAllLimit, signal);
+			};
+			load().catch((err) => {
 				if (!alive()) return;
-				console.error("Error fetching conversations:", err);
+				console.error("Error loading conversation list:", err);
 				setError(describeListLoadError(err));
 			}).finally(() => {
 				if (alive()) setLoading(false);
 			});
-		}, [exportAllLimit, selectedProjectId]);
+			return () => controller.abort();
+		}, [
+			exportAllLimit,
+			selectedProjectId,
+			listRevision,
+			loadHiddenProjects
+		]);
 		const loadMore = T$1(async () => {
-			if (loadingMore) return;
+			const signal = listAbortRef.current?.signal;
+			if (!signal || signal.aborted || loadMoreRequestRef.current === signal || !hasMore && !hasMoreHidden) return;
+			loadMoreRequestRef.current = signal;
+			const gen = fetchGenRef.current;
+			const alive = () => gen === fetchGenRef.current && !signal.aborted;
+			const project = projectListRef.current;
 			setLoadingMore(true);
+			setError("");
 			try {
-				const page = await fetchConversationsPage(selectedProjectId, apiConversations.length, 100);
-				setApiConversations((prev) => [...prev, ...page.items]);
-				if (page.total !== null) setTotalAvailable(page.total);
-				const more = page.items.length >= 100 && (page.total === null || apiConversations.length + page.items.length < page.total);
-				setHasMore(more);
-				if (selectedProjectId === null && listCache) listCache = {
-					...listCache,
-					items: [...listCache.items, ...page.items],
-					hasMore: more,
-					total: page.total ?? listCache.total
+				if (!hasMore) {
+					await loadHiddenProjects(apiConversations, 100, signal);
+					return;
+				}
+				const page = await fetchConversationListPage(project, new Set(apiConversations.map((c) => c.id)), 100, signal);
+				if (!alive()) return;
+				const items = [...apiConversations, ...page.items];
+				setApiConversations(items);
+				setHasMore(page.hasMore);
+				if (page.error) throw page.error;
+				if (project !== null) return;
+				listCache = {
+					limit: exportAllLimit,
+					items,
+					hasMore: page.hasMore
 				};
+				if (!hiddenProjectScanRef.current) await loadHiddenProjects(items, exportAllLimit, signal);
 			} catch (err) {
-				console.error("loadMore error", err);
+				if (alive()) {
+					console.error("Error loading more conversations:", err);
+					setError(describeListLoadError(err));
+				}
 			} finally {
-				setLoadingMore(false);
+				if (loadMoreRequestRef.current === signal) loadMoreRequestRef.current = null;
+				if (alive()) setLoadingMore(false);
 			}
 		}, [
-			loadingMore,
-			apiConversations.length,
-			selectedProjectId
+			apiConversations,
+			exportAllLimit,
+			hasMore,
+			hasMoreHidden,
+			loadHiddenProjects
 		]);
 		const totalBatches = Math.ceil(selected.length / 100) || 1;
 		const [probeStatus, setProbeStatus] = h(null);
@@ -15643,14 +16456,12 @@
 		const [probeHeaders, setProbeHeaders] = h({});
 		const runProbe = T$1(async () => {
 			setProbeStatus("testing");
+			setProbeHeaders({});
 			try {
 				const result = await probeApi();
 				setProbeHeaders(result.rateLimitHeaders);
-				if (result.ok) setProbeStatus("ok");
-				else {
-					setProbeStatus("rate_limited");
-					setProbeRetryAfterSecs(result.retryAfterMs != null ? Math.round(result.retryAfterMs / 1e3) : void 0);
-				}
+				setProbeRetryAfterSecs(result.retryAfterMs != null ? Math.ceil(result.retryAfterMs / 1e3) : void 0);
+				setProbeStatus(result.status);
 			} catch {
 				setProbeStatus("error");
 			}
@@ -15678,6 +16489,7 @@
 						}), exportSource === "API" && o("button", {
 							className: "ce-icon-button",
 							"aria-label": t("Export from official export file"),
+							disabled: processing,
 							onClick: () => fileInputRef.current?.click(),
 							children: o(IconUpload, { className: "ce-icon" })
 						})]
@@ -15708,9 +16520,9 @@
 				error,
 				exportType
 			}),
-			exportSource === "API" && !loading && !processing && hasMore && o("div", {
+			exportSource === "API" && !loading && !processing && (hasMore || hasMoreHidden) && o("div", {
 				className: "ce-load-more",
-				children: [o("button", {
+				children: o("button", {
 					className: "ce-button ce-button-neutral",
 					style: {
 						fontSize: "0.8rem",
@@ -15718,18 +16530,8 @@
 					},
 					disabled: loadingMore,
 					onClick: loadMore,
-					children: loadingMore ? `${t("Loading")}...` : totalAvailable !== null ? t("Load more conversations remaining", {
-						n: 100,
-						remaining: totalAvailable - apiConversations.length
-					}) : t("Load more conversations", { n: 100 })
-				}), totalAvailable !== null && !loadingMore && o("span", {
-					className: "ce-muted-count",
-					children: [
-						apiConversations.length,
-						" / ",
-						totalAvailable
-					]
-				})]
+					children: loadingMore ? `${t("Loading")}...` : t("Load more conversations", { n: selectedProjectId === null ? 100 : 50 })
+				})
 			}),
 			o("div", {
 				className: "ce-action-bar",
@@ -15747,13 +16549,13 @@
 					children: [
 						o("button", {
 							className: "ce-button ce-button-red",
-							disabled: disabled || exportSource === "Local",
+							disabled: disabled || loading || loadingMore || exportSource === "Local",
 							onClick: archiveAll,
 							children: t("Archive")
 						}),
 						o("button", {
 							className: "ce-button ce-button-red",
-							disabled: disabled || exportSource === "Local",
+							disabled: disabled || loading || loadingMore || exportSource === "Local",
 							onClick: deleteAll,
 							children: t("Delete")
 						}),
@@ -16089,7 +16891,7 @@
 		const [succeed, setSucceed] = h(false);
 		const handleClick = typeof onClick === "function" ? async (e) => {
 			e.preventDefault();
-			if (loading) return;
+			if (loading || disabled) return;
 			try {
 				setLoading(true);
 				if (await onClick()) {
@@ -16098,6 +16900,8 @@
 				}
 			} catch (error) {
 				console.error(error);
+				if (error instanceof LibraryLoadError) alert(error.message);
+				else if (error instanceof DotExportError) alert(i18n.t(error.message));
 			} finally {
 				setLoading(false);
 			}
@@ -16601,7 +17405,7 @@
 		});
 	};
 	_css("/*\n * The exporter owns all of its styles. The only things it takes from\n * ChatGPT are the theme variables below, each with a fallback so the UI\n * still works when ChatGPT renames or drops one, and the light/dark switch.\n */\n\nhtml {\n    --ce-text-primary: var(--color-text-primary, #0d0d0d);\n    --ce-text-secondary: var(--color-text-secondary, #5d5d5d);\n    --ce-text-tertiary: var(--color-text-tertiary, #8f8f8f);\n    --ce-border: var(--color-token-border-default, #0000001a);\n    --ce-border-light: var(--color-token-border-light, #0000000d);\n    --ce-hover: var(--color-token-list-hover-background, #0000000d);\n    /* ChatGPT's switches use this, and it follows the accent in Appearance. */\n    --ce-accent: var(--color-chart-blue, #3a83f7);\n    --ce-danger: var(--color-text-danger, #fa423e);\n    --ce-menu-arrow: var(--sidebar-surface-secondary, #ececec);\n\n    --ce-control-border: #6f6e77;\n    --ce-menu-surface: #ffffff;\n    --ce-menu-border: #0d0d0d26;\n    --ce-dialog-surface: #f3f3f3;\n    --ce-dialog-surface-plain: #ffffff;\n    --ce-card-surface: #ffffff;\n    --ce-input-surface: #fafafa;\n    --ce-track: rgb(229 231 235);\n    --ce-list-header-surface: #f9fafb;\n}\n\n:is(.dark, [data-theme=\"dark\"]) {\n    --ce-text-primary: var(--color-text-primary, #ededed);\n    --ce-text-secondary: var(--color-text-secondary, #cdcdcd);\n    --ce-text-tertiary: var(--color-text-tertiary, #afafaf);\n    --ce-border: var(--color-token-border-default, #ffffff26);\n    --ce-border-light: var(--color-token-border-light, #ffffff0d);\n    --ce-hover: var(--color-token-list-hover-background, #ffffff1a);\n    --ce-menu-arrow: var(--sidebar-surface-secondary, #212121);\n    --ce-danger: var(--color-text-danger, #ff6764);\n\n    --ce-menu-surface: #2a2a2a;\n    --ce-menu-border: var(--color-token-border-default, #ffffff26);\n    --ce-dialog-surface: #2a2a2a;\n    --ce-dialog-surface-plain: #2a2a2a;\n    --ce-card-surface: rgb(255 255 255 / 5%);\n    --ce-input-surface: #2f2f2f;\n    --ce-track: rgb(255 255 255 / 10%);\n    --ce-list-header-surface: #1f2937;\n}\n\n/*\n * Reset everything under our roots, so ChatGPT's base styles neither help\n * nor break us. :where() keeps it at zero specificity, so any of our own\n * class rules win over it.\n */\n:where(.ce-root, .ce-root *, .ce-root ::before, .ce-root ::after) {\n    box-sizing: border-box;\n    margin: 0;\n    padding: 0;\n    border: 0 solid;\n}\n\n:where(.ce-root :is(button, input, select, textarea)) {\n    font: inherit;\n    color: inherit;\n}\n\n/* A background drops the native look of a range input, so leave it alone. */\n:where(.ce-root :is(button, input:not([type=\"range\"]), select, textarea)) {\n    background-color: transparent;\n}\n\n:where(.ce-root :is(button, select, [role=\"button\"])) {\n    cursor: pointer;\n}\n\n:where(.ce-root :is(ul, ol)) {\n    list-style: none;\n}\n\n:where(.ce-root svg) {\n    display: block;\n    flex-shrink: 0;\n}\n\n:where(.ce-root [hidden]) {\n    display: none;\n}\n\n.ce-icon {\n    width: 1rem;\n    height: 1rem;\n}\n\n.ce-icon-sm {\n    width: 0.75rem;\n    height: 0.75rem;\n}\n\n.ce-icon-md {\n    width: 1.25rem;\n    height: 1.25rem;\n}\n\n.ce-icon-lg {\n    width: 1.5rem;\n    height: 1.5rem;\n}\n\n.ce-hstack {\n    display: flex;\n    align-items: center;\n    gap: 0.5rem;\n}\n\n.ce-mt-2 {\n    margin-top: 0.5rem;\n}\n\n.ce-truncate {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n@keyframes ce-fade-in {\n    from {\n        opacity: 0;\n    }\n    to {\n        opacity: 1;\n    }\n}\n\n@keyframes ce-slide-up {\n    from {\n        transform: translateY(100%);\n    }\n    to {\n        transform: translateY(0);\n    }\n}\n\n@keyframes ce-pointer-fade-in {\n    from {\n        opacity: 0;\n        pointer-events: none;\n    }\n    to {\n        opacity: 1;\n        pointer-events: auto;\n    }\n}\n\n@keyframes ce-rotate {\n    from {\n        transform: rotate(0deg);\n    }\n    to {\n        transform: rotate(360deg);\n    }\n}\n\n@keyframes ce-circular-dash {\n    0% {\n        stroke-dasharray: 1px, 200px;\n        stroke-dashoffset: 0;\n    }\n    50% {\n        stroke-dasharray: 100px, 200px;\n        stroke-dashoffset: -15px;\n    }\n    100% {\n        stroke-dasharray: 100px, 200px;\n        stroke-dashoffset: -125px;\n    }\n}\n");
-	_css(".ce-timestamp {\n    display: block;\n    width: 100%;\n    font-size: 0.875rem;\n    line-height: 1.25rem;\n    text-align: right;\n    color: var(--ce-text-tertiary);\n}\n\nspan[data-time-format] {\n    display: none;\n}\n\nbody[data-time-format=\"12\"] span[data-time-format=\"12\"] {\n    display: inline;\n}\n\nbody[data-time-format=\"24\"] span[data-time-format=\"24\"] {\n    display: inline;\n}\n\n.ce-menu-item {\n    display: flex;\n    flex-shrink: 0;\n    align-items: center;\n    gap: 12px;\n    height: 46px;\n    border: 1px solid var(--ce-menu-border);\n    border-radius: 8px;\n    cursor: pointer;\n    transition: background-color 0.2s;\n}\n\n.ce-menu-item[disabled] {\n    filter: brightness(0.5);\n}\n\n.ce-menu-item:not([disabled]):hover {\n    background-color: var(--ce-hover);\n}\n\n.ce-menu-item-loading {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    width: 100%;\n    height: 100%;\n}\n\n.ce-nav-trigger {\n    min-width: 0;\n    border: 0;\n    color: var(--ce-text-primary);\n}\n\n/* Mark the trigger while its menu is open, like ChatGPT's selected rail items. */\n[data-state=\"open\"] > .ce-nav-trigger {\n    color: var(--ce-text-primary);\n    background-color: var(--ce-hover);\n}\n\n.ce-nav-trigger .ce-menu-item-text {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n/* Same box as ChatGPT's sidebar rows, so the icon lines up with theirs. */\n.ce-nav-trigger-expanded {\n    margin: 0 0 8px;\n    padding-inline: 10px;\n}\n\n.ce-nav-trigger-collapsed {\n    width: 32px;\n    height: 32px;\n    margin: 0 auto 0.5rem;\n    padding: 0;\n    justify-content: center;\n    gap: 0;\n    border-radius: 8px;\n    color: var(--ce-text-secondary);\n}\n\n.ce-nav-trigger-collapsed .ce-menu-item-text {\n    display: none;\n}\n\n.ce-divider {\n    height: 1px;\n    background-color: var(--ce-border-light);\n}\n\n.ce-card {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 4px;\n    padding: 8px;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-menu-surface);\n    border-radius: 1rem;\n    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);\n    transition: opacity 0.2s;\n    animation: ce-fade-in 0.3s;\n}\n\n.ce-card-mobile {\n    animation: ce-slide-up 0.3s;\n}\n\n:is(.dark, [data-theme=\"dark\"]) .ce-card {\n    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);\n}\n\n.ce-card .ce-menu-item {\n    column-gap: 8px;\n    padding-inline: 8px;\n}\n\n.ce-dialog .ce-menu-item {\n    padding-inline-start: 8px;\n}\n\n/* HoverCard sets left/top. ChatGPT's main column carries its own z-index,\n   so raise the card above it. Dialogs sit in the top layer, above this. */\n.ce-card {\n    position: fixed;\n    z-index: 999;\n}\n\n/* HoverCard sets data-side from the page's direction, not the card's: the\n   arrow points at the trigger, whatever language the menu is in. */\n.ce-card-arrow {\n    position: absolute;\n    left: -8px;\n    fill: var(--ce-menu-arrow);\n    stroke: var(--ce-menu-border);\n}\n\n.ce-card[data-side=\"left\"] .ce-card-arrow {\n    left: auto;\n    right: -8px;\n    transform: scaleX(-1);\n}\n\n.ce-row-half {\n    grid-column: auto / span 1;\n}\n\n.ce-row-full {\n    grid-column: auto / span 2;\n}\n\n.ce-backdrop {\n    display: block;\n    position: fixed;\n    inset: 0;\n    background-color: rgba(0, 0, 0, 0.5);\n    animation: ce-pointer-fade-in 0.3s;\n}\n");
+	_css(".ce-timestamp {\n    display: block;\n    width: 100%;\n    font-size: 0.875rem;\n    line-height: 1.25rem;\n    text-align: right;\n    color: var(--ce-text-tertiary);\n}\n\nspan[data-time-format] {\n    display: none;\n}\n\nbody[data-time-format=\"12\"] span[data-time-format=\"12\"] {\n    display: inline;\n}\n\nbody[data-time-format=\"24\"] span[data-time-format=\"24\"] {\n    display: inline;\n}\n\n.ce-menu-item {\n    display: flex;\n    flex-shrink: 0;\n    align-items: center;\n    gap: 12px;\n    height: 46px;\n    border: 1px solid var(--ce-menu-border);\n    border-radius: 8px;\n    cursor: pointer;\n    transition: background-color 0.2s;\n}\n\n.ce-menu-item[disabled] {\n    cursor: not-allowed;\n    filter: brightness(0.5);\n}\n\n.ce-menu-item:not([disabled]):hover {\n    background-color: var(--ce-hover);\n}\n\n.ce-menu-item-loading {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    width: 100%;\n    height: 100%;\n}\n\n.ce-nav-trigger {\n    min-width: 0;\n    border: 0;\n    color: var(--ce-text-primary);\n}\n\n/* Mark the trigger while its menu is open, like ChatGPT's selected rail items. */\n[data-state=\"open\"] > .ce-nav-trigger {\n    color: var(--ce-text-primary);\n    background-color: var(--ce-hover);\n}\n\n.ce-nav-trigger .ce-menu-item-text {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n/* Same box as ChatGPT's sidebar rows, so the icon lines up with theirs. */\n.ce-nav-trigger-expanded {\n    margin: 0 0 8px;\n    padding-inline: 10px;\n}\n\n.ce-nav-trigger-collapsed {\n    width: 32px;\n    height: 32px;\n    margin: 0 auto 0.5rem;\n    padding: 0;\n    justify-content: center;\n    gap: 0;\n    border-radius: 8px;\n    color: var(--ce-text-secondary);\n}\n\n.ce-nav-trigger-collapsed .ce-menu-item-text {\n    display: none;\n}\n\n.ce-divider {\n    height: 1px;\n    background-color: var(--ce-border-light);\n}\n\n.ce-card {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 4px;\n    padding: 8px;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-menu-surface);\n    border-radius: 1rem;\n    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);\n    transition: opacity 0.2s;\n    animation: ce-fade-in 0.3s;\n}\n\n.ce-card-mobile {\n    animation: ce-slide-up 0.3s;\n}\n\n:is(.dark, [data-theme=\"dark\"]) .ce-card {\n    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);\n}\n\n.ce-card .ce-menu-item {\n    column-gap: 8px;\n    padding-inline: 8px;\n}\n\n.ce-dialog .ce-menu-item {\n    padding-inline-start: 8px;\n}\n\n/* HoverCard sets left/top. ChatGPT's main column carries its own z-index,\n   so raise the card above it. Dialogs sit in the top layer, above this. */\n.ce-card {\n    position: fixed;\n    z-index: 999;\n}\n\n/* HoverCard sets data-side from the page's direction, not the card's: the\n   arrow points at the trigger, whatever language the menu is in. */\n.ce-card-arrow {\n    position: absolute;\n    left: -8px;\n    fill: var(--ce-menu-arrow);\n    stroke: var(--ce-menu-border);\n}\n\n.ce-card[data-side=\"left\"] .ce-card-arrow {\n    left: auto;\n    right: -8px;\n    transform: scaleX(-1);\n}\n\n.ce-row-half {\n    grid-column: auto / span 1;\n}\n\n.ce-row-full {\n    grid-column: auto / span 2;\n}\n\n.ce-backdrop {\n    display: block;\n    position: fixed;\n    inset: 0;\n    background-color: rgba(0, 0, 0, 0.5);\n    animation: ce-pointer-fade-in 0.3s;\n}\n");
 	_css("/* Native <dialog>: the backdrop replaces a separate overlay element. */\n.ce-dialog::backdrop {\n    background-color: rgba(0, 0, 0, 0.44);\n    animation: ce-fade-in 150ms cubic-bezier(0.16, 1, 0.3, 1);\n}\n\n.ce-dialog {\n    color: var(--ce-text-primary);\n    background-color: var(--ce-dialog-surface);\n    border-radius: 6px;\n    box-shadow: hsl(206 22% 7% / 35%) 0px 10px 38px -10px, hsl(206 22% 7% / 20%) 0px 10px 20px -15px;\n    position: fixed;\n    /* The UA sheet sets inset: 0 and margin: auto on a modal <dialog>. */\n    inset: 50% auto auto 50%;\n    margin: 0;\n    border: 0;\n    transform: translate(-50%, -50%);\n    width: 90vw;\n    max-width: 560px;\n    max-height: 85vh;\n    overflow: hidden;\n    padding: 16px 24px;\n    outline: none;\n    animation: ce-content-show 150ms cubic-bezier(0.16, 1, 0.3, 1);\n    display: flex;\n    flex-direction: column;\n}\n\n/* display: flex above would otherwise show a closed <dialog>. */\n.ce-dialog:not([open]) {\n    display: none;\n}\n\n.ce-dialog-plain {\n    background-color: var(--ce-dialog-surface-plain);\n}\n\n:is(.dark, [data-theme=\"dark\"]) .ce-dialog {\n    border: 1px solid #40414f;\n}\n\n.ce-dialog-title {\n    margin: 0 0 16px 0;\n    font-weight: 500;\n    font-size: 20px;\n    line-height: 1.5;\n    flex-shrink: 0;\n}\n\n.ce-dialog-body {\n    flex: 1;\n    min-height: 0;\n    overflow-y: auto;\n    overflow-x: hidden;\n}\n\n.ce-dialog-footer {\n    display: flex;\n    flex-shrink: 0;\n    justify-content: flex-end;\n    padding-top: 16px;\n}\n\n.ce-button {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 4px;\n    padding: 0 15px;\n    font-size: 15px;\n    line-height: 1;\n    height: 35px;\n}\n.ce-button-strong {\n    font-weight: 700;\n}\n.ce-button-green {\n    background-color: #ddf3e4;\n    color: #18794e;\n}\n.ce-button-green:hover {\n    background-color: #ccebd7;\n}\n.ce-button-red {\n    background-color: #f9d9d9;\n    color: #a71d2a;\n}\n.ce-button-neutral {\n    color: #6f6e77;\n    border: 1px solid #6f6e77;\n    font-size: 13px;\n    height: 26px;\n    padding: 0 8px;\n}\n.ce-button-neutral:hover {\n    background-color: rgba(111, 110, 119, 0.1);\n}\n:is(.dark, [data-theme=\"dark\"]) .ce-button-neutral {\n    color: #a0a0a8;\n    border-color: #a0a0a8;\n}\n:is(.dark, [data-theme=\"dark\"]) .ce-button-neutral:hover {\n    background-color: rgba(160, 160, 168, 0.1);\n}\n.ce-button:disabled,\n.ce-button:disabled:hover {\n    opacity: 0.5;\n    color: #6f6e77;\n    background-color: #e0e0e0;\n    cursor: not-allowed;\n}\n\n.ce-icon-button {\n    border-radius: 100%;\n    height: 25px;\n    width: 25px;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    color: var(--ce-text-secondary);\n}\n.ce-icon-button:hover {\n    background-color: var(--ce-hover);\n}\n\n.ce-close-button {\n    position: absolute;\n    top: 10px;\n    inset-inline-end: 10px;\n}\n\n.ce-input {\n    width: 100%;\n    flex: 1;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 4px;\n    padding: 0 10px;\n    font-size: 15px;\n    line-height: 1;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-input-surface);\n    box-shadow: 0 0 0 1px var(--ce-control-border);\n    height: 35px;\n    outline: none;\n}\n\n.ce-select {\n    appearance: none;\n    height: 2rem;\n    padding-block: 0;\n    padding-inline: 0.5rem 2rem;\n    width: auto;\n    min-width: 7.5rem;\n    border-radius: 4px;\n    color: var(--ce-text-primary);\n    background-color: var(--ce-input-surface);\n    /* Our own chevron, since appearance: none drops the native one. */\n    background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238f8f8f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E\");\n    background-repeat: no-repeat;\n    background-position: right 0.5rem center;\n    background-size: 1rem;\n    box-shadow: 0 0 0 1px var(--ce-control-border);\n}\n\n/* background-position has no logical keywords. */\n.ce-select:dir(rtl) {\n    background-position: left 0.5rem center;\n}\n\n.ce-select:disabled {\n    opacity: 0.6;\n    cursor: not-allowed;\n}\n\n/* ── Export dialog ── */\n\n.ce-export-source {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    padding-bottom: 12px;\n    margin-bottom: 12px;\n    border-bottom: 1px solid var(--ce-border);\n    color: var(--ce-text-secondary);\n}\n\n.ce-project-select {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    margin-bottom: 12px;\n    color: var(--ce-text-secondary);\n}\n\n.ce-select-search {\n    width: 100%;\n    padding: 8px 16px;\n    border: 1px solid var(--ce-control-border);\n    border-bottom: none;\n    border-radius: 4px 4px 0 0;\n    font-size: 14px;\n    outline: none;\n    flex-shrink: 0;\n}\n.ce-select-search::placeholder {\n    color: var(--ce-text-tertiary);\n}\n\n.ce-select-toolbar {\n    display: flex;\n    align-items: center;\n    /* Minimum breathing room between the select-all label and the right\n       group once the auto margin collapses under pressure */\n    gap: 12px;\n    padding: 12px 16px;\n    border: 1px solid var(--ce-control-border);\n    border-bottom: none;\n    flex-shrink: 0;\n}\n\n/* CJK labels wrap per-character when the row is squeezed — never shrink it */\n.ce-select-toolbar .ce-checkbox {\n    white-space: nowrap;\n    flex-shrink: 0;\n}\n\n.ce-select-toolbar-end {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n    margin-inline-start: auto;\n    min-width: 0;\n}\n\n.ce-toolbar-loading {\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    font-size: 0.875rem;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-toolbar-status {\n    flex-shrink: 0;\n    height: auto;\n    font-size: 0.75rem;\n    padding-block: 2px;\n    padding-inline: 0.5rem 2rem;\n    width: 8.5rem;\n    text-overflow: ellipsis;\n}\n\n.ce-toolbar-hint {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    font-size: 0.75rem;\n    color: var(--ce-text-tertiary);\n    /* Highest shrink factor: the hint collapses before the loading\n       indicator starts truncating */\n    flex-shrink: 99;\n}\n\n.ce-toolbar-count {\n    flex-shrink: 0;\n    white-space: nowrap;\n    font-size: 0.875rem;\n    font-weight: 500;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-select-list {\n    position: relative;\n    width: 100%;\n    flex: 1;\n    min-height: 120px;\n    padding: 12px 16px;\n    overflow-x: hidden;\n    overflow-y: auto;\n    border: 1px solid var(--ce-control-border);\n    border-radius: 0 0 4px 4px;\n    white-space: nowrap;\n}\n\n.ce-select-item {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    overflow: hidden;\n}\n\n.ce-select-item-empty {\n    color: var(--ce-text-tertiary);\n}\n\n.ce-select-item .ce-checkbox {\n    flex: 1;\n    min-width: 0;\n}\n\n.ce-select-item .ce-checkbox-label {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.ce-starred {\n    flex-shrink: 0;\n    color: #f59e0b;\n}\n\n.ce-select-item-meta {\n    flex-shrink: 0;\n    font-size: 0.7rem;\n    color: var(--ce-text-tertiary);\n    white-space: nowrap;\n    font-variant-numeric: tabular-nums;\n    min-width: 6.5rem;\n    text-align: end;\n}\n.ce-select-item-meta-active {\n    color: var(--ce-text-secondary);\n    font-weight: 600;\n}\n\n/* ── Sortable column header row ── */\n.ce-list-header {\n    display: flex;\n    align-items: center;\n    padding: 0 16px;\n    border: 1px solid var(--ce-control-border);\n    border-bottom: none;\n    background: var(--ce-list-header-surface);\n    user-select: none;\n    flex-shrink: 0;\n}\n\n.ce-list-header-cell {\n    flex-shrink: 0;\n    font-size: 0.68rem;\n    font-weight: 600;\n    color: var(--ce-text-tertiary);\n    letter-spacing: 0.03em;\n    text-transform: uppercase;\n    padding: 5px 4px;\n    white-space: nowrap;\n    min-width: 6.5rem;\n    text-align: end;\n}\n.ce-list-header-cell:hover {\n    color: var(--ce-text-primary);\n}\n.ce-list-header-cell-title {\n    flex: 1;\n    text-align: start;\n    padding-inline-start: 28px; /* align with checkbox label */\n}\n.ce-list-header-cell-active {\n    color: var(--ce-accent);\n}\n\n.ce-load-more {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    gap: 8px;\n    margin: 8px 0 4px;\n}\n\n.ce-muted-count {\n    font-size: 0.75rem;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-action-bar {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n    margin-top: 12px;\n}\n\n.ce-action-bar > .ce-select {\n    flex-shrink: 0;\n}\n\n/* The buttons wrap as one group, so Export never sits alone on its own row.\n   They only wrap among themselves when long labels overflow a full row. */\n.ce-action-buttons {\n    display: flex;\n    flex-wrap: wrap;\n    justify-content: flex-end;\n    flex-shrink: 0;\n    gap: 8px;\n    max-width: 100%;\n    margin-inline-start: auto;\n}\n\n.ce-batch-note {\n    margin-top: 6px;\n    font-size: 0.75rem;\n    text-align: end;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-folder-option {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-top: 10px;\n}\n\n.ce-help {\n    position: relative;\n    display: inline-flex;\n}\n\n.ce-help-trigger {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    width: 16px;\n    height: 16px;\n    border: 1px solid var(--ce-text-tertiary);\n    border-radius: 50%;\n    font-size: 11px;\n    font-weight: 600;\n    line-height: 1;\n    color: var(--ce-text-tertiary);\n    cursor: help;\n}\n\n.ce-help-trigger:hover,\n.ce-help-trigger:focus-visible {\n    border-color: var(--ce-text-secondary);\n    color: var(--ce-text-secondary);\n}\n\n/* Opens upward: the option sits at the bottom of the dialog, which clips. */\n.ce-help-tooltip {\n    position: absolute;\n    bottom: calc(100% + 6px);\n    inset-inline-start: -8px;\n    z-index: 1;\n    width: max-content;\n    max-width: 320px;\n    padding: 8px 10px;\n    border: 1px solid var(--ce-control-border);\n    border-radius: 6px;\n    background-color: var(--ce-menu-surface);\n    box-shadow: 0 4px 12px rgb(0 0 0 / 15%);\n    font-size: 0.75rem;\n    line-height: 1.45;\n    color: var(--ce-text-primary);\n    visibility: hidden;\n    opacity: 0;\n    transition: opacity 120ms;\n    pointer-events: none;\n}\n\n.ce-help:hover .ce-help-tooltip,\n.ce-help-trigger:focus + .ce-help-tooltip {\n    visibility: visible;\n    opacity: 1;\n}\n\n.ce-progress-header {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    margin: 8px 0 4px;\n}\n\n.ce-progress-name {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    font-size: 0.875rem;\n    color: var(--ce-text-secondary);\n}\n\n.ce-progress-count {\n    flex-shrink: 0;\n    font-size: 0.875rem;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-tertiary);\n}\n\n.ce-progress {\n    width: 100%;\n    height: 10px;\n    margin-bottom: 16px;\n    border-radius: 9999px;\n    background-color: var(--ce-track);\n}\n\n.ce-progress-bar {\n    height: 100%;\n    border-radius: 9999px;\n    background-color: var(--ce-accent);\n}\n\n.ce-progress-bar-waiting {\n    background-color: #f59e0b;\n}\n\n/* Shrinks and scrolls on its own, so a long report does not push the\n   options below it out of the dialog, which clips instead of scrolling. */\n.ce-export-report {\n    flex-shrink: 1;\n    min-height: 96px;\n    overflow-y: auto;\n    margin-top: 12px;\n    padding: 12px 14px;\n    border: 1px solid var(--ce-control-border);\n    border-radius: 6px;\n    background-color: var(--ce-list-header-surface);\n    font-size: 0.85rem;\n    color: var(--ce-text-primary);\n}\n\n.ce-export-report-header {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    margin-bottom: 6px;\n}\n\n.ce-export-report-title {\n    font-weight: 600;\n    font-size: 0.92rem;\n}\n\n.ce-export-report-warning {\n    margin-bottom: 6px;\n    color: var(--ce-danger);\n    font-size: 0.8rem;\n}\n\n.ce-export-report-stats {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 12px;\n    font-variant-numeric: tabular-nums;\n    color: var(--ce-text-secondary);\n}\n\n.ce-export-report-ok {\n    margin-top: 6px;\n    font-size: 0.8rem;\n    color: var(--ce-accent);\n}\n\n.ce-export-report-failures-title {\n    margin-top: 10px;\n    margin-bottom: 4px;\n    font-weight: 600;\n    font-size: 0.8rem;\n    color: var(--ce-text-secondary);\n}\n\n.ce-export-report-list {\n    max-height: 140px;\n    overflow-y: auto;\n    padding: 6px 8px;\n    border: 1px solid var(--ce-border);\n    border-radius: 4px;\n    background-color: var(--ce-input-surface);\n    font-size: 0.76rem;\n    line-height: 1.45;\n}\n\n.ce-export-report-item {\n    padding: 4px 0;\n    border-bottom: 1px solid var(--ce-border);\n    word-break: break-word;\n}\n\n.ce-export-report-item:last-child {\n    border-bottom: none;\n}\n\n.ce-export-report-actions {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 8px;\n    margin-top: 8px;\n}\n\n@media (max-width: 480px) {\n    .ce-dialog { max-height: 90vh; }\n    .ce-list-header-cell:last-child { display: none; }\n    .ce-select-item-meta:last-child { display: none; }\n    .ce-action-bar > .ce-select { width: 100%; }\n}\n\n@keyframes ce-content-show {\n    from {\n        opacity: 0;\n        transform: translate(-50%, -48%) scale(0.96);\n    }\n    to {\n        opacity: 1;\n        transform: translate(-50%, -50%) scale(1);\n    }\n}\n\n/* What the user types takes its own direction, so a Latin file name stays\n   left to right in the Arabic UI. dir=\"auto\" would do the same, but it\n   turns an empty field left to right and moves the placeholder with it. */\n.ce-input,\n.ce-select-search {\n    unicode-bidi: plaintext;\n}\n");
 	function useCollapsedSidebar(container, isMobile) {
 		const [isCollapsed, setIsCollapsed] = h(false);
@@ -16679,6 +17483,7 @@
 		const onClickOoba = T$1(() => exportToOoba(format), [format]);
 		const isMobile = useWindowResize(() => window.innerWidth) < 768;
 		const isCollapsedSidebar = useCollapsedSidebar(container, isMobile);
+		const isDot = isDotPage();
 		return o(k$1, { children: [
 			isMobile && open && o("div", {
 				className: "ce-backdrop",
@@ -16722,6 +17527,8 @@
 						text: t("Screenshot"),
 						icon: IconCamera,
 						className: "ce-row-half",
+						disabled: isDot,
+						title: isDot ? t("Screenshot Unavailable for Dot") : void 0,
 						onClick: onClickPng
 					}),
 					o(MenuItem, {
@@ -16963,4 +17770,4 @@
 			insert: (container) => getNavMenuInsertionTarget(target).before(container)
 		}));
 	}
-})(JSZip, window);
+})(window, window.JSZip);

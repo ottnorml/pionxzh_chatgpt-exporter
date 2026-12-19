@@ -47,6 +47,9 @@ export function isExporterRoute(pathname = location.pathname) {
         || pathname === '/gpts'
         || pathname.startsWith('/gpts/')
         || pathname.startsWith('/share/')
+        || pathname === '/dots'
+        || pathname === '/dots/'
+        || getDotIdFromUrl(pathname) !== null
 }
 
 export function getChatIdFromUrl() {
@@ -57,6 +60,16 @@ export function getChatIdFromUrl() {
     const match = location.pathname.match(/^\/(?:share(?:\/[a-z]+)?|c|g\/[a-z0-9-]+\/c)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i)
     if (match) return match[1]
     return null
+}
+
+export function isDotPage() {
+    return /^\/dots(?:\/|$)/i.test(location.pathname)
+}
+
+export function getDotIdFromUrl(pathname = location.pathname) {
+    const id = /^\/dots\/([a-z0-9_-]+(?:~[a-z0-9_-]+)?)\/?$/i.exec(pathname)?.[1]
+    if (!id || ['home', 'start', 'new', 'claim-email', 'approve'].includes(id.toLowerCase())) return null
+    return id
 }
 
 /**
@@ -97,6 +110,9 @@ export async function getUserAvatar(): Promise<string> {
 }
 
 export function checkIfConversationStarted() {
+    // Dot exports can read history before the message list has rendered.
+    if (isDotPage()) return getDotIdFromUrl() !== null
+
     // ChatGPT keeps previous conversations mounted under hidden ancestors;
     // only a visible match means there is a conversation to export.
     return Array.from(document.querySelectorAll<HTMLElement>([

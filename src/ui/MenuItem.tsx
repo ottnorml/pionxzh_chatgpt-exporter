@@ -1,5 +1,8 @@
 import { useState } from 'preact/hooks'
+import { DotExportError } from '../dot'
+import i18n from '../i18n'
 import type { FC } from '../type'
+import { LibraryLoadError } from '../utils/libraries'
 import { IconLoading } from './Icons'
 
 const TIMEOUT = 2500
@@ -22,7 +25,7 @@ export const MenuItem: FC<MenuItemProps> = ({ text, successText, disabled = fals
     const handleClick = typeof onClick === 'function'
         ? async (e: Event) => {
             e.preventDefault()
-            if (loading) return
+            if (loading || disabled) return
 
             try {
                 setLoading(true)
@@ -34,6 +37,8 @@ export const MenuItem: FC<MenuItemProps> = ({ text, successText, disabled = fals
             }
             catch (error) {
                 console.error(error)
+                if (error instanceof LibraryLoadError) alert(error.message)
+                else if (error instanceof DotExportError) alert(i18n.t(error.message))
             }
             finally {
                 setLoading(false)

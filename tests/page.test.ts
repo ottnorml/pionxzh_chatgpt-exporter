@@ -58,6 +58,18 @@ describe('isExporterRoute', () => {
         ['/gpts/discover', true],
         [`/share/${id}`, true],
         [`/share/${id}/continue`, true],
+        ['/dots', true],
+        ['/dots/', true],
+        ['/dots/example-dot', true],
+        ['/dots/example~room', true],
+        ['/dots/example-dot/', true],
+        ['/dots/home', false],
+        ['/dots/start', false],
+        ['/dots/new', false],
+        ['/dots/claim-email', false],
+        ['/dots/approve', false],
+        ['/dots/example-dot/unknown', false],
+        ['/dots-other/example-dot', false],
         ['/settings/general-settings', false],
         ['/settings', false],
         ['/admin', false],
@@ -68,6 +80,16 @@ describe('isExporterRoute', () => {
 })
 
 describe('checkIfConversationStarted', () => {
+    it.each<[string, boolean]>([
+        ['/dots/example-dot', true],
+        ['/dots', false],
+        ['/dots/home', false],
+        ['/dots/example-dot/unknown', false],
+    ])('checks Dot identity without rendered messages: %s', (path, expected) => {
+        vi.stubGlobal('location', new URL(path, 'https://chatgpt.com'))
+        expect(checkIfConversationStarted()).toBe(expected)
+    })
+
     it.each<[string, string, boolean]>([
         ['legacy conversation', '<article data-testid="conversation-turn-0">Hello</article>', true],
         ['redesigned conversation', '<div data-chatgpt-conversation-selection-target="true"><div data-chatgpt-search-message-ids="message-1">Hello</div></div>', true],
