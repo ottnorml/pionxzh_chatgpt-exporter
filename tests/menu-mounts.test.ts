@@ -98,7 +98,7 @@ describe('share page menu mounts', () => {
     })
 })
 
-describe('Dot page menu mounts', () => {
+describe('dot page menu mounts', () => {
     it('reconciles mounts when navigating into and out of a Dot conversation', async () => {
         navigate('/settings')
         document.body.innerHTML = sidebar
