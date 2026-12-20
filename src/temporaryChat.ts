@@ -75,7 +75,9 @@ export function watchTemporaryChatId() {
         console.error('[Exporter] Failed to observe the temporary chat response', error)
     }
 
+    let ignoreFetchFailure: () => void
     try {
+        ignoreFetchFailure = toPage(() => {})
         watchNavigation()
     }
     catch (error) {
@@ -83,8 +85,6 @@ export function watchTemporaryChatId() {
         logObserverError(error)
         return
     }
-
-    const ignoreFetchFailure = toPage(() => {})
 
     const patchedFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         let capture: TemporaryCapture | null = null
@@ -110,7 +110,7 @@ export function watchTemporaryChatId() {
             try {
                 const observeResponse = toPage((value: Response) => {
                     try {
-                        if (getCurrentCapture() !== requestCapture || !value.body) return
+                        if (getCurrentCapture() !== requestCapture || !value.ok || !value.body) return
                         readConversationId(value.clone()).then((id) => {
                             if (getCurrentCapture() === requestCapture) requestCapture.id = id
                         }).catch(logObserverError)
@@ -131,7 +131,13 @@ export function watchTemporaryChatId() {
     }
 
     // Workaround for Firefox sandboxing breaking ChatGPT's native fetch calls.
-    unsafeWindow.fetch = toPage(patchedFetch)
+    try {
+        unsafeWindow.fetch = toPage(patchedFetch)
+    }
+    catch (error) {
+        invalidateCapture()
+        logObserverError(error)
+    }
 }
 
 async function readConversationId(response: Response) {
