@@ -7,22 +7,44 @@ on:
       - master
   pull_request:
   workflow_dispatch:
+    inputs:
+      revision:
+        description: Optional full commit SHA to build instead of the workflow ref
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.workflow }}-${{ github.ref }}
+  group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.revision || github.event_name }}
   cancel-in-progress: true
 
 jobs:
   check:
     if: "!contains(github.event.head_commit.message, 'chore: release')"
     runs-on: ubuntu-latest
+    env:
+      EXPECTED_REVISION: ${{ inputs.revision || github.sha }}
     steps:
+      - name: Validate revision
+        shell: bash
+        run: |
+          [[ "$EXPECTED_REVISION" =~ ^[0-9a-f]{40}$ ]] || {
+            echo 'Expected a full lowercase commit SHA' >&2
+            exit 1
+          }
+
       - uses: actions/checkout@v7
         with:
+          ref: ${{ env.EXPECTED_REVISION }}
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify checkout
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -44,4 +66,44 @@ jobs:
         run: pnpm run test
 
       - name: Build
-        run: pnpm run build
+        shell: bash
+        run: |
+          rm -f -- dist/chatgpt.user.js
+          pnpm run build
+          test -f dist/chatgpt.user.js && test ! -L dist/chatgpt.user.js && test -s dist/chatgpt.user.js
+
+      - name: Prepare QA artifact
+        if: github.event_name != 'push'
+        id: qa
+        shell: bash
+        env:
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
+          artifact_dir=$(mktemp -d "$RUNNER_TEMP/qa-build.XXXXXX")
+          install -m 0644 dist/chatgpt.user.js "$artifact_dir/chatgpt.user.js"
+          {
+            printf 'checkout_sha=%s\n' "$(git rev-parse HEAD)"
+            printf 'checkout_tree=%s\n' "$(git rev-parse 'HEAD^{tree}')"
+            printf 'workflow_sha=%s\n' "$WORKFLOW_SHA"
+            printf 'event=%s\n' "$GITHUB_EVENT_NAME"
+            printf 'pr_head_sha=%s\n' "$PR_HEAD_SHA"
+            printf 'pr_base_sha=%s\n' "$PR_BASE_SHA"
+            printf 'run_id=%s\n' "$GITHUB_RUN_ID"
+            printf 'run_attempt=%s\n' "$GITHUB_RUN_ATTEMPT"
+            printf 'node_version=%s\n' "$(node --version)"
+            printf 'pnpm_version=%s\n' "$(pnpm --version)"
+          } > "$artifact_dir/build-info.txt"
+          (cd "$artifact_dir" && sha256sum chatgpt.user.js build-info.txt > SHA256SUMS)
+          echo "path=$artifact_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Upload QA artifact
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-userscript-${{ env.EXPECTED_REVISION }}-${{ github.run_attempt }}
+          path: ${{ steps.qa.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
