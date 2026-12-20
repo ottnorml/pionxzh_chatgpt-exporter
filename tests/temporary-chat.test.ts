@@ -155,4 +155,119 @@ describe('temporary conversation identity', () => {
         expect(idWhilePending).toBeNull()
         expect(exportableWhilePending).toBe(false)
     })
+
+    it('invalidates on a same-url replaceState', async () => {
+        const { getTemporaryChatId, watchTemporaryChatId } = await import('../src/temporaryChat')
+        page.fetch.mockResolvedValueOnce(response('synthetic-a'))
+        watchTemporaryChatId()
+
+        await page.fetch(endpoint)
+        await vi.waitFor(() => expect(getTemporaryChatId()).toBe('synthetic-a'))
+        page.history.replaceState({ key: 'synthetic-new' }, '', temporaryUrl)
+
+        expect(getTemporaryChatId()).toBeNull()
+    })
+
+    it.each(['popstate', 'hashchange', 'pagehide'])('invalidates on %s', async (event) => {
+        const { getTemporaryChatId, watchTemporaryChatId } = await import('../src/temporaryChat')
+        page.fetch.mockResolvedValueOnce(response('synthetic-a'))
+        watchTemporaryChatId()
+
+        await page.fetch(endpoint)
+        await vi.waitFor(() => expect(getTemporaryChatId()).toBe('synthetic-a'))
+        const listener = page.addEventListener.mock.calls.find(([name]) => name === event)?.[1]
+        expect(listener).toBeTypeOf('function')
+        listener()
+
+        expect(getTemporaryChatId()).toBeNull()
+    })
+
+    it('does not replace a newer capture with a delayed stream chunk', async () => {
+        const { getTemporaryChatId, watchTemporaryChatId } = await import('../src/temporaryChat')
+        let controller!: ReadableStreamDefaultController<Uint8Array>
+        const delayed = new Response(new ReadableStream<Uint8Array>({
+            start(value) {
+                controller = value
+            },
+        }))
+        const reader = delayed.body!.getReader()
+        vi.spyOn(delayed.body!, 'getReader').mockReturnValue(reader)
+        const cancelled = vi.spyOn(reader, 'cancel')
+        const older = new Response('synthetic stream')
+        const cloned = vi.spyOn(older, 'clone').mockReturnValue(delayed)
+        page.fetch.mockResolvedValueOnce(older)
+        page.fetch.mockResolvedValueOnce(response('synthetic-b'))
+        watchTemporaryChatId()
+
+        await page.fetch(endpoint)
+        await vi.waitFor(() => expect(cloned).toHaveBeenCalledTimes(1))
+        await page.fetch(endpoint)
+        await vi.waitFor(() => expect(getTemporaryChatId()).toBe('synthetic-b'))
+        controller.enqueue(new TextEncoder().encode('data: {"conversation_id":"synthetic-a"}\n\n'))
+        controller.close()
+        await vi.waitFor(() => expect(cancelled).toHaveBeenCalledTimes(1))
+
+        expect(getTemporaryChatId()).toBe('synthetic-b')
+    })
+
+    it('preserves the native rejected fetch promise without exposing an old ID', async () => {
+        const { getTemporaryChatId, watchTemporaryChatId } = await import('../src/temporaryChat')
+        page.fetch.mockResolvedValueOnce(response('synthetic-a'))
+        watchTemporaryChatId()
+        await page.fetch(endpoint)
+        await vi.waitFor(() => expect(getTemporaryChatId()).toBe('synthetic-a'))
+
+        const failed = Promise.reject(new Error('synthetic network failure'))
+        originalFetch.mockReturnValueOnce(failed)
+        const result = page.fetch(endpoint)
+        expect(result).toBe(failed)
+        await expect(result).rejects.toThrow('synthetic network failure')
+
+        expect(getTemporaryChatId()).toBeNull()
+    })
+
+    it('does not capture an ID from a failed HTTP response', async () => {
+        const { getTemporaryChatId, watchTemporaryChatId } = await import('../src/temporaryChat')
+        page.fetch.mockResolvedValueOnce(new Response('data: {"conversation_id":"synthetic-a"}\n\n', { status: 403 }))
+        watchTemporaryChatId()
+
+        await page.fetch(endpoint)
+        await settle()
+
+        expect(getTemporaryChatId()).toBeNull()
+    })
+
+    it('ignores a matching path on another origin', async () => {
+        const { getTemporaryChatId, watchTemporaryChatId } = await import('../src/temporaryChat')
+        const external = response('synthetic-a')
+        const cloned = vi.spyOn(external, 'clone')
+        page.fetch.mockResolvedValueOnce(external)
+        watchTemporaryChatId()
+
+        await page.fetch('https://example.invalid/backend-api/f/conversation')
+        await settle()
+
+        expect(cloned).not.toHaveBeenCalled()
+        expect(getTemporaryChatId()).toBeNull()
+    })
+
+    it('does not interrupt startup if a fetch hook cannot be installed', async () => {
+        const { getTemporaryChatId, watchTemporaryChatId } = await import('../src/temporaryChat')
+        const descriptor = Object.getOwnPropertyDescriptor(page, 'fetch')!
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+        Object.defineProperty(page, 'fetch', {
+            configurable: true,
+            get: () => originalFetch,
+            set: () => { throw new Error('synthetic read-only fetch') },
+        })
+        try {
+            expect(() => watchTemporaryChatId()).not.toThrow()
+            expect(page.fetch).toBe(originalFetch)
+            expect(getTemporaryChatId()).toBeNull()
+        }
+        finally {
+            Object.defineProperty(page, 'fetch', descriptor)
+            log.mockRestore()
+        }
+    })
 })
